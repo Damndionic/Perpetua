@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.27.0
+
+- **Pet killing blows count on the Hit List**: when your hunter or warlock pet lands the killing blow on an enemy player, it now counts as your kill. The game often doesn't report a pet's killing blow to addons, so the addon also notices when an enemy your pet was attacking dies and nobody else got the kill.
+
 ## 2.26.0
 
 - **Reagents in recipe tooltips**: on the Professions page, hovering a recipe now shows the item and the materials needed to make it, as Enchanting recipes already did. Each reagent shows how many you have and how many it takes (bags and bank), in green once you have enough.

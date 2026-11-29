@@ -5,7 +5,11 @@
 --
 -- Forever closes the combat log to addons (COMBAT_LOG_EVENT_UNFILTERED has no payload), so this works the way the
 -- Forever port of Spy does, which counted kills and deaths fine on the live client:
---   * a kill is PARTY_KILL with us (or our pet) as the attacker: killing blows only, by the owner's choice;
+--   * a kill is PARTY_KILL with us (or our pet) as the attacker: killing blows only, by the owner's choice. The game
+--     may not send PARTY_KILL for a pet's killing blow at all (a warlock's report on Forever Spy: the succubus's kills
+--     went missing), so, as Spy does, an enemy player our pet had targeted in the last few seconds who dies with no
+--     PARTY_KILL naming him is our kill too. The death comes from UNIT_DIED, or from seeing him dead on a unit
+--     (target, nameplate) for clients without that event;
 --   * a death is PLAYER_DEAD, the killer read from the death recap (C_DeathRecap) a moment later, or, when the
 --     recap can't say, the one enemy player who had us targeted when we fell (two or more: nobody gets it).
 --   * a duel is the game's own system message ("A has defeated B in a duel", "A has fled from B in a duel": fleeing
@@ -25,6 +29,9 @@ local KEEP = 200              -- names kept per list; the least-hit, oldest go f
 local FLUSH_EVERY = 15 * 60   -- seconds between hit-list re-sends
 local RECAP_DELAYS = { 0.5, 2 } -- the death recap is filled in shortly after PLAYER_DEAD
 local SEEN_LIMIT = 1000
+local PET_WINDOW = 4          -- seconds since our pet last had him targeted, for a death to be the pet's kill
+local KILL_WAIT = 0.5         -- wait this long for a PARTY_KILL before calling a death the pet's kill
+local KILL_MATCH = 3          -- a PARTY_KILL this close to the death settles who killed him
 
 local function db()
   local h = PerpetuaCharDB.hits
@@ -136,16 +143,63 @@ local function record(kind, who, where)
   ns.refreshUI()
 end
 
-local function onPartyKill(attacker, victim)
-  attacker, victim = text(attacker), text(victim)
+-- An enemy player, in a place we count, who isn't on our side (a duel can't kill, but mind control and the like can).
+local function enemyVictim(victim)
   local where = mode()
-  if not (attacker and victim and where) or not isMine(attacker) then return end
+  if not where then return end
   local who = whoIs(victim)
   if not who then return end
-  -- Someone on our own side (a duel can't kill, but mind control and the like can): not a hit.
   local mine = text(try(UnitFactionGroup, "player"))
   if who.f and mine and who.f == mine then return end
-  record("k", who, where)
+  return who, where
+end
+
+local partyKills = {} -- victim GUID -> GetTime() a PARTY_KILL named him (anyone's), so the pet check doesn't count him twice
+
+local function onPartyKill(attacker, victim)
+  attacker, victim = text(attacker), text(victim)
+  if victim then partyKills[victim] = GetTime() end
+  if not (attacker and victim) or not isMine(attacker) then return end
+  local who, where = enemyVictim(victim)
+  if who then record("k", who, where) end
+end
+
+-- ---------- pet kills without PARTY_KILL ----------
+
+local petTargets = {} -- victim GUID -> GetTime() our pet last had him targeted
+
+local function notePetTarget()
+  local guid = text(try(UnitGUID, "pettarget"))
+  if guid and guid:find("^Player%-") then petTargets[guid] = GetTime() end
+  -- Keep it small: nobody older than a minute.
+  local now = GetTime()
+  for g, at in pairs(petTargets) do if now - at > 60 then petTargets[g] = nil end end
+  for g, at in pairs(partyKills) do if now - at > 60 then partyKills[g] = nil end end
+end
+
+-- Someone died (by GUID). If our pet was on him just now and no PARTY_KILL turns up, the kill is ours.
+local function onUnitDied(guid)
+  guid = text(guid)
+  local at = guid and petTargets[guid]
+  if not at then return end
+  local died = GetTime()
+  if died - at > PET_WINDOW then return end
+  petTargets[guid] = nil -- once per death, whichever way we heard of it
+  local who, where = enemyVictim(guid)
+  if not who then return end
+  C_Timer.After(KILL_WAIT, function()
+    local kill = partyKills[guid]
+    if kill and math.abs(kill - died) <= KILL_MATCH then return end -- the game said who killed him
+    record("k", who, where)
+    ns.lastHit.pet = true
+  end)
+end
+
+-- Without UNIT_DIED: a unit we can see, dead, that our pet was on.
+local function checkDead(unit)
+  if not next(petTargets) then return end
+  local guid = text(try(UnitGUID, unit))
+  if guid and petTargets[guid] and readable(try(UnitIsDead, unit)) then onUnitDied(guid) end
 end
 
 -- ---------- deaths ----------
@@ -362,15 +416,20 @@ end
 
 local frame = CreateFrame("Frame")
 for _, e in ipairs({ "PARTY_KILL", "PLAYER_DEAD", "NAME_PLATE_UNIT_ADDED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT",
-  "PLAYER_FOCUS_CHANGED", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "DUEL_REQUESTED", "CHAT_MSG_SYSTEM" }) do
+  "PLAYER_FOCUS_CHANGED", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "DUEL_REQUESTED", "CHAT_MSG_SYSTEM",
+  "UNIT_DIED", "UNIT_HEALTH", "UNIT_PET" }) do
   pcall(frame.RegisterEvent, frame, e)
 end
+pcall(frame.RegisterUnitEvent, frame, "UNIT_TARGET", "pet")
 frame:SetScript("OnEvent", function(_, event, a, b)
   if ns.locked and ns.locked() then return end
   if event == "PARTY_KILL" then pcall(onPartyKill, a, b)
+  elseif event == "UNIT_DIED" then pcall(onUnitDied, a)
+  elseif event == "UNIT_HEALTH" then pcall(checkDead, a)
+  elseif event == "UNIT_TARGET" or event == "UNIT_PET" then pcall(notePetTarget)
   elseif event == "PLAYER_DEAD" then pcall(onDead)
   elseif event == "NAME_PLATE_UNIT_ADDED" then pcall(remember, a)
-  elseif event == "PLAYER_TARGET_CHANGED" then pcall(remember, "target")
+  elseif event == "PLAYER_TARGET_CHANGED" then pcall(remember, "target"); pcall(checkDead, "target")
   elseif event == "UPDATE_MOUSEOVER_UNIT" then pcall(remember, "mouseover")
   elseif event == "PLAYER_FOCUS_CHANGED" then pcall(remember, "focus")
   elseif event == "DUEL_REQUESTED" then pcall(onDuelRequested, a)
@@ -386,6 +445,6 @@ C_Timer.NewTicker(300, function() pcall(flushTry) end)
 -- Challenging someone: StartDuel("target") from the unit menu or /duel.
 if hooksecurefunc and StartDuel then hooksecurefunc("StartDuel", function(unit) pcall(noteOpponent, unit or "target") end) end
 
-ns.hitsForTest = { onPartyKill = onPartyKill, onDead = onDead, remember = remember, seen = function() return seen end,
+ns.hitsForTest = { onPartyKill = onPartyKill, onUnitDied = onUnitDied, notePetTarget = notePetTarget, checkDead = checkDead, onDead = onDead, remember = remember, seen = function() return seen end,
   resolveDeath = resolveDeath, flush = function() return flushTry() end, onSystemMessage = onSystemMessage,
   onDuelRequested = onDuelRequested, noteOpponent = noteOpponent }

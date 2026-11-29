@@ -135,7 +135,7 @@ SlashCmdList.PERPETUA = function(msg)
     local last = ns.lastHit
     if last then
       local verb = last.where == "duel" and (last.kind == "k" and "beat " or "lost to ") or (last.kind == "k" and "killed " or "killed by ")
-      print("  last: " .. verb .. ns.safe(last.name or "someone unnamed") .. " (" .. last.where .. ", " .. ns.ago(last.at) .. ")")
+      print("  last: " .. verb .. ns.safe(last.name or "someone unnamed") .. " (" .. last.where .. (last.pet and ", your pet" or "") .. ", " .. ns.ago(last.at) .. ")")
     end
     if ns.lastDeath then print("  last death: " .. (ns.lastDeath.name and ns.safe(ns.lastDeath.name) or "no enemy player") .. " (" .. ns.lastDeath.why .. ")") end
     ns.showHitList(ns.selfName)
