@@ -933,6 +933,64 @@ end
 
 local function matches(recipe) return crafters.filter == "" or recipe:lower():find(crafters.filter, 1, true) ~= nil end
 
+-- A recipe's reagents as { itemID, name, need, have }, from the client's recipe data (works for recipes you don't
+-- know). nil when the client has no schematic for it. A name not cached yet is nil until GET_ITEM_INFO_RECEIVED.
+function ns.recipeReagents(spellID)
+  local schematic = spellID and C_TradeSkillUI and ns.try(C_TradeSkillUI.GetRecipeSchematic, spellID, false)
+  local slots = schematic and schematic.reagentSlotSchematics
+  if type(slots) ~= "table" or #slots == 0 then return nil end
+  local list = {}
+  for _, slot in ipairs(slots) do
+    local reagent = slot.reagents and slot.reagents[1]
+    local basic = not (Enum and Enum.CraftingReagentType) or slot.reagentType == Enum.CraftingReagentType.Basic
+    if slot.required ~= false and basic and reagent and reagent.itemID then
+      local id = reagent.itemID
+      local name = ns.try(C_Item and C_Item.GetItemNameByID, id) or ns.try(GetItemInfo, id)
+      if not name then ns.try(C_Item and C_Item.RequestLoadItemDataByID, id) end
+      local have = ns.try(C_Item and C_Item.GetItemCount, id, true) or ns.try(GetItemCount, id, true) or 0
+      list[#list + 1] = { itemID = id, name = name, need = slot.quantityRequired or 1, have = have }
+    end
+  end
+  return #list > 0 and list or nil
+end
+
+-- The "Reagents: ..." line from the recipe's spell tooltip, for a client without schematics.
+local function reagentsFromSpellTooltip(spellID)
+  local data = C_TooltipInfo and ns.try(C_TooltipInfo.GetHyperlink, "spell:" .. spellID)
+  for _, line in ipairs(data and data.lines or {}) do
+    local t = line.leftText
+    if type(t) == "string" and t:find("^" .. ((SPELL_REAGENTS or "Reagents: "):match("^([^%%|]+)") or "Reagents")) then return t end
+  end
+end
+
+-- Appends the reagents under an item's tooltip, like the Enchanting spell tooltips show them: icon, name and
+-- have/need (green once you have enough). Returns true if any name was still loading.
+function ns.addReagentLines(tip, spellID)
+  local list = ns.recipeReagents(spellID)
+  if not list then
+    local line = spellID and reagentsFromSpellTooltip(spellID)
+    if line then tip:AddLine(" "); tip:AddLine(line, 1, 1, 1, true) end
+    return false
+  end
+  local loading = false
+  tip:AddLine(" ")
+  tip:AddLine("Reagents", T.C.gold[1], T.C.gold[2], T.C.gold[3])
+  for _, r in ipairs(list) do
+    if not r.name then loading = true end
+    local met = r.have >= r.need
+    tip:AddDoubleLine(T.itemIcon(r.itemID, 14) .. (r.name or "…"), r.have .. "/" .. r.need,
+      1, 1, 1, met and 0.56 or 0.64, met and 0.82 or 0.67, met and 0.54 or 0.79)
+  end
+  return loading
+end
+
+-- Redraws the hovered recipe's tooltip once a reagent name the client didn't have yet arrives.
+local reagentWait = CreateFrame("Frame")
+reagentWait:SetScript("OnEvent", function(self)
+  local w = self.waiting
+  if w and GameTooltip:IsOwned(w.row) then w.redraw(w.row) else self:UnregisterEvent("GET_ITEM_INFO_RECEIVED"); self.waiting = nil end
+end)
+
 local function renderProfessions()
   local index, total = professionsIndex()
   local online = onlineNow()
@@ -1042,17 +1100,22 @@ local function renderProfessions()
       end
       -- Whisper the picked crafter, else someone online, else the first who knows it.
       local target = crafters.who or first or x.people[1]
+      local function enter(row)
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        local link = x.item and ("item:" .. x.item) or x.spell and ("spell:" .. x.spell)
+        if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) else GameTooltip:AddLine(recipe, 1, 1, 1) end
+        -- Spell tooltips (Enchanting) list their reagents already; item tooltips get them added.
+        local loading = x.item and x.spell and ns.addReagentLines(GameTooltip, x.spell)
+        reagentWait.waiting = loading and { row = row, redraw = enter } or nil
+        if loading then reagentWait:RegisterEvent("GET_ITEM_INFO_RECEIVED") end
+        if #x.people > 1 then GameTooltip:AddLine(#x.people .. " guildmates can make it", 0.64, 0.67, 0.79) end
+        GameTooltip:AddLine("Click to whisper " .. target, T.C.gold[1], T.C.gold[2], T.C.gold[3])
+        GameTooltip:Show()
+      end
       rows[#rows + 1] = {
         sortKey = recipe:lower(),
         cells = { T.itemIcon(x.item) .. safe(recipe), table.concat(who, ", ") },
-        onEnter = function(row)
-          GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-          local link = x.item and ("item:" .. x.item) or x.spell and ("spell:" .. x.spell)
-          if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) else GameTooltip:AddLine(recipe, 1, 1, 1) end
-          if #x.people > 1 then GameTooltip:AddLine(#x.people .. " guildmates can make it", 0.64, 0.67, 0.79) end
-          GameTooltip:AddLine("Click to whisper " .. target, T.C.gold[1], T.C.gold[2], T.C.gold[3])
-          GameTooltip:Show()
-        end,
+        onEnter = enter,
         onClick = function() whisper(target) end,
       }
     end
