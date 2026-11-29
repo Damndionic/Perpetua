@@ -37,7 +37,7 @@ Anyone in the guild can mark enemy players from the right-click menu, with a rea
 A guild-wide checklist for Onyxia, Molten Core, Blackwing Lair and Naxxramas. It also covers the dungeon keys: UBRS, Scholomance, Stratholme, Blackrock Depths and Dire Maul, plus Molten Core runes.
 
 **Professions**
-Who can make what, one profession at a time. Open your profession window once and your recipes are shared. Pick a profession to see its recipes and the guildmates who have it, by skill and with who's online; click a crafter for only their recipes, or a recipe to whisper someone who can make it.
+Who can make what, one profession at a time. Open your profession window once and your recipes are shared. Pick a profession to see its recipes and the guildmates who have it, by skill and with who's online; hover a recipe for the item and the reagents it takes (with how many you have), click a crafter for only their recipes, or a recipe to whisper someone who can make it.
 
 **Loot**
 Epic and better drops in raids, the /rolls for them and how each was decided, recorded by everyone with the addon and merged into one history. **How loot works** has the guild's loot rules. The loot master gets a small window for each epic: post the main-spec / off-spec roll and award it, or send a high-value item to the officers' loot council.

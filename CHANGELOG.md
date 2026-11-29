@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.26.0
+
+- **Reagents in recipe tooltips**: on the Professions page, hovering a recipe now shows the item and the materials needed to make it, as Enchanting recipes already did. Each reagent shows how many you have and how many it takes (bags and bank), in green once you have enough.
+
 ## 2.25.0
 
 - **Class bar on the guild roster**: a coloured bar at the top of the Guild page shows how many of each class the guild has, like the roster on perpetua.gg. Each person counts once (tick **Alts separately** to count every character). Hover a class to see how many are online, and click it to show only that class in the list; click it again to show everyone.
