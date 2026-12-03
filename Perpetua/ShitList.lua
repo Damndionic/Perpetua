@@ -534,6 +534,10 @@ end
 
 local function addToMenu(_, root, ctx)
   if ns.locked() then return end
+  -- Players only: the TARGET/FOCUS menus also open on NPCs, and a mob on the Shit List is just noise. Menus
+  -- without a unit (chat names, guild and friends lists) are always players. Skipped if the client lacks the call.
+  if type(ctx) == "table" and ctx.unit and UnitIsPlayer and ns.try(UnitExists, ctx.unit)
+    and not ns.try(UnitIsPlayer, ctx.unit) then return end
   local name = menuName(ctx)
   if not name or (ns.selfName and keyOf(name) == ns.selfName:lower()) then return end
   local e = ns.shitlistEntry(name)
