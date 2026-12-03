@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.29.0
+
+- **Gear lists**: a gear page for players with a gear list. Nothing changes for most players.
+
 ## 2.28.0
 
 - **Gear lists in tooltips**: groundwork for showing pre-raid gear lists on item tooltips and loot rolls. Nothing changes for most players yet.
