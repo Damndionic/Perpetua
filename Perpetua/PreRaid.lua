@@ -136,12 +136,192 @@ local function hookRolls()
   end
 end
 
+-- ---------- ticks: who has what (the gear page, PreRaidUI.lua) ----------
+-- Each player ticks their own list; the ticks go to the others with the list in a guild addon line and are kept in
+-- PerpetuaDB.gearTicks = { [who] = { t = when it last changed, got = { ["Slot:id"] = true }, off = {...} } }, so
+-- everyone sees everyone's, also of those offline (anyone with the list passes on what they have).
+-- On the wire a list's ticks are bits over its picks in order, six to a character:
+--   G <version> <list> <t> <bits>      one list's ticks
+--   GA <version> <t1,t2,...>           "what I have": the others answer with the lists they have newer
+-- Lines for other lists versions (a different addon release) are ignored. Only players with a list are listened to.
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+local function picksOf(li) -- { { slot, pick, key }, ... } in the list's order
+  local out = {}
+  for _, s in ipairs(ns.PRERAID.slots and ns.PRERAID.slots[li] or {}) do
+    for _, p in ipairs(s[2]) do out[#out + 1] = { slot = s[1], p = p, key = s[1] .. ":" .. p.id } end
+  end
+  return out
+end
+
+local function store()
+  PerpetuaDB.gearTicks = type(PerpetuaDB.gearTicks) == "table" and PerpetuaDB.gearTicks or {}
+  return PerpetuaDB.gearTicks
+end
+function ns.gearTicks(li)
+  local l = ns.PRERAID.lists[li]
+  local db = store()
+  local rec = db[l.who]
+  if type(rec) ~= "table" or type(rec.got) ~= "table" then rec = { t = 0, got = {} }; db[l.who] = rec end
+  return rec
+end
+
+local function encode(li)
+  local got, out, bits, n = ns.gearTicks(li).got, {}, 0, 0
+  for _, x in ipairs(picksOf(li)) do
+    bits = bits * 2 + (got[x.key] and 1 or 0); n = n + 1
+    if n == 6 then out[#out + 1] = B64:sub(bits + 1, bits + 1); bits, n = 0, 0 end
+  end
+  if n > 0 then bits = bits * 2 ^ (6 - n); out[#out + 1] = B64:sub(bits + 1, bits + 1) end
+  return table.concat(out)
+end
+
+local function decode(li, s)
+  local got, picks = {}, picksOf(li)
+  for c = 1, #s do
+    local v = (B64:find(s:sub(c, c), 1, true) or 1) - 1
+    for b = 5, 0, -1 do
+      local x = picks[(c - 1) * 6 + (6 - b)]
+      local on = math.floor(v / 2 ^ b) % 2 == 1
+      if x and on then got[x.key] = true end
+    end
+  end
+  return got
+end
+
+-- The list this player ticks (first name on it and the same class), or nil: everyone else on a list only looks.
+function ns.gearOwnList()
+  local m = self()
+  if not m then return nil end
+  for i, l in ipairs(ns.PRERAID.lists) do if mine(l) then return i end end
+end
+function ns.gearListsVisible() return self() and not ns.locked() and true or false end
+
+local function sendList(li)
+  local rec = ns.gearTicks(li)
+  if (rec.t or 0) > 0 then ns.sendLine({ "G", ns.PRERAID.version, li, rec.t, encode(li) }) end
+end
+local function sendAsk()
+  local ts = {}
+  for i in ipairs(ns.PRERAID.lists) do ts[i] = ns.gearTicks(i).t or 0 end
+  ns.sendLine({ "GA", ns.PRERAID.version, table.concat(ts, ",") })
+end
+
+local sendTimer
+local function changed()
+  ns.fire()
+  if sendTimer then sendTimer:Cancel() end
+  sendTimer = C_Timer.NewTimer(2, function() sendTimer = nil; local li = ns.gearOwnList(); if li then sendList(li) end end)
+end
+
+-- Tick or untick one of your own picks. An untick sticks: the bag scan won't tick it again.
+function ns.setGearTick(key, on)
+  local li = ns.gearOwnList()
+  if not li then return end
+  local rec = ns.gearTicks(li)
+  rec.got[key] = on and true or nil
+  rec.off = type(rec.off) == "table" and rec.off or {}
+  rec.off[key] = not on and true or nil
+  rec.t = math.max(time(), (rec.t or 0) + 1)
+  changed()
+end
+
+-- What's on you, in your bags and (while it's open) the bank ticks itself.
+local function scanOwned(bank)
+  local li = ns.gearOwnList()
+  if not li then return end
+  local byId = {}
+  for _, x in ipairs(picksOf(li)) do
+    byId[x.p.id] = byId[x.p.id] or {}
+    table.insert(byId[x.p.id], x)
+  end
+  local rec = ns.gearTicks(li)
+  local off = type(rec.off) == "table" and rec.off or {}
+  local any = false
+  local function saw(link)
+    local id = ns.itemIdFrom(link)
+    for _, x in ipairs(id and byId[id] or {}) do
+      local e = ns.PRERAID.items[id]
+      local wanted = true
+      for _, it in ipairs(e or {}) do -- a random-suffix pick counts only with its suffix
+        if it.l == li and it.slot == x.slot and it.name then wanted = link:match("|h%[(.-)%]|h") == it.name end
+      end
+      if wanted and not rec.got[x.key] and not off[x.key] then rec.got[x.key] = true; any = true end
+    end
+  end
+  for slot = 1, 19 do
+    local link = try(GetInventoryItemLink, "player", slot)
+    if type(link) == "string" then saw(link) end
+  end
+  local C = C_Container
+  local numSlots = C and C.GetContainerNumSlots or GetContainerNumSlots
+  local linkAt = C and C.GetContainerItemLink or GetContainerItemLink
+  local bags = { 0, 1, 2, 3, 4 }
+  if bank then for b = -1, 11 do if b == -1 or b >= 5 then bags[#bags + 1] = b end end end
+  for _, bag in ipairs(bags) do
+    for s = 1, (try(numSlots, bag) or 0) do
+      local link = try(linkAt, bag, s)
+      if type(link) == "string" then saw(link) end
+    end
+  end
+  if any then rec.t = math.max(time(), (rec.t or 0) + 1); changed() end
+end
+
+local lastAsk = 0
+function ns.onGearMessage(f, from)
+  if not (ns.PRERAID and ns.PRERAID.slots) or f[2] ~= ns.PRERAID.version or not self() then return end
+  -- Only players with a list are heard.
+  local first = (from or ""):match("^(%S+)")
+  local known = false
+  for _, l in ipairs(ns.PRERAID.lists) do for _, n in ipairs(l.names) do if n == first then known = true end end end
+  if not known then return end
+  if f[1] == "G" then
+    local li, t, bits = tonumber(f[3]), tonumber(f[4]), f[5]
+    if not (li and ns.PRERAID.lists[li] and t and bits and bits:match("^[%w%+/]*$")) then return end
+    local rec = ns.gearTicks(li)
+    if t <= (rec.t or 0) then return end
+    rec.t, rec.got = t, decode(li, bits)
+    ns.fire()
+  elseif f[1] == "GA" then
+    local theirs, behind = {}, false
+    for v in (f[3] or ""):gmatch("[^,]+") do theirs[#theirs + 1] = tonumber(v) or 0 end
+    local newer = {}
+    for i in ipairs(ns.PRERAID.lists) do
+      local t = ns.gearTicks(i).t or 0
+      if t > (theirs[i] or 0) then newer[#newer + 1] = i elseif (theirs[i] or 0) > t then behind = true end
+    end
+    -- A short random wait: when several of us have the same news, it's not all sent at once.
+    if #newer > 0 then
+      C_Timer.After(1 + math.random() * 4, function()
+        for _, i in ipairs(newer) do sendList(i) end
+      end)
+    end
+    if behind and GetTime() - lastAsk > 60 then lastAsk = GetTime(); C_Timer.After(2 + math.random() * 4, sendAsk) end
+  end
+end
+
+local bagTimer
+local function scanSoon(bank)
+  if bagTimer then bagTimer:Cancel() end
+  bagTimer = C_Timer.NewTimer(2, function() bagTimer = nil; pcall(scanOwned, bank) end)
+end
+local bankOpen = false
+
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:SetScript("OnEvent", function()
+ev:SetScript("OnEvent", function(_, event)
   if not ns.PRERAID then return end
-  pcall(hookTooltips)
-  pcall(hookRolls)
+  if event == "PLAYER_LOGIN" then
+    pcall(hookTooltips)
+    pcall(hookRolls)
+    if not ns.PRERAID.slots or not self() then return end
+    for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
+    -- After the guild's name is known (Comm.lua drops lines until then) and the login rush.
+    C_Timer.After(15, function() pcall(scanOwned); lastAsk = GetTime(); sendAsk() end)
+  elseif event == "BANKFRAME_OPENED" then bankOpen = true; scanSoon(true)
+  elseif event == "BANKFRAME_CLOSED" then bankOpen = false
+  else scanSoon(bankOpen) end
 end)
 
-ns.preRaidForTest = { tooltip = onItemTooltip, rollText = rollText, updateRoll = updateRoll, reset = function() me = nil end }
+ns.preRaidForTest = { tooltip = onItemTooltip, rollText = rollText, updateRoll = updateRoll, reset = function() me = nil end,
+  encode = encode, decode = decode, scan = function(bank) scanOwned(bank) end, picks = picksOf, ask = sendAsk }

@@ -1,7 +1,10 @@
 -- Generated gear lists (wowtbc.gg Realistic pre-raid BiS, 2026-12-02). Don't edit by hand:
--- regenerate it. Item ID -> where it is on whose list (l = index into lists, r = rank in that slot's picks).
+-- regenerate it. Item ID -> where it is on whose list (l = index into lists, r = rank in that slot's picks);
+-- slots[l] = that list's picks per slot, best first, with their sources (dr = { dungeon, boss, drop %, summoned });
+-- dungeons = names and minutes a clear takes.
 local _, ns = ...
 ns.PRERAID = {
+ version = "1ddbf4",
  lists = {
   { who = "Zeecho", names = { "Zeecho" }, class = "PALADIN", spec = "Protection" },
   { who = "Soul", names = { "Soul", "Soulphia" }, class = "PRIEST", spec = "Holy" },
@@ -267,5 +270,430 @@ ns.PRERAID = {
   [284104] = { { l = 5, slot = "Wrist", r = 4, of = 4 } },
   [284261] = { { l = 1, slot = "Legs", r = 1, of = 4 } },
   [287033] = { { l = 1, slot = "Feet", r = 1, of = 4 }, { l = 4, slot = "Feet", r = 1, of = 4 } },
+ },
+ slots = {
+  [1] = {
+   { "Head", {
+    { id = 272743, n = "Premier Chevalier Headguard", q = 3, t = "PvP", src = "Honor vendor" },
+    { id = 250597, n = "Enriched Thorium Helm", q = 3, t = "Crafted", src = "Blacksmithing" },
+    { id = 22411, n = "Helm of the Executioner", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare 17.14%", dr = { { "strat-ud", "Baron Rivendare", 17.14 } } },
+    { id = 16731, n = "Helm of Valor", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 9.38%", dr = { { "scholomance", "Darkmaster Gandling", 9.38 } } } } },
+   { "Neck", {
+    { id = 275736, n = "Horn of Ve'han", q = 3, t = "Quest", src = "\"Work Well Done\"" },
+    { id = 23125, n = "Chains of the Lich", q = 3, t = "Boss", src = "Stratholme Live: Balzaphon (summon) 27.84%", dr = { { "strat-live", "Balzaphon", 27.84, true } } },
+    { id = 12929, n = "Emberfury Talisman", q = 3, t = "Boss", src = "Upper Blackrock Spire: Pyroguard Emberseer 19.77%", dr = { { "upper-blackrock-spire", "Pyroguard Emberseer", 19.77 } } },
+    { id = 22403, n = "Nacreous Shell Necklace", q = 3, t = "Boss", src = "Stratholme Live: Cannon Master Willey 17.9%", dr = { { "strat-live", "Cannon Master Willey", 17.9 } } } } },
+   { "Shoulder", {
+    { id = 272745, n = "Premier Chevalier Shoulders", q = 3, t = "PvP", src = "Honor vendor" },
+    { id = 13166, n = "Slamshot Shoulders", q = 3, t = "Boss", src = "Lower Blackrock Spire: Highlord Omokk 14.22%", dr = { { "lower-blackrock-spire", "Highlord Omokk", 14.22 } } },
+    { id = 12557, n = "Ebonsteel Spaulders", q = 3, t = "Boss", src = "Blackrock Depths: Princess Moira Bronzebeard est", dr = { { "blackrock-depths", "Princess Moira Bronzebeard", false } } },
+    { id = 16733, n = "Spaulders of Valor", q = 3, t = "Boss", src = "Upper Blackrock Spire: Warchief Rend Blackhand 18.47%", dr = { { "upper-blackrock-spire", "Warchief Rend Blackhand", 18.47 } } } } },
+   { "Back", {
+    { id = 272415, n = "Stalwart Cloak", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 272411, n = "Arcanoweave Cloak", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 280045, n = "Regal Direhorn Drape", q = 3, t = "Boss", src = "The Shaper's Terrace: Direhorn Matriarch 31.6%", dr = { { "shapers-terrace", "Direhorn Matriarch", 31.6 } } },
+    { id = 272414, n = "Howler's Furs", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" } } },
+   { "Chest", {
+    { id = 15413, n = "Ornate Adamantium Breastplate", q = 3, t = "Quest", src = "\"In Dreams\"" },
+    { id = 250595, n = "Enriched Thorium Breastplate", q = 3, t = "Crafted", src = "Blacksmithing" },
+    { id = 18312, n = "Energized Chestplate", q = 3, t = "Boss", src = "Dire Maul East: Alzzin the Wildshaper 17.2%", dr = { { "dire-maul-east", "Alzzin the Wildshaper", 17.2 } } },
+    { id = 12618, n = "Enchanted Thorium Breastplate", q = 3, t = "Crafted", src = "Blacksmithing" } } },
+   { "Wrist", {
+    { id = 280010, n = "Gargantuan Wristguards", q = 3, t = "Boss", src = "The Shaper's Terrace: Titanosaur 49.85%", dr = { { "shapers-terrace", "Titanosaur", 49.85 } } },
+    { id = 280061, n = "Spike Crested Bracers", q = 3, t = "Boss", src = "Blackmaw Hold: Bonesnout the Unbroken 31.32%", dr = { { "blackmaw-hold", "Bonesnout the Unbroken", 31.32 } } },
+    { id = 13951, n = "Vigorsteel Vambraces", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 11.96%", dr = { { "scholomance", "Darkmaster Gandling", 11.96 } } },
+    { id = 16735, n = "Bracers of Valor", q = 3, t = "Boss", src = "Lower Blackrock Spire: Trash drop est", dr = { { "lower-blackrock-spire", "Trash drop", false } } } } },
+   { "Hands", {
+    { id = 18383, n = "Force Imbued Gauntlets", q = 3, t = "Boss", src = "Dire Maul West: Illyanna Ravenoak 21.3%", dr = { { "dire-maul-west", "Illyanna Ravenoak", 21.3 } } },
+    { id = 250553, n = "Warder's Gloves", q = 3, t = "Crafted", src = "Blacksmithing" },
+    { id = 272719, n = "Premier Chevalier Gauntlets", q = 3, t = "PvP", src = "Honor vendor" },
+    { id = 250552, n = "Sentinel's Gloves", q = 3, t = "Crafted", src = "Blacksmithing" } } },
+   { "Waist", {
+    { id = 13142, n = "Brigam Girdle", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 22.09%", dr = { { "upper-blackrock-spire", "General Drakkisath", 22.09 } } },
+    { id = 250573, n = "Warder's Waistguard", q = 3, t = "Crafted", src = "Blacksmithing" },
+    { id = 13502, n = "Handcrafted Mastersmith Girdle", q = 3, t = "Boss", src = "Upper Blackrock Spire: Goraluk Anvilcrack 20.45%", dr = { { "upper-blackrock-spire", "Goraluk Anvilcrack", 20.45 } } },
+    { id = 11703, n = "Stonewall Girdle", q = 3, t = "Boss", src = "Blackrock Depths: Grizzle 19.01%", dr = { { "blackrock-depths", "Grizzle", 19.01 } } } } },
+   { "Legs", {
+    { id = 284261, n = "Magically Fortified Legguards", q = 3, t = "Rare spawn", src = "Azurous, Winterspring" },
+    { id = 250596, n = "Enriched Thorium Leggings", q = 3, t = "Crafted", src = "Blacksmithing" },
+    { id = 13498, n = "Handcrafted Mastersmith Leggings", q = 3, t = "Boss", src = "Upper Blackrock Spire: Goraluk Anvilcrack 22.8%", dr = { { "upper-blackrock-spire", "Goraluk Anvilcrack", 22.8 } } },
+    { id = 280024, n = "Legplates of Reinforced Crystal", q = 3, t = "Boss", src = "The Shaper's Terrace: Nanaya 30.48%", dr = { { "shapers-terrace", "Nanaya", 30.48 } } } } },
+   { "Feet", {
+    { id = 287033, n = "Furbolg Berserker's Boots", q = 3, t = "World drop", src = "Azshara trash drop: Auction House or luck" },
+    { id = 272718, n = "Premier Chevalier Sabatons", q = 3, t = "PvP", src = "Honor vendor" },
+    { id = 13381, n = "Master Cannoneer Boots", q = 3, t = "Boss", src = "Stratholme Live: Cannon Master Willey 19.1%", dr = { { "strat-live", "Cannon Master Willey", 19.1 } } },
+    { id = 20048, n = "Highlander's Plate Greaves", q = 3, t = "PvP", src = "Honor vendor · needs reputation" } } },
+   { "Finger", {
+    { id = 22433, n = "Don Mauricio's Band of Domination", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 12.69%", dr = { { "scholomance", "Darkmaster Gandling", 12.69 } } },
+    { id = 272408, n = "Cutthroat's Signet", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 22339, n = "Rune Band of Wizardry", q = 3, t = "Boss", src = "Upper Blackrock Spire: Lord Valthalak (summon) 24.28%", dr = { { "upper-blackrock-spire", "Lord Valthalak", 24.28, true } } },
+    { id = 13373, n = "Band of Flesh", q = 3, t = "Boss", src = "Stratholme Undead: Ramstein the Gorger 11.54%", dr = { { "strat-ud", "Ramstein the Gorger", 11.54 } } },
+    { id = 260216, n = "Ouroboros Ring", q = 3, t = "Quest", src = "\"Blackmaw Reclamation\" (Blackmaw Hold)", qs = { { "Blackmaw Reclamation", "blackmaw-hold" } } },
+    { id = 17045, n = "Blood of the Martyr", q = 3, t = "Quest", src = "\"Aurius' Reckoning\" (Stratholme Live)", qs = { { "Aurius' Reckoning", "strat-live" } } } } },
+   { "Trinket", {
+    { id = 272437, n = "Adaptive Combat Assistant", q = 3, t = "Reals", src = "125 Tarnished Undermine Real" },
+    { id = 22321, n = "Heart of Wyrmthalak", q = 3, t = "Boss", src = "Lower Blackrock Spire: Overlord Wyrmthalak 15.26%", dr = { { "lower-blackrock-spire", "Overlord Wyrmthalak", 15.26 } } },
+    { id = 272438, n = "Weakness Analyzer", q = 3, t = "Reals", src = "125 Tarnished Undermine Real" },
+    { id = 12930, n = "Briarwood Reed", q = 3, t = "Boss", src = "Upper Blackrock Spire: Jed Runewatcher 33.81%", dr = { { "upper-blackrock-spire", "Jed Runewatcher", 33.81 } } },
+    { id = 13965, n = "Blackhand's Breadth", q = 3, t = "Quest", src = "\"General Drakkisath's Demise\" (Upper Blackrock Spire)", qs = { { "General Drakkisath's Demise", "upper-blackrock-spire" } } },
+    { id = 20512, n = "Sanctified Orb", q = 3, t = "Quest", src = "\"Forging the Mightstone\" (Sunken Temple)", qs = { { "Forging the Mightstone", "sunken-temple" } } } } },
+   { "Weapon", {
+    { id = 22332, n = "Blade of Necromancy", q = 3, t = "Boss", src = "Scholomance: Kormok (summon) 16.92%", dr = { { "scholomance", "Kormok", 16.92, true } } },
+    { id = 22322, n = "The Jaw Breaker", q = 3, t = "Boss", src = "Upper Blackrock Spire: Mor Grayhoof (summon) 21.85%", dr = { { "upper-blackrock-spire", "Mor Grayhoof", 21.85, true } } },
+    { id = 18396, n = "Mind Carver", q = 3, t = "Boss", src = "Dire Maul West: Prince Tortheldrin 20.73%", dr = { { "dire-maul-west", "Prince Tortheldrin", 20.73 } } },
+    { id = 12794, n = "Masterwork Stormhammer", q = 3, t = "Crafted", src = "Blacksmithing" } } },
+   { "Off Hand", {
+    { id = 22336, n = "Draconian Aegis of the Legion", q = 3, t = "Boss", src = "Upper Blackrock Spire: Lord Valthalak (summon) 21.63%", dr = { { "upper-blackrock-spire", "Lord Valthalak", 21.63, true } } },
+    { id = 13243, n = "Argent Defender", q = 3, t = "Quest", src = "\"The Argent Hold\"" },
+    { id = 12602, n = "Draconian Deflector", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 22.92%", dr = { { "upper-blackrock-spire", "General Drakkisath", 22.92 } } },
+    { id = 280063, n = "Bloodfur Bulwark", q = 3, t = "Boss", src = "Blackmaw Hold: Withermaw 29%", dr = { { "blackmaw-hold", "Withermaw", 29 } } } } },
+   { "Ranged", {
+    { id = 272434, n = "Sentinel's Libram", q = 3, t = "Reals", src = "50 Tarnished Undermine Real" },
+    { id = 272435, n = "Libram of Law", q = 3, t = "Reals", src = "50 Tarnished Undermine Real" } } },
+  },
+  [2] = {
+   { "Head", {
+    { id = 16693, n = "Devout Crown", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 9.27%", dr = { { "scholomance", "Darkmaster Gandling", 9.27 } } },
+    { id = 260212, n = "Bad Hat", q = 3, t = "Quest", src = "\"Deadliest Catch\"" },
+    { id = 14140, n = "Mooncloth Circlet", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 254137, n = "Earthenweave Crown", q = 2, t = "Crafted", src = "Tailoring" } } },
+   { "Neck", {
+    { id = 18723, n = "Animated Chain Necklace", q = 3, t = "Boss", src = "Stratholme Undead: Ramstein the Gorger 11.54%", dr = { { "strat-ud", "Ramstein the Gorger", 11.54 } } },
+    { id = 13960, n = "Heart of the Fiend", q = 3, t = "Boss", src = "Scholomance: Kirtonos the Herald 18.92%", dr = { { "scholomance", "Kirtonos the Herald", 18.92 } } },
+    { id = 22327, n = "Amulet of the Redeemed", q = 3, t = "Quest", src = "\"Sothon and Jarien's Heirlooms\" (Stratholme Live)", qs = { { "Sothon and Jarien's Heirlooms", "strat-live" } } },
+    { id = 10829, n = "Dragon's Eye", q = 3, t = "Boss", src = "Sunken Temple: Shade of Eranikus 27%", dr = { { "sunken-temple", "Shade of Eranikus", 27 } } } } },
+   { "Shoulder", {
+    { id = 16695, n = "Devout Mantle", q = 3, t = "Boss", src = "Upper Blackrock Spire: Solakar Flamewreath 18.91%", dr = { { "upper-blackrock-spire", "Solakar Flamewreath", 18.91 } } },
+    { id = 272650, n = "Premier Silken Mantle", q = 3, t = "PvP", src = "Honor vendor" },
+    { id = 14139, n = "Mooncloth Shoulders", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 22405, n = "Mantle of the Scarlet Crusade", q = 3, t = "Boss", src = "Stratholme Live: Cannon Master Willey 18.59%", dr = { { "strat-live", "Cannon Master Willey", 18.59 } } } } },
+   { "Back", {
+    { id = 272413, n = "Drape of Recovery", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 276072, n = "Soulwoven Drape", q = 3, t = "Boss", src = "Scholomance: Vectus 5%", dr = { { "scholomance", "Vectus", 5 } } },
+    { id = 18350, n = "Amplifying Cloak", q = 3, t = "Boss", src = "Dire Maul West: Magister Kalendris 18.3%", dr = { { "dire-maul-west", "Magister Kalendris", 18.3 } } },
+    { id = 18389, n = "Cloak of the Cosmos", q = 3, t = "Boss", src = "Dire Maul West: Immol'thar 20.1%", dr = { { "dire-maul-west", "Immol'thar", 20.1 } } } } },
+   { "Chest", {
+    { id = 13346, n = "Robes of the Exalted", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare 13.54%", dr = { { "strat-ud", "Baron Rivendare", 13.54 } } },
+    { id = 16690, n = "Devout Robe", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 10.62%", dr = { { "upper-blackrock-spire", "General Drakkisath", 10.62 } } },
+    { id = 10020, n = "Stormcloth Vest", q = 2, t = "Crafted", src = "Tailoring" },
+    { id = 14138, n = "Mooncloth Vest", q = 3, t = "Crafted", src = "Tailoring" } } },
+   { "Wrist", {
+    { id = 16697, n = "Devout Bracers", q = 3, t = "Boss", src = "Stratholme Live: Trash drop est", dr = { { "strat-live", "Trash drop", false } } },
+    { id = 13958, n = "Wyrmthalak's Shackles", q = 3, t = "Quest", src = "\"Maxwell's Mission\" (Lower Blackrock Spire)", qs = { { "Maxwell's Mission", "lower-blackrock-spire" } } },
+    { id = 276884, n = "Verek's Loyal Wraps", q = 3, t = "Boss", src = "Blackrock Depths: Verek 30.66%", dr = { { "blackrock-depths", "Verek", 30.66 } } },
+    { id = 254131, n = "Earthenweave Cuffs", q = 2, t = "Crafted", src = "Tailoring" } } },
+   { "Hands", {
+    { id = 16692, n = "Devout Gloves", q = 3, t = "Boss", src = "Stratholme Live: Archivist Galford 18.44%", dr = { { "strat-live", "Archivist Galford", 18.44 } } },
+    { id = 12554, n = "Hands of the Exalted Herald", q = 3, t = "Boss", src = "Blackrock Depths: Princess Moira Bronzebeard est", dr = { { "blackrock-depths", "Princess Moira Bronzebeard", false } } },
+    { id = 254095, n = "Gilded Gloves", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 18409, n = "Mooncloth Gloves", q = 3, t = "Crafted", src = "Tailoring" } } },
+   { "Waist", {
+    { id = 19047, n = "Wisdom of the Timbermaw", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 16696, n = "Devout Belt", q = 3, t = "Boss", src = "Lower Blackrock Spire: Trash drop est", dr = { { "lower-blackrock-spire", "Trash drop", false } } },
+    { id = 18327, n = "Whipvine Cord", q = 3, t = "Boss", src = "Dire Maul East: Alzzin the Wildshaper 18.65%", dr = { { "dire-maul-east", "Alzzin the Wildshaper", 18.65 } } },
+    { id = 254077, n = "Earthenweave Cord", q = 2, t = "Crafted", src = "Tailoring" } } },
+   { "Legs", {
+    { id = 16694, n = "Devout Skirt", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare 9.42%", dr = { { "strat-ud", "Baron Rivendare", 9.42 } } },
+    { id = 18386, n = "Padre's Trousers", q = 3, t = "Boss", src = "Dire Maul West: Illyanna Ravenoak 19.42%", dr = { { "dire-maul-west", "Illyanna Ravenoak", 19.42 } } },
+    { id = 11841, n = "Senior Designer's Pantaloons", q = 3, t = "Boss", src = "Blackrock Depths: Fineous Darkvire 21.63%", dr = { { "blackrock-depths", "Fineous Darkvire", 21.63 } } },
+    { id = 13206, n = "Wolfshear Leggings", q = 3, t = "Boss", src = "Lower Blackrock Spire: Gizrul the Slavener 24.79%", dr = { { "lower-blackrock-spire", "Gizrul the Slavener", 24.79 } } } } },
+   { "Feet", {
+    { id = 16691, n = "Devout Sandals", q = 3, t = "Boss", src = "Stratholme Undead: Maleki the Pallid 17.39%", dr = { { "strat-ud", "Maleki the Pallid", 17.39 } } },
+    { id = 13282, n = "Ogreseer Tower Boots", q = 3, t = "Boss", src = "Lower Blackrock Spire: Spirestone Lord Magus 34.17%", dr = { { "lower-blackrock-spire", "Spirestone Lord Magus", 34.17 } } },
+    { id = 15802, n = "Mooncloth Boots", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 18507, n = "Boots of the Full Moon", q = 3, t = "Boss", src = "Dire Maul North: Captain Kromcrush 23.55%", dr = { { "dire-maul-north", "Captain Kromcrush", 23.55 } } } } },
+   { "Finger", {
+    { id = 22334, n = "Band of Mending", q = 3, t = "Boss", src = "Stratholme Live: Grand Crusader Dathrohan 1.97%", dr = { { "strat-live", "Grand Crusader Dathrohan", 1.97 } } },
+    { id = 272407, n = "Blessed Band of Light", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 16058, n = "Fordring's Seal", q = 3, t = "Quest", src = "\"In Dreams\"" },
+    { id = 275740, n = "Ring of Nature's Cycles", q = 3, t = "Quest", src = "\"Work Well Done\"" },
+    { id = 13178, n = "Rosewine Circle", q = 3, t = "Boss", src = "Lower Blackrock Spire: Urok Doomhowl 23.98%", dr = { { "lower-blackrock-spire", "Urok Doomhowl", 23.98 } } },
+    { id = 18395, n = "Emerald Flame Ring", q = 3, t = "Boss", src = "Dire Maul West: Prince Tortheldrin 16.99%", dr = { { "dire-maul-west", "Prince Tortheldrin", 16.99 } } } } },
+   { "Trinket", {
+    { id = 18371, n = "Mindtap Talisman", q = 3, t = "Boss", src = "Dire Maul West: Magister Kalendris 17.11%", dr = { { "dire-maul-west", "Magister Kalendris", 17.11 } } },
+    { id = 272439, n = "Serenity Field", q = 3, t = "Reals", src = "125 Tarnished Undermine Real" },
+    { id = 11832, n = "Burst of Knowledge", q = 3, t = "Boss", src = "Blackrock Depths: Ambassador Flamelash 22.87%", dr = { { "blackrock-depths", "Ambassador Flamelash", 22.87 } } },
+    { id = 13503, n = "Alchemist's Stone", q = 2, t = "Crafted", src = "Alchemy" },
+    { id = 11819, n = "Second Wind", q = 3, t = "Boss", src = "Blackrock Depths: Golem Lord Argelmach 23.02%", dr = { { "blackrock-depths", "Golem Lord Argelmach", 23.02 } } },
+    { id = 249473, n = "Dormant Heart of the Mountain", q = 3, t = "Crafted", src = "Enchanting" } } },
+   { "Weapon", {
+    { id = 13360, n = "Gift of the Elven Magi", q = 3, t = "Boss", src = "Stratholme Live: Balnazzar est", dr = { { "strat-live", "Balnazzar", false } } },
+    { id = 18491, n = "Lorespinner", q = 3, t = "Quest", src = "\"Lethtendris's Web\" (Dire Maul East)", qs = { { "Lethtendris's Web", "dire-maul-east" } } },
+    { id = 276404, n = "Masterwork Crimson Hammer", q = 3, t = "Boss", src = "Stratholme Live: Crimson Hammersmith 34.28%", dr = { { "strat-live", "Crimson Hammersmith", 34.28 } } },
+    { id = 22315, n = "Hammer of Revitalization", q = 3, t = "Boss", src = "Dire Maul East: Isalien (summon) 14.06%", dr = { { "dire-maul-east", "Isalien", 14.06, true } } } } },
+   { "Off Hand", {
+    { id = 15805, n = "Penelope's Rose", q = 3, t = "Quest", src = "\"Kirtonos the Herald\" (Scholomance)", qs = { { "Kirtonos the Herald", "scholomance" } } },
+    { id = 11928, n = "Thaurissan's Royal Scepter", q = 3, t = "Boss", src = "Blackrock Depths: Emperor Dagran Thaurissan 18.54%", dr = { { "blackrock-depths", "Emperor Dagran Thaurissan", 18.54 } } },
+    { id = 22319, n = "Tome of Divine Right", q = 3, t = "Boss", src = "Upper Blackrock Spire: Mor Grayhoof (summon) 14.57%", dr = { { "upper-blackrock-spire", "Mor Grayhoof", 14.57, true } } },
+    { id = 274417, n = "Barkskin Baubles", q = 3, t = "Rep", src = "Dala Fairmaw" } } },
+   { "Ranged", {
+    { id = 22254, n = "Wand of Eternal Light", q = 3, t = "Boss", src = "Blackrock Depths: Watchman Doomgrip est", dr = { { "blackrock-depths", "Watchman Doomgrip", false } } },
+    { id = 13938, n = "Bonecreeper Stylus", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 12.84%", dr = { { "scholomance", "Darkmaster Gandling", 12.84 } } },
+    { id = 249385, n = "Brilliant Wand", q = 3, t = "Crafted", src = "Enchanting" },
+    { id = 18761, n = "Oblivion's Touch", q = 3, t = "Boss", src = "Scholomance: Death Knight Darkreaver 23.29%", dr = { { "scholomance", "Death Knight Darkreaver", 23.29 } } } } },
+  },
+  [3] = {
+   { "Head", {
+    { id = 16693, n = "Devout Crown", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 9.27%", dr = { { "scholomance", "Darkmaster Gandling", 9.27 } } },
+    { id = 260212, n = "Bad Hat", q = 3, t = "Quest", src = "\"Deadliest Catch\"" },
+    { id = 18490, n = "Insightful Hood", q = 3, t = "Boss", src = "Dire Maul North: Cho'Rush the Observer 41.25%", dr = { { "dire-maul-north", "Cho'Rush the Observer", 41.25 } } },
+    { id = 18807, n = "Helm of Latent Power", q = 3, t = "Quest", src = "\"The Darkreaver Menace\"" } } },
+   { "Neck", {
+    { id = 18317, n = "Tempest Talisman", q = 3, t = "Boss", src = "Dire Maul East: Hydrospawn 17.41%", dr = { { "dire-maul-east", "Hydrospawn", 17.41 } } },
+    { id = 18723, n = "Animated Chain Necklace", q = 3, t = "Boss", src = "Stratholme Undead: Ramstein the Gorger 11.54%", dr = { { "strat-ud", "Ramstein the Gorger", 11.54 } } },
+    { id = 22327, n = "Amulet of the Redeemed", q = 3, t = "Quest", src = "\"Sothon and Jarien's Heirlooms\" (Stratholme Live)", qs = { { "Sothon and Jarien's Heirlooms", "strat-live" } } },
+    { id = 13141, n = "Tooth of Gnarr", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 24.64%", dr = { { "upper-blackrock-spire", "General Drakkisath", 24.64 } } } } },
+   { "Shoulder", {
+    { id = 16695, n = "Devout Mantle", q = 3, t = "Boss", src = "Upper Blackrock Spire: Solakar Flamewreath 18.91%", dr = { { "upper-blackrock-spire", "Solakar Flamewreath", 18.91 } } },
+    { id = 18720, n = "Shroud of the Nathrezim", q = 3, t = "Boss", src = "Stratholme Live: Balnazzar est", dr = { { "strat-live", "Balnazzar", false } } },
+    { id = 19050, n = "Mantle of the Timbermaw", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 16718, n = "Wildheart Spaulders", q = 3, t = "Boss", src = "Lower Blackrock Spire: Gizrul the Slavener 18.35%", dr = { { "lower-blackrock-spire", "Gizrul the Slavener", 18.35 } } } } },
+   { "Back", {
+    { id = 18389, n = "Cloak of the Cosmos", q = 3, t = "Boss", src = "Dire Maul West: Immol'thar 20.1%", dr = { { "dire-maul-west", "Immol'thar", 20.1 } } },
+    { id = 272413, n = "Drape of Recovery", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 279892, n = "Wisdom of Ursol", q = 2, t = "Quest", src = "\"The Twin Bears\" (Blackmaw Hold)", qs = { { "The Twin Bears", "blackmaw-hold" } } },
+    { id = 18496, n = "Heliotrope Cloak", q = 3, t = "Boss", src = "Dire Maul North: Guard Slip'kik 9%, Guard Mol'dar 6%", dr = { { "dire-maul-north", "Guard Slip'kik", 9 }, { "dire-maul-north", "Guard Mol'dar", 6 } } } } },
+   { "Chest", {
+    { id = 16690, n = "Devout Robe", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 10.62%", dr = { { "upper-blackrock-spire", "General Drakkisath", 10.62 } } },
+    { id = 13346, n = "Robes of the Exalted", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare 13.54%", dr = { { "strat-ud", "Baron Rivendare", 13.54 } } },
+    { id = 14138, n = "Mooncloth Vest", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 15066, n = "Ironfeather Breastplate", q = 3, t = "Crafted", src = "Leatherworking" } } },
+   { "Wrist", {
+    { id = 16697, n = "Devout Bracers", q = 3, t = "Boss", src = "Stratholme Live: Trash drop est", dr = { { "strat-live", "Trash drop", false } } },
+    { id = 13969, n = "Loomguard Armbraces", q = 3, t = "Boss", src = "Scholomance: Kirtonos the Herald 19%", dr = { { "scholomance", "Kirtonos the Herald", 19 } } },
+    { id = 13208, n = "Bleak Howler Armguards", q = 3, t = "Boss", src = "Lower Blackrock Spire: Gizrul the Slavener 24.11%", dr = { { "lower-blackrock-spire", "Gizrul the Slavener", 24.11 } } },
+    { id = 18525, n = "Bracers of Prosperity", q = 3, t = "Boss", src = "Dire Maul North: King Gordok 22.16%", dr = { { "dire-maul-north", "King Gordok", 22.16 } } } } },
+   { "Hands", {
+    { id = 12554, n = "Hands of the Exalted Herald", q = 3, t = "Boss", src = "Blackrock Depths: Princess Moira Bronzebeard est", dr = { { "blackrock-depths", "Princess Moira Bronzebeard", false } } },
+    { id = 16692, n = "Devout Gloves", q = 3, t = "Boss", src = "Stratholme Live: Archivist Galford 18.44%", dr = { { "strat-live", "Archivist Galford", 18.44 } } },
+    { id = 18527, n = "Harmonious Gauntlets", q = 3, t = "Boss", src = "Dire Maul North: King Gordok 21.97%", dr = { { "dire-maul-north", "King Gordok", 21.97 } } },
+    { id = 18409, n = "Mooncloth Gloves", q = 3, t = "Crafted", src = "Tailoring" } } },
+   { "Waist", {
+    { id = 16696, n = "Devout Belt", q = 3, t = "Boss", src = "Lower Blackrock Spire: Trash drop est", dr = { { "lower-blackrock-spire", "Trash drop", false } } },
+    { id = 19047, n = "Wisdom of the Timbermaw", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 18391, n = "Eyestalk Cord", q = 3, t = "Boss", src = "Dire Maul West: Immol'thar 21.05%", dr = { { "dire-maul-west", "Immol'thar", 21.05 } } },
+    { id = 18327, n = "Whipvine Cord", q = 3, t = "Boss", src = "Dire Maul East: Alzzin the Wildshaper 18.65%", dr = { { "dire-maul-east", "Alzzin the Wildshaper", 18.65 } } } } },
+   { "Legs", {
+    { id = 16694, n = "Devout Skirt", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare 9.42%", dr = { { "strat-ud", "Baron Rivendare", 9.42 } } },
+    { id = 18386, n = "Padre's Trousers", q = 3, t = "Boss", src = "Dire Maul West: Illyanna Ravenoak 19.42%", dr = { { "dire-maul-west", "Illyanna Ravenoak", 19.42 } } },
+    { id = 18390, n = "Tanglemoss Leggings", q = 3, t = "Boss", src = "Dire Maul West: Tendris Warpwood 22.7%", dr = { { "dire-maul-west", "Tendris Warpwood", 22.7 } } },
+    { id = 11841, n = "Senior Designer's Pantaloons", q = 3, t = "Boss", src = "Blackrock Depths: Fineous Darkvire 21.63%", dr = { { "blackrock-depths", "Fineous Darkvire", 21.63 } } } } },
+   { "Feet", {
+    { id = 13282, n = "Ogreseer Tower Boots", q = 3, t = "Boss", src = "Lower Blackrock Spire: Spirestone Lord Magus 34.17%", dr = { { "lower-blackrock-spire", "Spirestone Lord Magus", 34.17 } } },
+    { id = 15802, n = "Mooncloth Boots", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 16691, n = "Devout Sandals", q = 3, t = "Boss", src = "Stratholme Undead: Maleki the Pallid 17.39%", dr = { { "strat-ud", "Maleki the Pallid", 17.39 } } },
+    { id = 18507, n = "Boots of the Full Moon", q = 3, t = "Boss", src = "Dire Maul North: Captain Kromcrush 23.55%", dr = { { "dire-maul-north", "Captain Kromcrush", 23.55 } } } } },
+   { "Finger", {
+    { id = 22334, n = "Band of Mending", q = 3, t = "Boss", src = "Stratholme Live: Grand Crusader Dathrohan 1.97%", dr = { { "strat-live", "Grand Crusader Dathrohan", 1.97 } } },
+    { id = 16058, n = "Fordring's Seal", q = 3, t = "Quest", src = "\"In Dreams\"" },
+    { id = 18395, n = "Emerald Flame Ring", q = 3, t = "Boss", src = "Dire Maul West: Prince Tortheldrin 16.99%", dr = { { "dire-maul-west", "Prince Tortheldrin", 16.99 } } },
+    { id = 275738, n = "Jereman's Bauble", q = 3, t = "Quest", src = "\"Return to Jereman\"" },
+    { id = 276073, n = "Band of the Damned", q = 3, t = "Boss", src = "Scholomance: Vectus 7%", dr = { { "scholomance", "Vectus", 7 } } },
+    { id = 272407, n = "Blessed Band of Light", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" } } },
+   { "Trinket", {
+    { id = 11832, n = "Burst of Knowledge", q = 3, t = "Boss", src = "Blackrock Depths: Ambassador Flamelash 22.87%", dr = { { "blackrock-depths", "Ambassador Flamelash", 22.87 } } },
+    { id = 272439, n = "Serenity Field", q = 3, t = "Reals", src = "125 Tarnished Undermine Real" },
+    { id = 13503, n = "Alchemist's Stone", q = 2, t = "Crafted", src = "Alchemy" },
+    { id = 11819, n = "Second Wind", q = 3, t = "Boss", src = "Blackrock Depths: Golem Lord Argelmach 23.02%", dr = { { "blackrock-depths", "Golem Lord Argelmach", 23.02 } } },
+    { id = 18371, n = "Mindtap Talisman", q = 3, t = "Boss", src = "Dire Maul West: Magister Kalendris 17.11%", dr = { { "dire-maul-west", "Magister Kalendris", 17.11 } } },
+    { id = 249473, n = "Dormant Heart of the Mountain", q = 3, t = "Crafted", src = "Enchanting" } } },
+   { "Weapon", {
+    { id = 13360, n = "Gift of the Elven Magi", q = 3, t = "Boss", src = "Stratholme Live: Balnazzar est", dr = { { "strat-live", "Balnazzar", false } } },
+    { id = 18491, n = "Lorespinner", q = 3, t = "Quest", src = "\"Lethtendris's Web\" (Dire Maul East)", qs = { { "Lethtendris's Web", "dire-maul-east" } } },
+    { id = 22315, n = "Hammer of Revitalization", q = 3, t = "Boss", src = "Dire Maul East: Isalien (summon) 14.06%", dr = { { "dire-maul-east", "Isalien", 14.06, true } } },
+    { id = 276404, n = "Masterwork Crimson Hammer", q = 3, t = "Boss", src = "Stratholme Live: Crimson Hammersmith 34.28%", dr = { { "strat-live", "Crimson Hammersmith", 34.28 } } } } },
+   { "Off Hand", {
+    { id = 15805, n = "Penelope's Rose", q = 3, t = "Quest", src = "\"Kirtonos the Herald\" (Scholomance)", qs = { { "Kirtonos the Herald", "scholomance" } } },
+    { id = 22319, n = "Tome of Divine Right", q = 3, t = "Boss", src = "Upper Blackrock Spire: Mor Grayhoof (summon) 14.57%", dr = { { "upper-blackrock-spire", "Mor Grayhoof", 14.57, true } } },
+    { id = 11928, n = "Thaurissan's Royal Scepter", q = 3, t = "Boss", src = "Blackrock Depths: Emperor Dagran Thaurissan 18.54%", dr = { { "blackrock-depths", "Emperor Dagran Thaurissan", 18.54 } } },
+    { id = 22329, n = "Scepter of Interminable Focus", q = 3, t = "Quest", src = "\"Sothon and Jarien's Heirlooms\" (Stratholme Live)", qs = { { "Sothon and Jarien's Heirlooms", "strat-live" } } } } },
+   { "Ranged", {
+    { id = 22345, n = "Totem of Tides", q = 3, t = "Boss", src = "Dire Maul East: Isalien (summon) 18.75%", dr = { { "dire-maul-east", "Isalien", 18.75, true } } },
+    { id = 249398, n = "Polished Driftwood Icon", q = 3, t = "Crafted", src = "Enchanting" },
+    { id = 23200, n = "Totem of Sustaining", q = 3, t = "Boss", src = "Scholomance: Lord Alexei Barov 14%, Doctor Theolen Krastinov 7%, Lady Illucia Barov 5%…", dr = { { "scholomance", "Lord Alexei Barov", 14 }, { "scholomance", "Doctor Theolen Krastinov", 7 }, { "scholomance", "Lady Illucia Barov", 5 }, { "scholomance", "Instructor Malicia", 3 } } },
+    { id = 272431, n = "Tidal Totem", q = 3, t = "Reals", src = "50 Tarnished Undermine Real" } } },
+  },
+  [4] = {
+   { "Head", {
+    { id = 20521, n = "Fury Visor", q = 3, t = "Quest", src = "\"Voodoo Feathers\" (Sunken Temple)", qs = { { "Voodoo Feathers", "sunken-temple" } } },
+    { id = 284086, n = "Scarlet Executioner's Guise", q = 3, t = "Rare spawn", src = "Scarlet Executioner, Western Plaguelands" },
+    { id = 12587, n = "Eye of Rend", q = 3, t = "Boss", src = "Upper Blackrock Spire: Warchief Rend Blackhand 15.17%", dr = { { "upper-blackrock-spire", "Warchief Rend Blackhand", 15.17 } } },
+    { id = 13404, n = "Mask of the Unforgiven", q = 3, t = "Boss", src = "Stratholme Live: The Unforgiven 18.68%", dr = { { "strat-live", "The Unforgiven", 18.68 } } } } },
+   { "Neck", {
+    { id = 15411, n = "Mark of Fordring", q = 3, t = "Quest", src = "\"In Dreams\"" },
+    { id = 22150, n = "Beads of Ogre Might", q = 3, t = "Quest", src = "\"Falrin's Vendetta\" (Dire Maul East)", qs = { { "Falrin's Vendetta", "dire-maul-east" } } },
+    { id = 22340, n = "Pendant of Celerity", q = 3, t = "Boss", src = "Upper Blackrock Spire: Lord Valthalak (summon) 27.15%", dr = { { "upper-blackrock-spire", "Lord Valthalak", 27.15, true } } },
+    { id = 277202, n = "Artifact Seeker's Pendant", q = 3, t = "Quest", src = "\"Greater Friend of the Library\"" } } },
+   { "Shoulder", {
+    { id = 22241, n = "Dark Warder's Pauldrons", q = 3, t = "Boss", src = "Blackrock Depths: Warder Stilgiss 26.43%", dr = { { "blackrock-depths", "Warder Stilgiss", 26.43 } } },
+    { id = 12927, n = "Truestrike Shoulders", q = 3, t = "Boss", src = "Upper Blackrock Spire: Pyroguard Emberseer 18.86%", dr = { { "upper-blackrock-spire", "Pyroguard Emberseer", 18.86 } } },
+    { id = 275737, n = "Hermit's Pauldron", q = 3, t = "Quest", src = "\"Work Well Done\"" },
+    { id = 14503, n = "Death's Clutch", q = 3, t = "Boss", src = "Scholomance: Ras Frostwhisper 15%", dr = { { "scholomance", "Ras Frostwhisper", 15 } } } } },
+   { "Back", {
+    { id = 13340, n = "Cape of the Black Baron", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare est", dr = { { "strat-ud", "Baron Rivendare", false } } },
+    { id = 272414, n = "Howler's Furs", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 11626, n = "Blackveil Cape", q = 3, t = "Boss", src = "Blackrock Depths: High Interrogator Gerstahn 23.12%", dr = { { "blackrock-depths", "High Interrogator Gerstahn", 23.12 } } },
+    { id = 22337, n = "Shroud of Domination", q = 3, t = "Boss", src = "Upper Blackrock Spire: Lord Valthalak (summon) 24.28%", dr = { { "upper-blackrock-spire", "Lord Valthalak", 24.28, true } } } } },
+   { "Chest", {
+    { id = 13944, n = "Tombstone Breastplate", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 11.83%", dr = { { "scholomance", "Darkmaster Gandling", 11.83 } } },
+    { id = 18530, n = "Ogre Forged Hauberk", q = 3, t = "Boss", src = "Dire Maul North: Gordok Mastiff est", dr = { { "dire-maul-north", "Gordok Mastiff", false } } },
+    { id = 280084, n = "Furbolg Rib Protector", q = 3, t = "Boss", src = "Blackmaw Hold: Sabella No-Eyes 46.62%", dr = { { "blackmaw-hold", "Sabella No-Eyes", 46.62 } } },
+    { id = 11926, n = "Deathdealer Breastplate", q = 3, t = "Boss", src = "Blackrock Depths: Trash drop est", dr = { { "blackrock-depths", "Trash drop", false } } } } },
+   { "Wrist", {
+    { id = 12936, n = "Battleborn Armbraces", q = 3, t = "Boss", src = "Upper Blackrock Spire: Warchief Rend Blackhand 17.19%", dr = { { "upper-blackrock-spire", "Warchief Rend Blackhand", 17.19 } } },
+    { id = 13400, n = "Vambraces of the Sadist", q = 3, t = "Boss", src = "Stratholme Live: Timmy the Cruel 17.78%", dr = { { "strat-live", "Timmy the Cruel", 17.78 } } },
+    { id = 18375, n = "Bracers of the Eclipse", q = 3, t = "Boss", src = "Dire Maul West: Prince Tortheldrin est", dr = { { "dire-maul-west", "Prince Tortheldrin", false } } },
+    { id = 280061, n = "Spike Crested Bracers", q = 3, t = "Boss", src = "Blackmaw Hold: Bonesnout the Unbroken 31.32%", dr = { { "blackmaw-hold", "Bonesnout the Unbroken", 31.32 } } } } },
+   { "Hands", {
+    { id = 15063, n = "Devilsaur Gauntlets", q = 3, t = "Crafted", src = "Leatherworking" },
+    { id = 19049, n = "Timbermaw Brawlers", q = 3, t = "Crafted", src = "Leatherworking" },
+    { id = 272478, n = "Premier Mortarplate Gloves", q = 3, t = "PvP", src = "Honor vendor" },
+    { id = 18722, n = "Death Grips", q = 3, t = "Boss", src = "Stratholme Undead: Magistrate Barthilas 15.24%", dr = { { "strat-ud", "Magistrate Barthilas", 15.24 } } } } },
+   { "Waist", {
+    { id = 19044, n = "Might of the Timbermaw", q = 3, t = "Crafted", src = "Leatherworking" },
+    { id = 20041, n = "Highlander's Plate Girdle", q = 3, t = "PvP", src = "Honor vendor · needs reputation" },
+    { id = 13959, n = "Omokk's Girth Restrainer", q = 3, t = "Quest", src = "\"Maxwell's Mission\" (Lower Blackrock Spire)", qs = { { "Maxwell's Mission", "lower-blackrock-spire" } } },
+    { id = 22232, n = "Marksman's Girdle", q = 3, t = "Boss", src = "Lower Blackrock Spire: Urok Doomhowl 22.58%", dr = { { "lower-blackrock-spire", "Urok Doomhowl", 22.58 } } } } },
+   { "Legs", {
+    { id = 15062, n = "Devilsaur Leggings", q = 3, t = "Crafted", src = "Leatherworking" },
+    { id = 15065, n = "Warbear Woolies", q = 3, t = "Crafted", src = "Leatherworking" },
+    { id = 12963, n = "Blademaster Leggings", q = 3, t = "Boss", src = "Upper Blackrock Spire: The Beast 19.03%", dr = { { "upper-blackrock-spire", "The Beast", 19.03 } } },
+    { id = 18736, n = "Plaguehound Leggings", q = 3, t = "Boss", src = "Stratholme Live: Trash drop est", dr = { { "strat-live", "Trash drop", false } } } } },
+   { "Feet", {
+    { id = 287033, n = "Furbolg Berserker's Boots", q = 3, t = "World drop", src = "Azshara trash drop: Auction House or luck" },
+    { id = 14616, n = "Bloodmail Boots", q = 3, t = "Boss", src = "Scholomance: Doctor Theolen Krastinov 3%, Lord Alexei Barov 3%, Instructor Malicia 1.2%…", dr = { { "scholomance", "Doctor Theolen Krastinov", 3 }, { "scholomance", "Lord Alexei Barov", 3 }, { "scholomance", "Instructor Malicia", 1.2 }, { "scholomance", "Lorekeeper Polkelt", 1 } } },
+    { id = 13967, n = "Windreaver Greaves", q = 3, t = "Boss", src = "Scholomance: Kirtonos the Herald 17.9%", dr = { { "scholomance", "Kirtonos the Herald", 17.9 } } },
+    { id = 20049, n = "Highlander's Lamellar Greaves", q = 3, t = "PvP", src = "Honor vendor · needs reputation" } } },
+   { "Finger", {
+    { id = 272408, n = "Cutthroat's Signet", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 260219, n = "Engraved Band", q = 3, t = "Quest", src = "\"Blackmaw Reclamation\" (Blackmaw Hold)", qs = { { "Blackmaw Reclamation", "blackmaw-hold" } } },
+    { id = 12548, n = "Magni's Will", q = 3, t = "Quest", src = "\"The Princess's Surprise\" (Blackrock Depths)", qs = { { "The Princess's Surprise", "blackrock-depths" } } },
+    { id = 13098, n = "Painweaver Band", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 22.58%", dr = { { "upper-blackrock-spire", "General Drakkisath", 22.58 } } },
+    { id = 17713, n = "Blackstone Ring", q = 3, t = "Boss", src = "Maraudon: Princess Theradras 47%", dr = { { "maraudon", "Princess Theradras", 47 } } },
+    { id = 18500, n = "Tarnished Elven Ring", q = 3, t = "Boss", src = "Dire Maul North: Mizzle the Crafty est", dr = { { "dire-maul-north", "Mizzle the Crafty", false } } } } },
+   { "Trinket", {
+    { id = 22321, n = "Heart of Wyrmthalak", q = 3, t = "Boss", src = "Lower Blackrock Spire: Overlord Wyrmthalak 15.26%", dr = { { "lower-blackrock-spire", "Overlord Wyrmthalak", 15.26 } } },
+    { id = 13965, n = "Blackhand's Breadth", q = 3, t = "Quest", src = "\"General Drakkisath's Demise\" (Upper Blackrock Spire)", qs = { { "General Drakkisath's Demise", "upper-blackrock-spire" } } },
+    { id = 11815, n = "Hand of Justice", q = 3, t = "Boss", src = "Blackrock Depths: Emperor Dagran Thaurissan 16.49%", dr = { { "blackrock-depths", "Emperor Dagran Thaurissan", 16.49 } } },
+    { id = 260205, n = "Highborne Research Tablet", q = 2, t = "Quest", src = "\"Your Final Reward\"" },
+    { id = 280065, n = "Behemoth Bones", q = 3, t = "Boss", src = "Blackmaw Hold: Blackmaw Behemoth 33.21%", dr = { { "blackmaw-hold", "Blackmaw Behemoth", 33.21 } } },
+    { id = 18537, n = "Counterattack Lodestone", q = 3, t = "Boss", src = "Dire Maul North: Mizzle the Crafty est", dr = { { "dire-maul-north", "Mizzle the Crafty", false } } } } },
+   { "Weapon", {
+    { id = 19104, n = "Stormstrike Hammer", q = 3, t = "PvP", src = "Honor vendor · needs reputation" },
+    { id = 271936, n = "Guerrilla's Jagged Mace", q = 3, t = "Rep", src = "Bryanna Embreeze · needs reputation" },
+    { id = 12940, n = "Dal'Rend's Sacred Charge", q = 3, t = "Boss", src = "Upper Blackrock Spire: Warchief Rend Blackhand 15.35%", dr = { { "upper-blackrock-spire", "Warchief Rend Blackhand", 15.35 } } },
+    { id = 250618, n = "Bagh Nakh", q = 3, t = "Crafted", src = "Blacksmithing" } } },
+   { "Off Hand", {
+    { id = 15806, n = "Mirah's Song", q = 3, t = "Quest", src = "\"Kirtonos the Herald\" (Scholomance)", qs = { { "Kirtonos the Herald", "scholomance" } } },
+    { id = 280012, n = "Talon of Tor'Rel", q = 3, t = "Boss", src = "The Shaper's Terrace: Tor'Rel 31.49%", dr = { { "shapers-terrace", "Tor'Rel", 31.49 } } },
+    { id = 13246, n = "Argent Avenger", q = 3, t = "Quest", src = "\"The Argent Hold\"" },
+    { id = 18737, n = "Bone Slicing Hatchet", q = 3, t = "Boss", src = "Stratholme Undead: Maleki the Pallid 18.72%", dr = { { "strat-ud", "Maleki the Pallid", 18.72 } } } } },
+   { "Ranged", {
+    { id = 19107, n = "Bloodseeker", q = 3, t = "Quest", src = "\"The Legend of Korrak / Korrak the Bloodrager / Hero of the Stormpike / Hero of the Frostwolf\"" },
+    { id = 12651, n = "Blackcrow", q = 3, t = "Boss", src = "Lower Blackrock Spire: Shadow Hunter Vosh'gajin 13.3%", dr = { { "lower-blackrock-spire", "Shadow Hunter Vosh'gajin", 13.3 } } },
+    { id = 18323, n = "Satyr's Bow", q = 3, t = "Boss", src = "Dire Maul East: Zevrim Thornhoof 19.99%", dr = { { "dire-maul-east", "Zevrim Thornhoof", 19.99 } } },
+    { id = 280020, n = "Deep Jungle Rifle", q = 3, t = "Boss", src = "The Shaper's Terrace: Thunderhoof 29.65%", dr = { { "shapers-terrace", "Thunderhoof", 29.65 } } } } },
+  },
+  [5] = {
+   { "Head", {
+    { id = 22267, n = "Spellweaver's Turban", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 21.84%", dr = { { "upper-blackrock-spire", "General Drakkisath", 21.84 } } },
+    { id = 18727, n = "Crimson Felt Hat", q = 3, t = "Boss", src = "Stratholme Undead: Magistrate Barthilas 14.58%", dr = { { "strat-ud", "Magistrate Barthilas", 14.58 } } },
+    { id = 14111, n = "Felcloth Hood", q = 2, t = "Crafted", src = "Tailoring" },
+    { id = 276877, n = "Brewmancer Nightcap", q = 3, t = "Boss", src = "Blackrock Depths: Plugger Spazzring 22.75%", dr = { { "blackrock-depths", "Plugger Spazzring", 22.75 } } } } },
+   { "Neck", {
+    { id = 18691, n = "Dark Advisor's Pendant", q = 3, t = "Boss", src = "Scholomance: Vectus 3.26%", dr = { { "scholomance", "Vectus", 3.26 } } },
+    { id = 23125, n = "Chains of the Lich", q = 3, t = "Boss", src = "Stratholme Live: Balzaphon (summon) 27.84%", dr = { { "strat-live", "Balzaphon", 27.84, true } } },
+    { id = 22403, n = "Nacreous Shell Necklace", q = 3, t = "Boss", src = "Stratholme Live: Cannon Master Willey 17.9%", dr = { { "strat-live", "Cannon Master Willey", 17.9 } } },
+    { id = 22149, n = "Beads of Ogre Mojo", q = 3, t = "Quest", src = "\"Falrin's Vendetta\" (Dire Maul East)", qs = { { "Falrin's Vendetta", "dire-maul-east" } } } } },
+   { "Shoulder", {
+    { id = 19050, n = "Mantle of the Timbermaw", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 14112, n = "Felcloth Shoulders", q = 2, t = "Crafted", src = "Tailoring" },
+    { id = 18681, n = "Burial Shawl", q = 3, t = "Boss", src = "Scholomance: Instructor Malicia 1.8%, Doctor Theolen Krastinov 1.3%, The Ravenian 0.8%…", dr = { { "scholomance", "Instructor Malicia", 1.8 }, { "scholomance", "Doctor Theolen Krastinov", 1.3 }, { "scholomance", "The Ravenian", 0.8 }, { "scholomance", "Lord Alexei Barov", 0.7 } } },
+    { id = 14538, n = "Deadwalker Mantle", q = 3, t = "Boss", src = "Scholomance: Rattlegore 12.87%", dr = { { "scholomance", "Rattlegore", 12.87 } } } } },
+   { "Back", {
+    { id = 272411, n = "Arcanoweave Cloak", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 11623, n = "Spritecaster Cape", q = 3, t = "Boss", src = "Blackrock Depths: Houndmaster Grebmar 25.07%", dr = { { "blackrock-depths", "Houndmaster Grebmar", 25.07 } } },
+    { id = 18350, n = "Amplifying Cloak", q = 3, t = "Boss", src = "Dire Maul West: Magister Kalendris 18.3%", dr = { { "dire-maul-west", "Magister Kalendris", 18.3 } } },
+    { id = 15421, n = "Shroud of the Exile", q = 3, t = "Quest", src = "\"In Dreams\"" } } },
+   { "Chest", {
+    { id = 14136, n = "Robe of Winter Night", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 14106, n = "Felcloth Robe", q = 2, t = "Crafted", src = "Tailoring" },
+    { id = 280057, n = "Robes of Dark Summons", q = 3, t = "Boss", src = "Blackmaw Hold: Impaan the Imprisoner 31.6%", dr = { { "blackmaw-hold", "Impaan the Imprisoner", 31.6 } } },
+    { id = 18385, n = "Robe of Everlasting Night", q = 3, t = "Boss", src = "Dire Maul West: Immol'thar 17.38%", dr = { { "dire-maul-west", "Immol'thar", 17.38 } } } } },
+   { "Wrist", {
+    { id = 18497, n = "Sublime Wristguards", q = 3, t = "Boss", src = "Dire Maul North: Guard Slip'kik 5%, Guard Mol'dar 4%", dr = { { "dire-maul-north", "Guard Slip'kik", 5 }, { "dire-maul-north", "Guard Mol'dar", 4 } } },
+    { id = 254067, n = "Netherpearl Cuffs", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 254123, n = "Runecloth Cuffs", q = 2, t = "Crafted", src = "Tailoring" },
+    { id = 284104, n = "Cultist's Cuffs", q = 2, t = "Rare spawn", src = "Deathspeaker Selendre, Eastern Plaguelands" } } },
+   { "Hands", {
+    { id = 18407, n = "Felcloth Gloves", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 13253, n = "Hands of Power", q = 3, t = "Boss", src = "Lower Blackrock Spire: Quartermaster Zigris 9.86%", dr = { { "lower-blackrock-spire", "Quartermaster Zigris", 9.86 } } },
+    { id = 21318, n = "Earth Warder's Gloves", q = 2, t = "Quest", src = "\"Winterfall Activity\"" },
+    { id = 254101, n = "Black Gloves", q = 3, t = "Crafted", src = "Tailoring" } } },
+   { "Waist", {
+    { id = 19094, n = "Stormpike Cloth Girdle", q = 3, t = "PvP", src = "Honor vendor · needs reputation" },
+    { id = 20047, n = "Highlander's Cloth Girdle", q = 3, t = "PvP", src = "Honor vendor · needs reputation" },
+    { id = 254087, n = "Black Waistcord", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 11662, n = "Ban'thok Sash", q = 3, t = "Boss", src = "Blackrock Depths: Ok'thor the Breaker 23.5%", dr = { { "blackrock-depths", "Ok'thor the Breaker", 23.5 } } } } },
+   { "Legs", {
+    { id = 22342, n = "Leggings of Torment", q = 3, t = "Boss", src = "Upper Blackrock Spire: Lord Valthalak (summon) 21.85%", dr = { { "upper-blackrock-spire", "Lord Valthalak", 21.85, true } } },
+    { id = 13170, n = "Skyshroud Leggings", q = 3, t = "Boss", src = "Lower Blackrock Spire: Highlord Omokk 14.59%", dr = { { "lower-blackrock-spire", "Highlord Omokk", 14.59 } } },
+    { id = 14107, n = "Felcloth Pants", q = 2, t = "Crafted", src = "Tailoring" },
+    { id = 14144, n = "Ghostweave Pants", q = 2, t = "Crafted", src = "Tailoring" } } },
+   { "Feet", {
+    { id = 11822, n = "Omnicast Boots", q = 3, t = "Boss", src = "Blackrock Depths: Golem Lord Argelmach 21.25%", dr = { { "blackrock-depths", "Golem Lord Argelmach", 21.25 } } },
+    { id = 254113, n = "Black Sandals", q = 3, t = "Crafted", src = "Tailoring" },
+    { id = 18102, n = "Dragonrider Boots", q = 3, t = "Boss", src = "Upper Blackrock Spire: Warchief Rend Blackhand 18.57%", dr = { { "upper-blackrock-spire", "Warchief Rend Blackhand", 18.57 } } },
+    { id = 275606, n = "Venomspew Footpads", q = 3, t = "Crafted", src = "Tailoring" } } },
+   { "Finger", {
+    { id = 12543, n = "Songstone of Ironforge", q = 3, t = "Quest", src = "\"The Princess's Surprise\" (Blackrock Depths)", qs = { { "The Princess's Surprise", "blackrock-depths" } } },
+    { id = 22433, n = "Don Mauricio's Band of Domination", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 12.69%", dr = { { "scholomance", "Darkmaster Gandling", 12.69 } } },
+    { id = 22339, n = "Rune Band of Wizardry", q = 3, t = "Boss", src = "Upper Blackrock Spire: Lord Valthalak (summon) 24.28%", dr = { { "upper-blackrock-spire", "Lord Valthalak", 24.28, true } } },
+    { id = 272406, n = "Channeler's Ring", q = 3, t = "Reals", src = "75 Tarnished Undermine Real" },
+    { id = 275738, n = "Jereman's Bauble", q = 3, t = "Quest", src = "\"Return to Jereman\"" },
+    { id = 276073, n = "Band of the Damned", q = 3, t = "Boss", src = "Scholomance: Vectus 7%", dr = { { "scholomance", "Vectus", 7 } } } } },
+   { "Trinket", {
+    { id = 272438, n = "Weakness Analyzer", q = 3, t = "Reals", src = "125 Tarnished Undermine Real" },
+    { id = 18467, n = "Royal Seal of Eldre'Thalas", q = 3, t = "Quest", src = "\"Harnessing Shadows\" (Dire Maul East)", qs = { { "Harnessing Shadows", "dire-maul-east" } } },
+    { id = 13968, n = "Eye of the Beast", q = 3, t = "Quest", src = "\"General Drakkisath's Demise\" (Upper Blackrock Spire)", qs = { { "General Drakkisath's Demise", "upper-blackrock-spire" } } },
+    { id = 12930, n = "Briarwood Reed", q = 3, t = "Boss", src = "Upper Blackrock Spire: Jed Runewatcher 33.81%", dr = { { "upper-blackrock-spire", "Jed Runewatcher", 33.81 } } },
+    { id = 270276, n = "Cleansed Vilebranch Icon", q = 2, t = "Quest", src = "\"Saving Sharpbeak\"" },
+    { id = 20534, n = "Abyss Shard", q = 3, t = "Quest", src = "\"Trolls of a Feather\" (Sunken Temple)", qs = { { "Trolls of a Feather", "sunken-temple" } } } } },
+   { "Weapon", {
+    { id = 18372, n = "Blade of the New Moon", q = 3, t = "Boss", src = "Dire Maul West: Immol'thar 17.07%", dr = { { "dire-maul-west", "Immol'thar", 17.07 } } },
+    { id = 271928, n = "Clever Expeditionary's Spellblade", q = 3, t = "Rep", src = "Bryanna Embreeze · needs reputation" },
+    { id = 13964, n = "Witchblade", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 12.34%", dr = { { "scholomance", "Darkmaster Gandling", 12.34 } } },
+    { id = 18396, n = "Mind Carver", q = 3, t = "Boss", src = "Dire Maul West: Prince Tortheldrin 20.73%", dr = { { "dire-maul-west", "Prince Tortheldrin", 20.73 } } } } },
+   { "Off Hand", {
+    { id = 18316, n = "Obsidian Bauble", q = 3, t = "Boss", src = "Dire Maul East: Pusillin 23%", dr = { { "dire-maul-east", "Pusillin", 23 } } },
+    { id = 11904, n = "Spirit of Aquementas", q = 3, t = "Quest", src = "\"It's Dangerous to Go Alone\"" },
+    { id = 22253, n = "Tome of the Lost", q = 3, t = "Boss", src = "Upper Blackrock Spire: General Drakkisath 23.08%", dr = { { "upper-blackrock-spire", "General Drakkisath", 23.08 } } },
+    { id = 13261, n = "Globe of D'sak", q = 3, t = "Boss", src = "Lower Blackrock Spire: Spirestone Lord Magus 28.14%", dr = { { "lower-blackrock-spire", "Spirestone Lord Magus", 28.14 } } } } },
+   { "Ranged", {
+    { id = 13396, n = "Skul's Ghastly Touch", q = 3, t = "Boss", src = "Stratholme Live: Skul 25.27%", dr = { { "strat-live", "Skul", 25.27 } } },
+    { id = 13938, n = "Bonecreeper Stylus", q = 3, t = "Boss", src = "Scholomance: Darkmaster Gandling 12.84%", dr = { { "scholomance", "Darkmaster Gandling", 12.84 } } },
+    { id = 22408, n = "Ritssyn's Wand of Bad Mojo", q = 3, t = "Boss", src = "Stratholme Undead: Baron Rivendare 16.8%", dr = { { "strat-ud", "Baron Rivendare", 16.8 } } },
+    { id = 249385, n = "Brilliant Wand", q = 3, t = "Crafted", src = "Enchanting" } } },
+  },
+ },
+ dungeons = {
+  ["dire-maul-east"] = { name = "Dire Maul East", min = 30 },
+  ["dire-maul-west"] = { name = "Dire Maul West", min = 40 },
+  ["dire-maul-north"] = { name = "Dire Maul North", min = 35 },
+  ["scholomance"] = { name = "Scholomance", min = 65 },
+  ["strat-live"] = { name = "Stratholme Live", min = 45 },
+  ["strat-ud"] = { name = "Stratholme Undead", min = 45 },
+  ["lower-blackrock-spire"] = { name = "Lower Blackrock Spire", min = 55 },
+  ["upper-blackrock-spire"] = { name = "Upper Blackrock Spire", min = 70 },
+  ["blackrock-depths"] = { name = "Blackrock Depths", min = 75 },
+  ["sunken-temple"] = { name = "Sunken Temple", min = 45 },
+  ["blackmaw-hold"] = { name = "Blackmaw Hold", min = 50 },
+  ["shapers-terrace"] = { name = "The Shaper's Terrace", min = 55 },
+  ["alcaz-prison"] = { name = "Alcaz Prison", min = 35 },
+  ["maraudon"] = { name = "Maraudon", min = 50 },
+  ["zulfarrak"] = { name = "Zul'Farrak", min = 40 },
+  ["uldaman"] = { name = "Uldaman", min = 45 },
+  ["kroldok-stronghold"] = { name = "Krol'dok Stronghold", min = 40 },
+  ["drowned-city"] = { name = "The Drowned City", min = 40 },
  },
 }

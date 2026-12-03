@@ -1895,6 +1895,9 @@ local TABS = {
   { "Loot", buildLoot, renderLoot, group = "Guild" },
   { "Character", buildCharacter, renderCharacter, group = "You" },
   { "Export", buildExport, function() ns.renderExport() end, group = "You" },
+  -- Only for players with a gear list (PreRaidUI.lua).
+  { "Pre-raid", function(page) ns.buildPreRaid(page) end, function() ns.renderPreRaid() end, group = "You",
+    onlyIf = function() return ns.gearListsVisible and ns.gearListsVisible() end },
   -- Setup is for linking this character to the site: once the site lists it, it leaves the sidebar (still there on
   -- /ppta setup, and while it's the page you're on).
   { "Setup", buildSetup, renderSetup, group = "You", unlinkedOnly = true },
@@ -1914,6 +1917,7 @@ local NAV = {
   Professions = { "Trade_BlackSmithing", "Who can make what" },
   Loot = { "INV_Misc_Bag_10", "Raid drops and the rolls for them" },
   Export = { "INV_Scroll_05", "Your profile for the site" },
+  ["Pre-raid"] = { "INV_Helmet_03", "Your group's pre-raid gear and where to farm it" },
   Setup = { "INV_Misc_Book_09", "Link your characters to perpetua.gg" },
   Welcome = { "INV_BannerPVP_02", "The guild companion for Perpetua members" },
 }
@@ -2116,6 +2120,7 @@ function ns.showTab(name)
   local newGuild = ns.newGuildWindow()
   for _, t in ipairs(TABS) do
     if t[1] == name and t.newGuild and not newGuild then name = "Guild" end
+    if t[1] == name and t.onlyIf and not t.onlyIf() then name = "Guild" end
   end
   current = name
   for n, page in pairs(pages) do page:SetShown(n == name) end
@@ -2126,6 +2131,7 @@ function ns.showTab(name)
     local b = tabs[t[1]]
     if b then
       local shown = not locked and (newGuild or not t.newGuild) and not (t.unlinkedOnly and t[1] ~= name and ns.linkedOnSite())
+        and not (t.onlyIf and not t.onlyIf())
       b:SetShown(shown)
       b:SetSelected(t[1] == name)
       if shown then

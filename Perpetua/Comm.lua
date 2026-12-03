@@ -477,6 +477,8 @@ local function onMessage(text, channel, sender)
     ns.onLootMessage(f, from)
   elseif kind == "A" then
     ns.onAwardMessage(f, from)
+  elseif kind == "G" or kind == "GA" then
+    if ns.onGearMessage then ns.onGearMessage(f, from) end -- gear list ticks (PreRaid.lua)
   elseif kind == "Q" then
     if f[2] and f[3] and f[4] then asked[f[2] .. f[3] .. f[4]] = GetTime() end
     if f[2] == ns.selfName then sendPart(f[3]) end
