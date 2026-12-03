@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.28.0
+
+- **Gear lists in tooltips**: groundwork for showing pre-raid gear lists on item tooltips and loot rolls. Nothing changes for most players yet.
+
 ## 2.27.0
 
 - **Pet killing blows count on the Hit List**: when your hunter or warlock pet lands the killing blow on an enemy player, it now counts as your kill. The game often doesn't report a pet's killing blow to addons, so the addon also notices when an enemy your pet was attacking dies and nobody else got the kill.
