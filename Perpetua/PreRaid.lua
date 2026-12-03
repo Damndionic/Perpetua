@@ -49,7 +49,9 @@ function ns.preRaidFor(link)
     end
     if ok then
       local l = ns.PRERAID.lists[e.l]
-      out[#out + 1] = { list = l, slot = e.slot, r = e.r, of = e.of, mine = mine(l) }
+      -- has: they've ticked it on the gear page (their own or as last heard from the group).
+      local ticks = ns.PRERAID.slots and ns.gearTicks(e.l)
+      out[#out + 1] = { list = l, slot = e.slot, r = e.r, of = e.of, mine = mine(l), has = ticks and ticks.got[e.slot .. ":" .. id] and true or false }
     end
   end
   if #out == 0 then return nil end
@@ -60,9 +62,10 @@ function ns.preRaidFor(link)
   return out
 end
 
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13|t"
 local function who(x)
-  if x.mine then return "You" end
-  return "|cff" .. ns.classColor(x.list.class) .. x.list.who .. "|r"
+  local name = x.mine and "You" or ("|cff" .. ns.classColor(x.list.class) .. x.list.who .. "|r")
+  return x.has and (name .. " " .. CHECK) or name
 end
 
 -- ---------- tooltips ----------
@@ -75,7 +78,8 @@ local function onItemTooltip(tip)
   tip:AddLine(DIAMOND .. " |cff" .. GOLD .. "On pre-raid BiS list|r")
   for _, x in ipairs(found) do
     tip:AddDoubleLine("   " .. who(x) .. " |cffa3acc9(" .. x.list.spec .. ")|r",
-      x.slot .. "  #" .. x.r .. " of " .. x.of, 1, 1, 1, x.r == 1 and 0.83 or 0.94, x.r == 1 and 0.69 or 0.9, x.r == 1 and 0.22 or 0.78)
+      x.has and (x.mine and "you have it" or "has it") or (x.slot .. "  #" .. x.r .. " of " .. x.of), 1, 1, 1,
+      x.has and 0.56 or x.r == 1 and 0.83 or 0.94, x.has and 0.82 or x.r == 1 and 0.69 or 0.9, x.has and 0.54 or x.r == 1 and 0.22 or 0.78)
   end
   tip:Show() -- resize to the new lines
 end
@@ -96,7 +100,7 @@ end
 -- "Your pre-raid BiS · Main Hand #1" in gold, or who else it's for ("BiS: Name #2, Name #1") in grey, in the
 -- empty strip between the item name and the timer bar.
 local function rollText(found)
-  if found[1].mine then
+  if found[1].mine and not found[1].has then
     return DIAMOND .. " |cff" .. GOLD .. "Your pre-raid BiS · #" .. found[1].r .. " " .. found[1].slot .. "|r"
   end
   local parts = {}
