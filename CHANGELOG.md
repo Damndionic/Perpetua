@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.29.1
+
+- **Shit List: players only**: right-clicking an NPC's portrait no longer offers **Add to the Shit List**.
+- **Gear lists**: a check mark beside whoever already has an item, in tooltips and loot roll lines.
+
 ## 2.29.0
 
 - **Gear lists**: a gear page for players with a gear list. Nothing changes for most players.
