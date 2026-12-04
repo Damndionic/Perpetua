@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.29.2
+
+- **Gear lists**: refreshed list data.
+
 ## 2.29.1
 
 - **Shit List: players only**: right-clicking an NPC's portrait no longer offers **Add to the Shit List**.
