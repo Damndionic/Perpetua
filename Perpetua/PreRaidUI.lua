@@ -181,7 +181,7 @@ local function renderGear()
     local where = color(x.covered and "7a8298" or T.HEX.gold, x.p.t) .. "  " .. color(T.HEX.muted, safe(x.p.src))
     rows[#rows + 1] = {
       cells = { x.first and color(T.HEX.pale, x.slot) or "", tick, name, where },
-      selected = x.owned,
+      -- Owned shows as the tick alone (it was also a highlighted, outlined row: three marks for one fact).
       onEnter = function(row) itemTip(row, x, own) end,
       onClick = own and function()
         if IsModifiedClick and IsModifiedClick("CHATLINK") then

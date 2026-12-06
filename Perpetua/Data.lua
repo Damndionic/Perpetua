@@ -133,7 +133,9 @@ end
 -- Gathering professions have no recipe window.
 ns.NO_RECIPES = { Herbalism = true, Skinning = true, Fishing = true, Archaeology = true, Mining = true }
 
-ns.QUALITY = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000", "e6cc80", "00ccff", "00ccff" }
+-- Item quality colours. Rare is lifted from Blizzard's 0070dd (about 3:1 on navy, hard to read in a list) to a
+-- lighter blue that still reads as rare.
+ns.QUALITY = { [0] = "9d9d9d", "ffffff", "1eff00", "3d8ef0", "a335ee", "ff8000", "e6cc80", "00ccff", "00ccff" }
 
 -- Class colours for text. Official Shaman blue and Warlock purple are too dark to read on navy, so text uses the
 -- site's lighter ones (perpetua.js TEXT_COLOR); ns.classRGB gives the real colour for bars and edges.

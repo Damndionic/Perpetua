@@ -42,6 +42,18 @@ local function lastOnlineText(m)
   return math.max(h or 0, 1) .. "h"
 end
 
+-- The Last on column, short so it lines up: "now" for online, else "5h", "3d", "2mo", "1y".
+local function lastOnlineShort(m)
+  if m.online then return color(T.HEX.ok, "now") end
+  if m.mobile then return color(T.HEX.warm, "app") end
+  local y, mo, d, h = unpack(m.last)
+  if not (y or mo or d or h) then return "" end
+  local text
+  if (y or 0) > 0 then text = y .. "y" elseif (mo or 0) > 0 then text = mo .. "mo" elseif (d or 0) > 0 then text = d .. "d" else text = math.max(h or 0, 1) .. "h" end
+  return color(T.HEX.muted, text)
+end
+ns.lastOnlineShort = lastOnlineShort
+
 -- Every member, offline ones included: { full ("First-Surname", what the API wants), name ("First Surname"),
 -- rank, rankOrder (1 = Guild Master), level, classFile, zone, note, officerNote, online, guid, ... }.
 local function members()
@@ -485,8 +497,10 @@ function ns.buildRoster(page)
   holder:SetPoint("TOPLEFT"); holder:SetPoint("BOTTOMRIGHT")
   R.holder = holder
   R.list = ns.List(holder, {
-    { "Name", 146 }, { "Lvl", 26, "RIGHT" }, { "Rank", 110, pill = true }, { "Spec", 104 }, { "iLvl", 30, "RIGHT" },
-    { "Professions", 108 }, { "Note", 78 }, { "Last on", 62, "RIGHT" },
+    -- Widths are a budget, not leftovers: professions are two icons with their skill (both always fit, names in
+    -- the tooltip), the rank is plain text, and the note gets what that frees. Numbers are set in Cinzel ("num").
+    { "Name", 150 }, { "Lvl", 24, "RIGHT", font = "num" }, { "Rank", 92 }, { "Spec", 104 }, { "iLvl", 28, "RIGHT", font = "num" },
+    { "Professions", 96, font = "num" }, { "Note", 136 }, { "Last on", 50, "RIGHT", font = "num" },
   }, function(i)
     if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2 or i == 5) end
     ns.refreshUI(true)
@@ -523,6 +537,7 @@ end
 -- Guild sync's knowledge of a player, for the list and the tooltip. Worked out once per profile: a new profile
 -- is a new table (Comm.lua accept, refreshSelf), so the cache is checked by identity.
 local infoCache = {}
+local OFFICER_MARK = "|TInterface\\AddOns\\Perpetua\\Media\\diamond:9:9:0:0:32:32:0:32:0:32:212:175:55|t "
 local function syncInfo(name)
   local rec = ns.players()[name]
   rec = type(rec) == "table" and rec or nil
@@ -535,7 +550,7 @@ local function syncInfo(name)
   local info = {
     rec = rec, profile = p,
     spec = spec and safe(spec) or "", ilvl = p and ns.avgItemLevel(p),
-    profs = ns.professionsText(p), raids = ns.raidsText(p),
+    profs = ns.professionsText(p), profIcons = ns.professionsIcons(p), raids = ns.raidsText(p),
   }
   infoCache[name] = info
   return info
@@ -555,6 +570,21 @@ local function rowTooltip(row, d)
   GameTooltip:AddLine(T.classIcon(m.classFile) .. " " .. color(ns.classColor(m.classFile), safe(m.name)))
   local where = (m.zone ~= "" and safe(m.zone) or "") .. (m.zone ~= "" and "  ·  " or "") .. lastOnlineText(m)
   if where ~= "" then GameTooltip:AddLine(where, 0.64, 0.67, 0.79) end
+  local p = info.profile
+  local who = (info.spec ~= "" and (info.spec .. " ") or "") .. (m.className or "")
+  if who ~= "" or info.ilvl then
+    GameTooltip:AddDoubleLine((m.level and ("Level " .. m.level .. " ") or "") .. who, info.ilvl and ("item level " .. info.ilvl) or "",
+      1, 1, 1, T.C.pale[1], T.C.pale[2], T.C.pale[3])
+  end
+  local profs = ns.professionLines(p)
+  if #profs > 0 then
+    GameTooltip:AddLine(" ")
+    for _, x in ipairs(profs) do
+      GameTooltip:AddDoubleLine(x[1] .. x[2], x[3] and tostring(x[3]) or "", x[4] and 1 or 0.64, x[4] and 1 or 0.67, x[4] and 1 or 0.79,
+        T.C.pale[1], T.C.pale[2], T.C.pale[3])
+    end
+  end
+  if m.note ~= "" or (d.officer and m.officerNote ~= "") then GameTooltip:AddLine(" ") end
   if m.note ~= "" then GameTooltip:AddLine("Note: " .. safe(m.note), 1, 1, 1, true) end
   if d.officer and m.officerNote ~= "" then GameTooltip:AddLine("Officer note: " .. safe(m.officerNote), 1, 1, 1, true) end
   if info.raids:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") ~= "" then GameTooltip:AddLine("Attuned: " .. info.raids, 1, 1, 1) end
@@ -642,8 +672,11 @@ function ns.renderRoster()
         key = { m.name:lower(), m.level or 0, m.rankOrder, info.spec:lower(), info.ilvl or 0, info.profs:lower(), m.note:lower(), m.away },
         cells = {
           color(ns.classColor(m.classFile), safe(m.name)) .. extra,
-          m.level and color(T.HEX.pale, m.level) or "", { m.rank ~= "" and m.rank or nil, m.rankOrder <= 2 },
-          info.spec, info.ilvl or "", info.profs, color(T.HEX.muted, safe(m.note)), lastOnlineText(m),
+          -- Level 60 is quiet, anyone still levelling stands out.
+          m.level and color(m.level >= (ns.MAX_LEVEL or 60) and T.HEX.muted or T.HEX.pale, m.level) or "",
+          -- The Guild Master and officers get the gold diamond; every other rank is just its name.
+          m.rank ~= "" and (m.rankOrder <= 2 and (OFFICER_MARK .. color(T.HEX.pale, safe(m.rank))) or color(T.HEX.muted, safe(m.rank))) or "",
+          info.spec, info.ilvl and color(T.HEX.pale, info.ilvl) or "", info.profIcons, color(T.HEX.muted, safe(m.note)), lastOnlineShort(m),
         },
         bar = ns.classRGB(m.classFile), selected = ns.newGuildWindow() and R.selected ~= nil and m.guid == R.selected,
         member = m, info = info, others = others, officer = officer,
@@ -670,7 +703,8 @@ function ns.renderRoster()
   end)
   local withAddon = 0
   for _, rec in pairs(ns.players()) do if type(rec) == "table" and rec.profile then withAddon = withAddon + 1 end end
-  ns.setStats({ { #all, "members" }, { online, "online", "ok" }, { withAddon, "with the addon" } })
+  ns.setStats({ { #all, "members" }, { online, "online", "ok" }, { withAddon, "on the addon" } })
+  R.list:SetSort(R.sort, R.desc)
   -- Right end of the top bar, right to left: + Invite, Guild Control, Blizzard UI, with the New guild window. A
   -- rank that can't invite or open Guild Control sees them greyed out, with the reason.
   local on = ns.newGuildWindow()
@@ -683,6 +717,8 @@ function ns.renderRoster()
   end
   if not ns.newGuildWindow() then selected = nil end
   R.holder:SetPoint("BOTTOMRIGHT", selected and -268 or 0, 0)
+  R.list:SetEmpty(R.filter ~= "" and ("No one in the guild matches \"" .. safe(R.filter) .. "\".")
+    or (not R.showOffline and "No one is online right now. Tick Show offline for everyone.") or "The guild list is loading.")
   R.list:SetRows(rows)
   if selected then renderPanel(R.panel, selected.m, selected.others, selected.info) else R.panel:Hide(); R.selected = nil; R.member = nil end
   ns.lastRosterRows = rows -- for the test harness

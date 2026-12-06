@@ -1,6 +1,6 @@
 -- The site's look in game: gold linework on deep royal navy, Cinzel for headings and buttons, Cormorant
 -- Garamond for text (both SIL Open Font License, in Media/Fonts; the Cormorant files are cut down to Latin, Cyrillic
--- and common symbols to keep the download small), the crest and the corner brackets from
+-- and common symbols to keep the download small, with lining figures as the default digits), the crest and the corner brackets from
 -- perpetua.css. Everything is drawn with plain textures, so it doesn't depend on Blizzard's frame art.
 local _, ns = ...
 local T = {}
@@ -34,7 +34,9 @@ T.DARK = {
   ok = { 0.450, 0.660, 0.440 }, raids = { 0.600, 0.270, 0.220 },
 }
 T.DARK_HEX = { danger = "c76a5e" } -- text-only colours with no C entry
-T.CLASS_DIM = 0.78
+-- 0.86, not lower: dim enough to sit in the charcoal, bright enough that priest purple and shaman blue names stay
+-- readable (they fell under 3:1 at 0.78).
+T.CLASS_DIM = 0.86
 -- "rrggbb" at k (default CLASS_DIM) of its brightness.
 function T.dimHex(hex, k)
   k = k or T.CLASS_DIM
@@ -83,15 +85,20 @@ T.fonts = {
   tagline = font("PerpetuaFontTagline", "CormorantGaramond-SemiBoldItalic.ttf", 14, C.warm, GameFontNormalSmall),
   close   = font("PerpetuaFontClose", "CormorantGaramond-SemiBold.ttf", 30, C.warm, GameFontNormalLarge),
   brand   = font("PerpetuaFontBrand", "Cinzel-Bold.ttf", 17, C.gold, GameFontNormalLarge),
-  page    = font("PerpetuaFontPage", "Cinzel-Bold.ttf", 21, C.gold, GameFontNormalLarge),
+  page    = font("PerpetuaFontPage", "Cinzel-Bold.ttf", 18, C.gold, GameFontNormalLarge),
   nav     = font("PerpetuaFontNav", "Cinzel-SemiBold.ttf", 11, C.text, GameFontNormal),
   group   = font("PerpetuaFontGroup", "Cinzel-SemiBold.ttf", 10, C.dim, GameFontNormalSmall),
   stat    = font("PerpetuaFontStat", "Cinzel-Bold.ttf", 26, C.pale, GameFontNormalLarge),
   hero    = font("PerpetuaFontHero", "Cinzel-Bold.ttf", 28, C.text, GameFontNormalLarge),
   badge   = font("PerpetuaFontBadge", "Cinzel-SemiBold.ttf", 10, C.muted, GameFontNormalSmall),
-  badgeValue = font("PerpetuaFontBadgeValue", "Cinzel-Bold.ttf", 12, C.pale, GameFontNormalSmall),
+  badgeValue = font("PerpetuaFontBadgeValue", "CormorantGaramond-SemiBold.ttf", 15, C.pale, GameFontNormalSmall), -- a number
   lvl     = font("PerpetuaFontLevel", "Cinzel-SemiBold.ttf", 11, C.pale, GameFontNormalSmall),
   surname = font("PerpetuaFontSurname", "CormorantGaramond-SemiBoldItalic.ttf", 17, C.muted, GameFontDisable),
+  -- Numbers: the same Cormorant. Its default figures were old-style (they sink and shrink, "1" read as "I", "0"
+  -- as "o", and columns didn't line up), so the files in Media/Fonts are cut with the tabular lining figures made
+  -- the default (fontTools, from the OFL originals). num is for columns of numbers, statNum for the page header's.
+  num     = font("PerpetuaFontNum", "CormorantGaramond-SemiBold.ttf", 15, C.text, GameFontHighlightSmall),
+  statNum = font("PerpetuaFontStatNum", "CormorantGaramond-SemiBold.ttf", 20, C.pale, GameFontNormal),
 }
 
 function T.hex(key, s) return "|cff" .. (T.HEX[key] or key) .. s .. "|r" end
@@ -236,6 +243,18 @@ function T.icon(parent, path, size)
 end
 
 
+-- The site's corner brackets, small: an L at each corner of frame, `len` px a side. The mark for "this one" (the
+-- selected row). Returns an object with :SetShown(on).
+function T.corners(frame, len, color, alpha)
+  local parts = {}
+  for _, pt in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+    local h = T.fill(frame, "ARTWORK", color, alpha); h:SetSize(len, 1); h:SetPoint(pt)
+    local v = T.fill(frame, "ARTWORK", color, alpha); v:SetSize(1, len); v:SetPoint(pt)
+    parts[#parts + 1] = h; parts[#parts + 1] = v
+  end
+  return { parts = parts, SetShown = function(_, on) for _, t in ipairs(parts) do t:SetShown(on) end end }
+end
+
 -- The site's pennant cut (The Standard, docs/design.md §3) for horizontal shapes: a flat fill whose right edge has
 -- a notch `depth` px deep, like the section banners. Drawn as a body plus two triangles (Media/notch). Returns an
 -- object: :SetFill(cTop, aTop, cBot, aBot) fades top to bottom (cBot omitted = flat), :SetShown(on).
@@ -273,80 +292,83 @@ function T.notched(frame, layer, depth, area)
   }
 end
 
--- 32: ten entries in three groups fit above the sync card.
-T.NAV_H = 32
+-- 30: ten entries in three groups fit above the sync line.
+T.NAV_H = 30
 
--- Sidebar entry, drawn as one of the site's pennants: a royal pennant with a notched end, solid gold with navy
--- text when it's the page you're on, a gold wash on hover. b:SetCount(n) shows a small count (upcoming raids).
+-- Sidebar entry. Quiet when idle (no box, a dimmed icon, text a step down), a 2px gold edge and a faint wash on
+-- hover, and the site's pennant only for the page you're on: solid gold with navy text and a notched end. One
+-- strong mark instead of ten framed ones. b:SetCount(n) shows a small count (upcoming raids).
 function T.navButton(parent, label, iconPath, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(T.NAV_H)
   local area = b:CreateTexture(nil, "BACKGROUND") -- an invisible rectangle the pennant fills
-  area:SetPoint("TOPLEFT", 10, -2); area:SetPoint("BOTTOMRIGHT", -12, 2)
-  b.cloth = T.notched(b, "BACKGROUND", 11, area)
-  local hl = T.notched(b, "BORDER", 11, area); hl:SetFill(C.gold, 0.14); hl:SetShown(false)
-  b:SetScript("OnEnter", function() if not b.selected then hl:SetShown(true) end end)
-  b:SetScript("OnLeave", function() hl:SetShown(false) end)
-  b.icon = T.icon(b, iconPath, 18)
-  b.icon:SetPoint("LEFT", 20, 0)
+  area:SetPoint("TOPLEFT", 8, -2); area:SetPoint("BOTTOMRIGHT", -10, 2)
+  b.cloth = T.notched(b, "BACKGROUND", 10, area)
+  local wash = T.fill(b, "BACKGROUND", C.gold, 0.06); wash:SetPoint("TOPLEFT", area); wash:SetPoint("BOTTOMRIGHT", area); wash:Hide()
+  local edge = T.fill(b, "BORDER", C.gold, 0.9); edge:SetPoint("TOPLEFT", area); edge:SetPoint("BOTTOMLEFT", area); edge:SetWidth(2); edge:Hide()
+  b:SetScript("OnEnter", function() if not b.selected then wash:Show(); edge:Show() end end)
+  b:SetScript("OnLeave", function() wash:Hide(); edge:Hide() end)
+  b.icon = T.icon(b, iconPath, 16)
+  b.icon:SetPoint("LEFT", 18, 0)
+  b.icon.edge:SetAlpha(0)
   b.label = T.text(b, "nav")
-  b.label:SetPoint("LEFT", b.icon, "RIGHT", 10, 0)
+  b.label:SetPoint("LEFT", b.icon, "RIGHT", 9, 0)
   b.label:SetText(label:upper())
   b.count = CreateFrame("Frame", nil, b)
-  b.count:SetSize(18, 15); b.count:SetPoint("RIGHT", -28, 0)
+  b.count:SetSize(16, 14); b.count:SetPoint("RIGHT", -24, 0)
   b.count.bg = T.fill(b.count, "BACKGROUND", C.gold, 1); b.count.bg:SetAllPoints()
-  b.count.text = T.text(b.count, "badge", "CENTER"); b.count.text:SetPoint("CENTER", 0, 0)
+  b.count.text = T.text(b.count, "num", "CENTER"); b.count.text:SetPoint("CENTER", 0, 0)
   b.count.text:SetShadowColor(0, 0, 0, 0)
   b.count:Hide()
   function b:SetCount(n)
     self.count:SetShown((n or 0) > 0)
     self.count.text:SetText(n and tostring(n) or "")
-    self.count:SetWidth(math.max(18, (self.count.text:GetStringWidth() or 0) + 10))
+    self.count:SetWidth(math.max(16, (self.count.text:GetStringWidth() or 0) + 8))
   end
   function b:SetSelected(on)
     self.selected = on
+    self.cloth:SetShown(on)
     if on then
-      hl:SetShown(false)
+      wash:Hide(); edge:Hide()
       self.cloth:SetFill(C.pale, 1, C.gold, 1)
       self.label:SetTextColor(C.navy[1], C.navy[2], C.navy[3], 1); self.label:SetShadowColor(0, 0, 0, 0)
       self.count.bg:SetVertexColor(C.navy[1], C.navy[2], C.navy[3], 1)
       self.count.text:SetTextColor(C.pale[1], C.pale[2], C.pale[3])
     else
-      self.cloth:SetFill(C.royal, 0.45)
-      self.label:SetTextColor(C.text[1], C.text[2], C.text[3], 0.8); self.label:SetShadowColor(0, 0, 0, 0.85)
+      self.label:SetTextColor(C.text[1], C.text[2], C.text[3], 0.72); self.label:SetShadowColor(0, 0, 0, 0.85)
       self.count.bg:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
       self.count.text:SetTextColor(C.navy[1], C.navy[2], C.navy[3])
     end
     self.icon.tex:SetDesaturated(not on)
-    self.icon.tex:SetAlpha(on and 1 or 0.75)
-    self.icon.edge:SetAlpha(on and 0.9 or 0.3)
+    self.icon.tex:SetAlpha(on and 1 or 0.6)
   end
   b:SetSelected(false)
   b:SetScript("OnClick", onClick)
   return b
 end
 
--- The section banner at the top of each page (the site's .sec-banner): a pennant flying right with the page title
--- and one italic line, its top edge in the section's tint. banner:Set(title, line, tint, maxWidth).
+-- The page header: the title in Cinzel with a short underline in the section's tint (crimson for raids and loot),
+-- and, when it says something the title doesn't, one italic line after it on the same baseline. Flat: the
+-- pennant is kept for the sidebar's current page, so it means "you are here" and nothing else.
+-- banner:Set(title, line, tint, maxWidth).
 function T.banner(parent)
   local f = CreateFrame("Frame", nil, parent)
-  f:SetHeight(52)
-  f.cloth = T.notched(f, "BACKGROUND", 22)
-  f.edge = T.fill(f, "BORDER", C.gold, 1); f.edge:SetPoint("TOPLEFT"); f.edge:SetPoint("TOPRIGHT"); f.edge:SetHeight(3)
-  f.title = T.text(f, "page"); f.title:SetPoint("TOPLEFT", 20, -10)
-  f.line = T.text(f, "muted"); f.line:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 1, -4)
-  f.line:SetTextColor(C.text[1], C.text[2], C.text[3]); f.line:SetWordWrap(false)
+  f:SetHeight(30)
+  f.title = T.text(f, "page"); f.title:SetPoint("BOTTOMLEFT", 0, 6)
+  f.edge = T.fill(f, "BORDER", C.gold, 1); f.edge:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4); f.edge:SetHeight(2)
+  f.line = T.text(f, "muted"); f.line:SetPoint("BOTTOMLEFT", f.title, "BOTTOMRIGHT", 14, 1)
+  f.line:SetWordWrap(false)
   function f:Set(title, line, tint, maxWidth)
     tint = tint or C.gold
-    local mix = { tint[1] * 0.4 + C.royal[1] * 0.6, tint[2] * 0.4 + C.royal[2] * 0.6, tint[3] * 0.4 + C.royal[3] * 0.6 }
-    self.cloth:SetFill(mix, 0.95, C.royal, 0.95)
     self.edge:SetVertexColor(tint[1], tint[2], tint[3], 1)
     self.title:SetText(title)
+    self.edge:SetWidth(math.min(36, math.max(12, self.title:GetStringWidth() or 0)))
     self.line:SetText(line or "")
     self.line:SetWidth(0)
-    local w = math.max(self.title:GetStringWidth() or 0, (self.line:GetStringWidth() or 0) + 1) + 20 + 50
-    if maxWidth and w > maxWidth then w = maxWidth; self.line:SetWidth(maxWidth - 70) end
-    self:SetWidth(math.max(160, w))
+    local tw = (self.title:GetStringWidth() or 0) + 14
+    local w = tw + (self.line:GetStringWidth() or 0) + 1
+    if maxWidth and w > maxWidth then w = maxWidth; self.line:SetWidth(math.max(1, maxWidth - tw)) end
+    self:SetWidth(math.max(120, w))
   end
   return f
 end
