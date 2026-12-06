@@ -450,76 +450,52 @@ function T.rule(parent)
 end
 
 -- Buttons like the site's .cta: "solid" (gold, navy text) or "tab" (gold outline, solid when selected).
--- Buttons. kind says what the button is, the style (T.buttonStyle) how that looks:
---   nil       the main action of its area (one per area: + Invite, Coming, Link)
---   "tab"     a secondary action (Guild Control, Open on the site), or one of a set that SetSelected marks
---   "seg"     one of a set of choices shown side by side (Guild / Officer, Open world / Duels): place them 2px apart
---   "danger"  removes or leaves something (Remove, Leave guild, Disband)
--- Styles: "classic" (every button a gold-outlined box in Cinzel caps, as before), "quiet" (one solid gold main
--- action, the rest text that fills on hover, choices as a connected track, sentence case) and "soft" (every
--- button a soft dark fill, the main one gold). PerpetuaDB.buttonStyle picks one; read when the window is built.
-T.BUTTON_STYLES = { classic = true, quiet = true, soft = true }
-function T.buttonStyle()
-  local st = PerpetuaDB and PerpetuaDB.buttonStyle
-  return T.BUTTON_STYLES[st] and st or "classic"
-end
-
--- Space between buttons of one "seg" set: apart in classic, a connected track otherwise.
-function T.segGap() return T.buttonStyle() == "classic" and 8 or 2 end
+-- Buttons. kind says what the button is:
+--   nil       the main action of its area (one per area: + Invite, Whisper, Link): solid gold
+--   "tab"     a secondary action (Guild Control, Open on the site): text that fills on hover; SetSelected(true)
+--             turns it solid, for one of a set
+--   "seg"     one of a set of choices side by side (Guild / Officer, Coming / Tentative): dark segments
+--             T.segGap() apart, so the set reads as one track, the chosen one gold
+--   "danger"  removes or leaves something (Remove, Leave guild, Disband): crimson text
+-- Labels are as written, not capitals: one solid action per area, the rest quiet, so the main thing stands out.
+function T.segGap() return 2 end
 
 function T.button(parent, label, width, onClick, kind)
-  local style = T.buttonStyle()
   local b = CreateFrame("Button", nil, parent)
-  b.kind, b.style = kind, style
-  b:SetSize(width or 120, style == "classic" and 26 or 26)
+  b.kind = kind
+  b:SetSize(width or 120, 26)
   b.bg = T.fill(b, "BACKGROUND", C.gold, 1)
   b.bg:SetAllPoints()
-  b.edge = T.outline(b, 0, C.pale, 1)
-  local sentence = style ~= "classic" and #label > 1
-  b.label = T.text(b, sentence and "btnText" or "button", "CENTER")
-  b.label:SetPoint("CENTER", 0, sentence and 1 or 0)
-  b.label:SetText(sentence and label or label:upper())
+  b.edge = T.outline(b, 0, C.gold, 0)
+  local words = #label > 1 -- "<" and ">" stay in the heading font
+  b.label = T.text(b, words and "btnText" or "button", "CENTER")
+  b.label:SetPoint("CENTER", 0, words and 1 or 0)
+  b.label:SetText(label)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetTexture(WHITE)
-  hl:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 0.18)
   b.hl = hl
-  local function paint(bg, bgA, edgeC, edgeA, text, shadow, hlC, hlA)
+  local function paint(bg, bgA, edgeA, text, shadow, hlC, hlA)
     b.bg:SetVertexColor(bg[1], bg[2], bg[3], 1); b.bg:SetAlpha(bgA)
-    b.edge:SetColor(edgeC or C.gold, edgeA or 0)
+    b.edge:SetColor(C.gold, edgeA)
     b.label:SetTextColor(text[1], text[2], text[3])
     b.label:SetShadowColor(0, 0, 0, shadow and 0.85 or 0)
-    hl:SetVertexColor((hlC or C.gold)[1], (hlC or C.gold)[2], (hlC or C.gold)[3], hlA or 0.18)
+    hl:SetVertexColor(hlC[1], hlC[2], hlC[3], hlA)
   end
   function b:SetSelected(on)
     self.selected = on
-    local primary, danger = kind == nil, kind == "danger"
-    if style == "classic" then
-      local solid = (kind ~= "tab" and kind ~= "seg" and kind ~= "danger") or on
-      paint(C.gold, solid and 1 or 0, solid and C.pale or C.gold, solid and 1 or 0.55, solid and C.navy or (danger and { 1, 0.54, 0.48 } or C.gold), not solid)
-    elseif style == "quiet" then
-      if primary or on then
-        paint(on and not primary and C.gold or C.gold, 1, C.pale, primary and 0.0 or 0, C.navy, false, C.pale, 0.25)
-      elseif danger then
-        paint(C.raids, 0, nil, 0, { 0.88, 0.45, 0.40 }, true, C.raids, 0.22)
-      elseif kind == "seg" then
-        paint(C.midnight, 0.75, C.gold, 0.18, C.muted, true, C.gold, 0.12)
-      else
-        paint(C.gold, 0, nil, 0, C.warm, true, C.gold, 0.12)
-      end
-    else -- soft
-      if primary or on then
-        paint(C.gold, 0.92, nil, 0, C.navy, false, C.pale, 0.25)
-      elseif danger then
-        paint(C.raids, 0.32, nil, 0, C.pale, true, C.raids, 0.25)
-      else
-        paint(C.royalLight, 0.75, nil, 0, C.text, true, C.text, 0.08)
-      end
+    if kind == nil or on then
+      paint(C.gold, 1, 0, C.navy, false, C.pale, 0.25)
+    elseif kind == "danger" then
+      paint(C.raids, 0, 0, { 0.88, 0.45, 0.40 }, true, C.raids, 0.22)
+    elseif kind == "seg" then
+      paint(C.midnight, 0.75, 0.18, C.muted, true, C.gold, 0.12)
+    else
+      paint(C.gold, 0, 0, C.warm, true, C.gold, 0.12)
     end
   end
-  -- A new label, cased the style's way (caps in classic, as written otherwise).
-  function b:SetLabel(text) self.label:SetText(style == "classic" and text:upper() or text) end
   b:SetSelected(false)
+  function b:SetLabel(text) self.label:SetText(text) end
   b:SetScript("OnClick", onClick)
   -- Greyed out and unclickable when there's nothing it can do; why goes in the tooltip (optional).
   function b:SetUsable(on, why)
@@ -768,7 +744,7 @@ function T.dialog(opts)
   f:ClearAllPoints()
   f:SetPoint("CENTER", 0, 120)
   f.body:SetText(opts.text or "")
-  f.ok.label:SetText((opts.accept or "OK"):upper())
+  f.ok:SetLabel(opts.accept or "OK")
   local input = opts.input
   local bodyH = (opts.text and opts.text ~= "") and (f.body:GetStringHeight() + 12) or 0
   local inputH = input and (input.height or (input.multiline and 120 or 30)) or 0
