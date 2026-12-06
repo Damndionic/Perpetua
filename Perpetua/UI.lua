@@ -40,7 +40,8 @@ end
 -- cols = { { title, width, justify, pill = true, font = "num" } }; rows = { { cells = {...}, onClick = fn,
 -- onEnter = fn, bar = { r, g, b } (a class-colour bar at the row's left edge), selected = true } }. A pill column's
 -- cell is { text, gold } and draws as an outlined tag. font picks the cells' font (T.fonts; "small" if none):
--- "num" for columns of numbers, so they line up. L:SetSort(i, desc) marks the column the list is sorted by.
+-- "num" for columns of numbers, so they line up. from = n shows the row's nth cell (a narrower list over the same
+-- rows). L:SetSort(i, desc) marks the column showing cell i, the one the list is sorted by.
 
 local function List(parent, cols, onSort)
   local L = { rows = {}, cols = cols }
@@ -66,7 +67,7 @@ local function List(parent, cols, onSort)
     if onSort then
       h:SetScript("OnClick", function() onSort(i) end)
       h:SetScript("OnEnter", function() fs:SetTextColor(T.C.pale[1], T.C.pale[2], T.C.pale[3]) end)
-      h:SetScript("OnLeave", function() local k = L.sorted == i and T.C.pale or T.C.gold; fs:SetTextColor(k[1], k[2], k[3]) end)
+      h:SetScript("OnLeave", function() local k = L.sorted == (c.from or i) and T.C.pale or T.C.gold; fs:SetTextColor(k[1], k[2], k[3]) end)
     end
     c.header = h
     x = x + c[2] + 8
@@ -75,9 +76,10 @@ local function List(parent, cols, onSort)
   function L:SetSort(i, desc)
     L.sorted = i
     for j, c in ipairs(cols) do
-      local k = j == i and T.C.pale or T.C.gold
+      local on = (c.from or j) == i
+      local k = on and T.C.pale or T.C.gold
       c.header.label:SetTextColor(k[1], k[2], k[3])
-      c.header.mark:SetShown(j == i)
+      c.header.mark:SetShown(on)
     end
   end
 
@@ -154,7 +156,7 @@ local function List(parent, cols, onSort)
     if r.data == d and r.index == index then r:Show() return end -- already showing this row
     r.data, r.index = d, index
     for c = 1, #cols do
-      local v = d.cells[c]
+      local v = d.cells[cols[c].from or c]
       if r.pills[c] then
         r.cells[c]:SetText("")
         r.pills[c]:SetShown(type(v) == "table" and v[1] ~= nil and v[1] ~= "")
@@ -239,7 +241,7 @@ local function Canvas(parent, layout)
   local COL_X, COL_W = layout and layout.x or { 6, 386 }, layout and layout.w or 356
 
   function C:Reset()
-    for _, l in ipairs(self.lines) do l:Hide(); l.link = nil; l.onClick = nil end
+    for _, l in ipairs(self.lines) do l:Hide(); l.link = nil; l.onClick = nil; l.actionText = nil; if l.under then l.under:Hide() end end
     for _, r in ipairs(self.rules) do r:Hide() end
     for _, f in ipairs(self.paras or {}) do f:Hide() end
     for _, b in ipairs(self.bars or {}) do b.meter:Hide(); b.text:Hide() end
@@ -316,10 +318,22 @@ local function Canvas(parent, layout)
     child:SetHeight(math.max(self.y[1], self.y[2]) + 10)
     return fs
   end
-  -- A line you can click (opens the copy box for a site address).
+  -- A line you can click (opens the copy box for a site address, another page): warm text that turns pale and
+  -- underlined under the mouse, the same everywhere.
   function C:Action(text, onClick, fontKey, indent)
     local l = self:Line(color(T.HEX.warm, text), fontKey or "small", nil, indent)
-    l.onClick = onClick
+    l.onClick, l.actionText = onClick, text
+    if not l.under then
+      l.under = T.fill(l, "ARTWORK", T.C.pale, 0.8); l.under:SetHeight(1); l.under:Hide()
+      l:HookScript("OnEnter", function(b) if b.onClick and b.actionText then b.under:Show(); b.fs:SetText(color(T.HEX.pale, b.actionText)) end end)
+      l:HookScript("OnLeave", function(b)
+        b.under:Hide()
+        if b.onClick and b.actionText then b.fs:SetText(color(T.HEX.warm, b.actionText)) end
+      end)
+    end
+    l.under:ClearAllPoints()
+    l.under:SetPoint("BOTTOMLEFT", l.fs, "BOTTOMLEFT", 0, 3)
+    l.under:SetWidth(math.max(1, math.min(l.fs:GetStringWidth() or 0, l:GetWidth() or 0)))
     return l
   end
   -- A label, a gold progress bar and a value on one line (professions, reputation).
@@ -850,7 +864,9 @@ local function renderHitList()
     C:Line(color(muted, duel and "No duels recorded in the guild yet." or "The ledger is empty. Go kill someone."), "small")
   end
   for i, f in ipairs(list) do
-    local mark = pick and f.name == pick.name and color(gold, ">  ") or color(muted, (#list >= 5 and (i .. ".  ") or "   "))
+    -- The one shown on the right: the gold diamond in place of its number (the site's mark for "this one").
+    local mark = pick and f.name == pick.name and "|TInterface\\AddOns\\Perpetua\\Media\\diamond:9:9:0:0:32:32:0:32:0:32:212:175:55|t  "
+      or color(muted, (#list >= 5 and (i .. ".  ") or "   "))
     -- Survival rate (duels: win rate): killing blows out of killing blows + deaths, beside the name.
     local fights = (f.h.nk or 0) + (f.h.nd or 0)
     local rate = fights > 0 and color(T.HEX.warm, "  " .. math.floor(100 * (f.h.nk or 0) / fights + 0.5) .. "%") or ""
@@ -1631,7 +1647,7 @@ local function renderCalendar()
   cal.mine:SetText(status and ("You: " .. T.state(STATUS_STATE[status], STATUS_TEXT[status]) .. (mine and (mine.t or 0) > (ns.calendar().t or 0) and "  (goes to the site with the next guild sync)" or ""))
     or "You haven't signed up. Pick one below.")
 
-  C:Action("> Open this raid on the site", function() T.copyBox("Raid on the site", "https://" .. ns.SITE .. "/raids/" .. e.id) end)
+  C:Action("Open this raid on the site", function() T.copyBox("Raid on the site", "https://" .. ns.SITE .. "/raids/" .. e.id) end)
   if e.notes and e.notes ~= "" then
     for line in (e.notes .. "\n"):gmatch("(.-)\n") do if line ~= "" then C:Para(color(T.HEX.muted, safe(line)), "small") end end
   end
@@ -2282,6 +2298,17 @@ end
 local renderers = {}
 for _, t in ipairs(TABS) do renderers[t[1]] = t[3] end
 
+-- The Calendar button: how many raids this week, and the diamond if you haven't answered one.
+local function updateCalendarNav(tabsCalendar)
+  if tabsCalendar then
+    tabsCalendar:SetCount(ns.upcomingRaids and ns.upcomingRaids() or 0)
+    local open = ns.unsignedRaids and ns.unsignedRaids() or {}
+    local first = open[1]
+    tabsCalendar:SetNeed(first and ((#open == 1 and "You haven't answered " or ("You haven't answered " .. #open .. " raids this week, the first ")) ..
+      safe(ns.shortRaidTitle(first.title) or first.instance or "a raid") .. ", " .. date("%a %H:%M", first.t) .. ".") or nil)
+  end
+end
+
 local lastTab -- where a member was before the window locked (they left the guild)
 function ns.showTab(name)
   if not main then build() end
@@ -2326,7 +2353,7 @@ function ns.showTab(name)
   main.syncCard:SetShown(not locked); main.lockedNote:SetShown(locked)
   main.bannerFor = name
   local tabsCalendar = tabs.Calendar
-  if tabsCalendar then tabsCalendar:SetCount(ns.upcomingRaids and ns.upcomingRaids() or 0) end
+  updateCalendarNav(tabsCalendar)
   fitBanner(0)
   main:Show()
   ns.refreshUI(true)
@@ -2449,6 +2476,7 @@ function ns.refreshUI(now)
   main.update:SetText(update and ("Update available: " .. safe(update)) or "")
   main.sync:SetText(heard == 0 and "Listening for guildmates" or ("Synced with " .. heard .. (heard == 1 and " guildmate" or " guildmates")))
   main.syncDot:SetVertexColor(heard > 0 and 0.561 or 0.639, heard > 0 and 0.820 or 0.675, heard > 0 and 0.541 or 0.788, 1)
+  updateCalendarNav(tabs.Calendar)
   main.statsSet = false
   local ok, err = pcall(renderers[current])
   if not main.statsSet then setStats(nil) end

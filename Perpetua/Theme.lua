@@ -306,8 +306,15 @@ function T.navButton(parent, label, iconPath, onClick)
   b.cloth = T.notched(b, "BACKGROUND", 10, area)
   local wash = T.fill(b, "BACKGROUND", C.gold, 0.06); wash:SetPoint("TOPLEFT", area); wash:SetPoint("BOTTOMRIGHT", area); wash:Hide()
   local edge = T.fill(b, "BORDER", C.gold, 0.9); edge:SetPoint("TOPLEFT", area); edge:SetPoint("BOTTOMLEFT", area); edge:SetWidth(2); edge:Hide()
-  b:SetScript("OnEnter", function() if not b.selected then wash:Show(); edge:Show() end end)
-  b:SetScript("OnLeave", function() wash:Hide(); edge:Hide() end)
+  b:SetScript("OnEnter", function(self)
+    if not self.selected then wash:Show(); edge:Show() end
+    if self.needText then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(self.needText, 1, 1, 1, true)
+      GameTooltip:Show()
+    end
+  end)
+  b:SetScript("OnLeave", function() wash:Hide(); edge:Hide(); GameTooltip:Hide() end)
   b.icon = T.icon(b, iconPath, 16)
   b.icon:SetPoint("LEFT", 18, 0)
   b.icon.edge:SetAlpha(0)
@@ -320,6 +327,16 @@ function T.navButton(parent, label, iconPath, onClick)
   b.count.text = T.text(b.count, "num", "CENTER"); b.count.text:SetPoint("CENTER", 0, 0)
   b.count.text:SetShadowColor(0, 0, 0, 0)
   b.count:Hide()
+  -- "Something here needs you" (a raid you haven't answered): the site's diamond, in crimson, left of the count.
+  -- b:SetNeed(text) shows it with text on hover; nil hides it.
+  b.need = b:CreateTexture(nil, "OVERLAY"); b.need:SetTexture(MEDIA .. "diamond"); b.need:SetSize(9, 9)
+  b.need:SetVertexColor(C.raids[1], C.raids[2], C.raids[3], 1)
+  b.need:SetPoint("RIGHT", b.count, "LEFT", -6, 0); b.need:Hide()
+  function b:SetNeed(text)
+    self.needText = text
+    self.need:SetShown(text ~= nil)
+    if text and not self.count:IsShown() then self.need:SetPoint("RIGHT", -28, 0) else self.need:SetPoint("RIGHT", self.count, "LEFT", -6, 0) end
+  end
   function b:SetCount(n)
     self.count:SetShown((n or 0) > 0)
     self.count.text:SetText(n and tostring(n) or "")

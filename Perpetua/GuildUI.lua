@@ -506,6 +506,21 @@ function ns.buildRoster(page)
     ns.refreshUI(true)
   end)
   R.list.header:SetClipsChildren(true)
+  -- With a member's panel open the list has about 500px: the same rows in fewer columns, rather than every column
+  -- cut off at the panel's edge. Spec, item level and note are in the panel and the row's tooltip.
+  local narrow = CreateFrame("Frame", nil, area)
+  narrow:SetPoint("TOPLEFT"); narrow:SetPoint("BOTTOMRIGHT", -268, 0)
+  narrow:Hide()
+  R.narrowHolder = narrow
+  R.narrow = ns.List(narrow, {
+    { "Name", 150, from = 1 }, { "Lvl", 24, "RIGHT", font = "num", from = 2 }, { "Rank", 92, from = 3 },
+    { "Professions", 96, font = "num", from = 6 }, { "Last on", 50, "RIGHT", font = "num", from = 8 },
+  }, function(i)
+    local full = ({ 1, 2, 3, 6, 8 })[i]
+    if R.sort == full then R.desc = not R.desc else R.sort, R.desc = full, (full == 2) end
+    ns.refreshUI(true)
+  end)
+  R.narrow.header:SetClipsChildren(true)
   R.panel = buildPanel(area)
 
   R.search = T.searchBox(bar, 170, "Search the guild…", function(t) R.filter = t:lower(); ns.refreshUI() end)
@@ -704,7 +719,7 @@ function ns.renderRoster()
   local withAddon = 0
   for _, rec in pairs(ns.players()) do if type(rec) == "table" and rec.profile then withAddon = withAddon + 1 end end
   ns.setStats({ { #all, "members" }, { online, "online", "ok" }, { withAddon, "on the addon" } })
-  R.list:SetSort(R.sort, R.desc)
+  R.list:SetSort(R.sort, R.desc); R.narrow:SetSort(R.sort, R.desc)
   -- Right end of the top bar, right to left: + Invite, Guild Control, Blizzard UI, with the New guild window. A
   -- rank that can't invite or open Guild Control sees them greyed out, with the reason.
   local on = ns.newGuildWindow()
@@ -716,10 +731,11 @@ function ns.renderRoster()
     if on then b:ClearAllPoints(); b:SetPoint("TOPRIGHT", x, -1); x = x - b:GetWidth() - 8 end
   end
   if not ns.newGuildWindow() then selected = nil end
-  R.holder:SetPoint("BOTTOMRIGHT", selected and -268 or 0, 0)
-  R.list:SetEmpty(R.filter ~= "" and ("No one in the guild matches \"" .. safe(R.filter) .. "\".")
+  R.holder:SetShown(not selected); R.narrowHolder:SetShown(selected ~= nil)
+  local list = selected and R.narrow or R.list
+  list:SetEmpty(R.filter ~= "" and ("No one in the guild matches \"" .. safe(R.filter) .. "\".")
     or (not R.showOffline and "No one is online right now. Tick Show offline for everyone.") or "The guild list is loading.")
-  R.list:SetRows(rows)
+  list:SetRows(rows)
   if selected then renderPanel(R.panel, selected.m, selected.others, selected.info) else R.panel:Hide(); R.selected = nil; R.member = nil end
   ns.lastRosterRows = rows -- for the test harness
 end

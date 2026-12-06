@@ -52,9 +52,26 @@ function ns.upcomingRaids()
   local c, now, n = ns.calendar(), ns.now(), 0
   for _, e in ipairs(c and c.events or {}) do
     local t = tonumber(e.t)
-    if t and not e.cancelled and t > now - 3600 and t < now + 7 * 86400 then n = n + 1 end
+    -- cancelled is 1 or 0 from the site, and 0 is true in Lua: compare, don't test.
+    if t and e.cancelled ~= 1 and t > now - 3600 and t < now + 7 * 86400 then n = n + 1 end
   end
   return n
+end
+
+-- Raids in the next week you haven't answered (here or on the site): the diamond on the Calendar button.
+function ns.unsignedRaids()
+  local c, now, out = ns.calendar(), ns.now(), {}
+  local mine = PerpetuaCharDB and PerpetuaCharDB.signups or {}
+  for _, e in ipairs(c and c.events or {}) do
+    local t = tonumber(e.t)
+    if t and e.cancelled ~= 1 and t > now and t < now + 7 * 86400 and not (mine[e.id] and mine[e.id].s) then
+      local answered = false
+      for _, s in ipairs(ns.eventSignups(e)) do if s.n == ns.selfName and s.s then answered = true end end
+      if not answered then out[#out + 1] = e end
+    end
+  end
+  table.sort(out, function(a, b) return a.t < b.t end)
+  return out
 end
 
 function ns.calendarVersion()
