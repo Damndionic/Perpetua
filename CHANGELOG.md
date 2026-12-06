@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.30.0
+
+- **Gear lists**: two lists to switch between on the gear page, and refreshed list data.
+
 ## 2.29.2
 
 - **Gear lists**: refreshed list data.
