@@ -239,6 +239,16 @@ local function Canvas(parent, layout)
   child:SetSize(layout and layout.width or 780, 1)
   scroll:SetScrollChild(child)
   local COL_X, COL_W = layout and layout.x or { 6, 386 }, layout and layout.w or 356
+  -- Without a layout the two columns split whatever width the canvas has (worked out on each Reset: the window's
+  -- size is known by then).
+  local function fit()
+    if layout and not layout.single then return end
+    local w = scroll:GetWidth() or 0
+    if w < 200 then return end
+    local half = math.floor(w / 2)
+    if layout then COL_X, COL_W = { 6, 6 }, w - 24 else COL_X, COL_W = { 6, half + 14 }, half - 34 end
+    child:SetWidth(w)
+  end
 
   function C:Reset()
     for _, l in ipairs(self.lines) do l:Hide(); l.link = nil; l.onClick = nil; l.actionText = nil; if l.under then l.under:Hide() end end
@@ -246,6 +256,7 @@ local function Canvas(parent, layout)
     for _, f in ipairs(self.paras or {}) do f:Hide() end
     for _, b in ipairs(self.bars or {}) do b.meter:Hide(); b.text:Hide() end
     self.usedBars = 0
+    fit()
     self.used, self.usedRules, self.usedParas, self.y, self.col = 0, 0, 0, { 0, 0 }, 1
     scroll:SetVerticalScroll(0)
   end
@@ -509,7 +520,7 @@ local function buildCharacter(page)
   for i = 1, 4 do
     local f = CreateFrame("Frame", nil, strip)
     f:SetHeight(40)
-    f:SetPoint("TOPLEFT", (i - 1) * 194, 0); f:SetWidth(186)
+    f:SetPoint("TOPLEFT", (i - 1) * 238, 0); f:SetWidth(230) -- four across the page (972 wide, less the scrollbar)
     local fbg = T.fill(f, "BACKGROUND", T.C.midnight, 0.55); fbg:SetAllPoints()
     f.icon = T.icon(f, "Interface\\Icons\\INV_Misc_QuestionMark", 26); f.icon:SetPoint("LEFT", 8, 0)
     f.name = T.text(f, "small"); f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 9, 1); f.name:SetPoint("RIGHT", -76, 0)
@@ -703,10 +714,10 @@ local function buildHitList(page)
   hl.modes = {}
   local x = 2
   for _, v in ipairs(VIEWS) do
-    local b = T.button(page, v[2], 124, function() hl.mode = v[1]; ns.refreshUI(true) end, "tab")
+    local b = T.button(page, v[2], 124, function() hl.mode = v[1]; ns.refreshUI(true) end, "seg")
     b:SetPoint("TOPLEFT", x, 0)
     hl.modes[v[1]] = b
-    x = x + 130
+    x = x + 124 + T.segGap()
   end
   hl.site = T.button(page, "Open on the site", 150, function()
     T.copyBox("The hit list on the site", "https://" .. ns.SITE .. "/hit-list" .. (hl.slug and ("/" .. hl.slug) or ""))
@@ -1527,10 +1538,10 @@ local function buildCalendar(page)
   for _, s in ipairs({ "coming", "tentative", "absent" }) do
     local b = T.button(right, STATUS_TEXT[s], s == "absent" and 118 or 100, function()
       if cal.selected then ns.signUp(cal.selected, s, cal.roleSet or { [myRole()] = true }, myRole()); ns.refreshUI(true) end
-    end, "tab")
+    end, "seg")
     b:SetPoint("TOPLEFT", x, -86)
     cal.status[s] = b
-    x = x + (s == "absent" and 118 or 100) + 8
+    x = x + (s == "absent" and 118 or 100) + T.segGap()
   end
   -- Role toggles: hybrids tick every role they can take tonight (at least one stays on). Placed in renderCalendar.
   cal.roles = {}
@@ -1544,12 +1555,12 @@ local function buildCalendar(page)
       local mine = cal.selected and PerpetuaCharDB.signups and PerpetuaCharDB.signups[cal.selected]
       if mine then ns.signUp(cal.selected, mine.s, set, myRole()) end
       ns.refreshUI(true)
-    end, "tab")
+    end, "seg")
     cal.roles[r] = b
   end
   local area = CreateFrame("Frame", nil, right)
   area:SetPoint("TOPLEFT", 8, -154); area:SetPoint("BOTTOMRIGHT", -4, 6)
-  cal.canvas = Canvas(area, { width = 350, x = { 6, 6 }, w = 330 })
+  cal.canvas = Canvas(area, { width = 350, x = { 6, 6 }, w = 330, single = true }) -- one column, as wide as the panel
   cal.right = right
 end
 
@@ -1604,7 +1615,7 @@ local function renderCalendar()
     end
     -- Always there for officers; greyed out when there's nothing to do (or a change is on its way).
     cal.gcButton:SetShown(C_Calendar ~= nil)
-    cal.gcButton.label:SetText(st and st.button and st.button:upper() or "ADD")
+    cal.gcButton:SetLabel(st and st.button or "Add")
     cal.gcButton.tip = "One change per click: Blizzard's calendar takes one at a time."
     cal.gcButton:SetUsable(st ~= nil and st.button ~= nil,
       st and (st.text:find("…") and "Wait a moment: the guild calendar is busy." or "Nothing to change right now.")
@@ -2132,14 +2143,16 @@ local NAV = {
 -- The page's numbers, on the header's line at the right ("106 members  9 online"): the number in Cinzel, its word
 -- in italics. A page's renderer calls ns.setStats({ { 42, "members" }, { 12, "online", "ok" } }); pages that don't,
 -- show none.
-local SIDE_W = 176
-local BANNER_X, STATS_RIGHT = SIDE_W + 24, 1020 - 26 -- where the title starts / the numbers end
+local PAGE_X = 24
+local BANNER_X, STATS_RIGHT = PAGE_X, 1020 - 26 -- where the header's line starts / the numbers end
 -- Section tints (the site's docs/design.md §2): raids and loot are crimson, the rest gold.
 local SECTION = { Calendar = T.C.raids, Loot = T.C.raids, ["Hit List"] = T.C.raids }
 local function fitBanner(statsWidth)
   local name = main.bannerFor
   if not name then return end
-  main.banner:Set(name:upper(), NAV[name][2], SECTION[name], STATS_RIGHT - (statsWidth > 0 and (statsWidth + 24) or 0) - BANNER_X)
+  -- The tab bar names the page, so the header has no title: the page's line on the left, its numbers on the right.
+  main.banner:Set("", NAV[name][2], SECTION[name], STATS_RIGHT - (statsWidth > 0 and (statsWidth + 24) or 0) - BANNER_X)
+  main.headerUsed = statsWidth > 0 or (NAV[name][2] or "") ~= ""
 end
 local function setStats(list)
   local used = 0 -- width the numbers take, so the header's line stops short of them
@@ -2166,10 +2179,11 @@ local function setStats(list)
   main.statsSet = true
 end
 function ns.setStats(list) if main then setStats(list) end end
--- Guild Chat's sidebar count: messages since the page was last open.
+-- Guild Chat's tab count: messages since the page was last open.
 function ns.setChatUnread(n) if tabs["Guild Chat"] then tabs["Guild Chat"]:SetCount(n) end end
 
-local TOP, SIDE = 46, SIDE_W -- top bar height, sidebar width
+local TOP = 44 -- top bar height; the tab bar (T.TAB_H) sits under it
+local HEAD = 40 -- the page header row (line and numbers), when a page has one
 
 local function build()
   main = CreateFrame("Frame", "PerpetuaFrame", UIParent)
@@ -2237,62 +2251,57 @@ local function build()
   tonight:Hide()
   main.tonight = tonight
 
-  -- Sidebar: the sections in groups, the sync card at the bottom.
-  local side = CreateFrame("Frame", nil, main)
-  side:SetPoint("TOPLEFT", 1, -TOP); side:SetPoint("BOTTOMLEFT", 1, 1); side:SetWidth(SIDE)
-  local sbg = T.fill(side, "BACKGROUND", T.C.ink, 0.45); sbg:SetAllPoints()
-  local edge = T.fill(side, "BORDER", T.C.gold, 0.18)
-  edge:SetWidth(1); edge:SetPoint("TOPRIGHT"); edge:SetPoint("BOTTOMRIGHT")
-  main.side = side
-  main.groups = {}
+  -- Who guild sync has heard from (or an update notice), at the right of the top bar before the guild's name.
+  main.syncDot = T.fill(top, "ARTWORK", T.C.ok, 1); main.syncDot:SetSize(5, 5)
+  main.sync = T.text(top, "muted", "RIGHT"); main.sync:SetPoint("RIGHT", main.guild, "LEFT", -18, 0)
+  main.syncDot:SetPoint("RIGHT", main.sync, "LEFT", -7, 0)
+  main.update = main.sync -- the same spot: an update notice replaces the sync line
+
+  -- The tab bar: every page in one row, a thin divider between the groups (Guild, You, Reference).
+  local bar = CreateFrame("Frame", nil, main)
+  bar:SetPoint("TOPLEFT", 6, -TOP); bar:SetPoint("TOPRIGHT", -6, -TOP); bar:SetHeight(T.TAB_H)
+  local bbg = T.fill(bar, "BACKGROUND", T.C.ink, 0.3); bbg:SetAllPoints()
+  local bline = T.fill(bar, "BORDER", T.C.gold, 0.18); bline:SetHeight(1); bline:SetPoint("BOTTOMLEFT", -5, 0); bline:SetPoint("BOTTOMRIGHT", 5, 0)
+  main.tabBar = bar
+  main.dividers = {}
   for _, t in ipairs(TABS) do
     if not t.noNav then
-      local b = T.navButton(side, t[1], "Interface\\Icons\\" .. NAV[t[1]][1], function()
-        -- "Character" under You is you, not whoever was looked at last from the Guild page.
+      local b = T.tabButton(bar, t[1], function()
+        -- "Character" is you, not whoever was looked at last from the Guild page.
         if t[1] == "Character" then ns.selected = ns.selfName end
         ns.showTab(t[1])
       end)
-      b:SetPoint("RIGHT", -1, 0)
       tabs[t[1]] = b
-      if t.group and not main.groups[t.group] then
-        local g = T.text(side, "group"); g:SetText(t.group:upper()); main.groups[t.group] = g
-      end
     end
   end
-
-  -- The foot of the sidebar: who guild sync has heard from, an update notice when there is one, the version.
-  -- Plain lines, no box. Save & reload is in the cog's menu (and /ppta sync).
-  local card = CreateFrame("Frame", nil, side)
-  card:SetPoint("BOTTOMLEFT", 16, 12); card:SetPoint("BOTTOMRIGHT", -12, 12); card:SetHeight(46)
-  local crule = T.fill(card, "BORDER", T.C.gold, 0.18); crule:SetHeight(1); crule:SetPoint("TOPLEFT"); crule:SetPoint("TOPRIGHT")
-  main.syncCard = card
-  main.syncDot = T.fill(card, "ARTWORK", T.C.ok, 1); main.syncDot:SetSize(5, 5); main.syncDot:SetPoint("TOPLEFT", 2, -14)
-  main.sync = T.text(card, "muted"); main.sync:SetPoint("LEFT", main.syncDot, "RIGHT", 7, 0); main.sync:SetPoint("RIGHT", 0, 0)
-  main.update = T.text(card, "tagline"); main.update:SetPoint("TOPLEFT", 0, -26); main.update:SetPoint("RIGHT", -34, 0)
-  local version = T.text(card, "num", "RIGHT"); version:SetPoint("TOPRIGHT", 0, -28)
-  version:SetText("v" .. ns.VERSION); version:SetTextColor(T.C.dim[1], T.C.dim[2], T.C.dim[3])
-  main.version = version
-  -- Outside the guild the sidebar shows only this in place of the sections.
-  main.lockedNote = T.text(side, "muted")
-  main.lockedNote:SetPoint("TOPLEFT", 18, -18); main.lockedNote:SetPoint("RIGHT", -14, 0)
-  main.lockedNote:SetWordWrap(true); main.lockedNote:SetJustifyH("LEFT")
+  -- Outside the guild the tab bar shows only this in place of the pages.
+  main.lockedNote = T.text(bar, "muted")
+  main.lockedNote:SetPoint("LEFT", 18, 0); main.lockedNote:SetPoint("RIGHT", -14, 0)
   main.lockedNote:SetText("Guild sync, the calendar, loot and everything else unlock when you join <" .. ns.GUILD .. ">.")
 
-  -- Page header: the title (and a line, if it says more), the page's numbers on the right, a hairline under both.
-  local X = SIDE + 24
-  main.banner = T.banner(main); main.banner:SetPoint("TOPLEFT", X, -(TOP + 8))
-  local hrule = T.fill(main, "BORDER", T.C.gold, 0.16); hrule:SetHeight(1)
-  hrule:SetPoint("TOPLEFT", X, -(TOP + 46)); hrule:SetPoint("TOPRIGHT", -24, -(TOP + 46))
-  main.status = T.text(main, "muted", "RIGHT"); main.status:SetPoint("TOPRIGHT", -26, -(TOP + 52)) -- errors only
+  -- Page header: the page's line and numbers, a hairline under them. Pages without either start higher.
+  local X = PAGE_X
+  local Y = TOP + T.TAB_H
+  main.banner = T.banner(main); main.banner:SetPoint("TOPLEFT", X, -(Y + 6))
+  main.hrule = T.fill(main, "BORDER", T.C.gold, 0.16); main.hrule:SetHeight(1)
+  main.hrule:SetPoint("TOPLEFT", X, -(Y + HEAD - 2)); main.hrule:SetPoint("TOPRIGHT", -24, -(Y + HEAD - 2))
+  main.status = T.text(main, "muted", "RIGHT"); main.status:SetPoint("TOPRIGHT", -26, -(Y + 14)) -- errors only
 
   for _, t in ipairs(TABS) do
     local page = CreateFrame("Frame", nil, main)
-    page:SetPoint("TOPLEFT", X, -(TOP + 58))
+    page:SetPoint("TOPLEFT", X, -(Y + HEAD + 8))
     page:SetPoint("BOTTOMRIGHT", -24, 18)
     page:Hide()
     pages[t[1]] = page
     t[2](page)
   end
+end
+
+-- Pages start under the header row when it has something in it, else just under the tab bar.
+local function placePages()
+  local Y = TOP + T.TAB_H + (main.headerUsed and (HEAD + 8) or 16)
+  main.hrule:SetShown(main.headerUsed and true or false)
+  for _, page in pairs(pages) do page:SetPoint("TOPLEFT", PAGE_X, -Y) end
 end
 
 local renderers = {}
@@ -2327,34 +2336,36 @@ function ns.showTab(name)
   end
   current = name
   for n, page in pairs(pages) do page:SetShown(n == name) end
-  -- The sidebar, top to bottom: a group's label before its first page, no gaps for hidden pages.
-  local y, lastGroup = -6, nil
-  for _, g in pairs(main.groups) do g:Hide() end
+  -- The tab bar, left to right, a divider where the group changes; no gaps for hidden pages.
+  local x, lastGroup, nd = 10, nil, 0
+  for _, d in ipairs(main.dividers) do d:Hide() end
   for _, t in ipairs(TABS) do
     local b = tabs[t[1]]
     if b then
       local shown = not locked and (newGuild or not t.newGuild) and not (t.unlinkedOnly and t[1] ~= name and ns.linkedOnSite())
         and not (t.onlyIf and not t.onlyIf())
       b:SetShown(shown)
-      b:SetSelected(t[1] == name)
+      b:SetSelected(t[1] == name, SECTION[t[1]])
       if shown then
-        if t.group ~= lastGroup and main.groups[t.group] then
-          y = y - 12
-          local g = main.groups[t.group]
-          g:ClearAllPoints(); g:SetPoint("TOPLEFT", main.side, "TOPLEFT", 18, y); g:Show()
-          y = y - 16
-          lastGroup = t.group
+        if lastGroup and t.group ~= lastGroup then
+          nd = nd + 1
+          local d = main.dividers[nd]
+          if not d then d = T.fill(main.tabBar, "ARTWORK", T.C.gold, 0.25); d:SetSize(1, 14); main.dividers[nd] = d end
+          d:ClearAllPoints(); d:SetPoint("LEFT", main.tabBar, "LEFT", x + 6, 0); d:Show()
+          x = x + 13
         end
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT", main.side, "TOPLEFT", 0, y); b:SetPoint("RIGHT", main.side, "RIGHT", -1, 0)
-        y = y - T.NAV_H
+        lastGroup = t.group
+        b:ClearAllPoints(); b:SetPoint("LEFT", main.tabBar, "LEFT", x, 0)
+        x = x + b:GetWidth()
       end
     end
   end
-  main.syncCard:SetShown(not locked); main.lockedNote:SetShown(locked)
+  main.lockedNote:SetShown(locked)
   main.bannerFor = name
   local tabsCalendar = tabs.Calendar
   updateCalendarNav(tabsCalendar)
   fitBanner(0)
+  placePages()
   main:Show()
   ns.refreshUI(true)
 end
@@ -2405,7 +2416,7 @@ end
 function ns.optionsMenu(owner)
   if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
   MenuUtil.CreateContextMenu(owner, function(_, root)
-    root:CreateTitle("Perpetua")
+    root:CreateTitle("Perpetua " .. ns.VERSION)
     root:CreateCheckbox("Dark mode", function() return T.dark() end, function() ns.setDark(not T.dark()) end)
     local gw = root:CreateCheckbox("Open with the guild key (J)", function() return ns.newGuildWindow() end,
       function() ns.setNewGuildWindow(not ns.newGuildWindow()) end)
@@ -2467,19 +2478,21 @@ function ns.refreshUI(now)
     parts[#parts + 1] = tr.mine and T.state(STATUS_STATE[tr.mine] or "out", STATUS_TEXT[tr.mine] or tr.mine) or color(T.HEX.warm, "sign up")
     main.tonight.text:SetText(table.concat(parts, color(T.HEX.muted, "  ·  ")))
     main.tonight.id = e.id
-    main.tonight:SetWidth(math.min(520, 10 + (main.tonight.label:GetStringWidth() or 0) + 10 + (main.tonight.text:GetStringWidth() or 0) + 22))
+    main.tonight:SetWidth(math.min(460, 10 + (main.tonight.label:GetStringWidth() or 0) + 10 + (main.tonight.text:GetStringWidth() or 0) + 22))
   end
   main.status:SetText("")
   local heard = 0
   for _ in pairs(ns.session.heard) do heard = heard + 1 end
   local update = not ns.locked() and ns.updateAvailable()
-  main.update:SetText(update and ("Update available: " .. safe(update)) or "")
-  main.sync:SetText(heard == 0 and "Listening for guildmates" or ("Synced with " .. heard .. (heard == 1 and " guildmate" or " guildmates")))
+  main.sync:SetText(update and color(T.HEX.warm, "Update available: " .. safe(update))
+    or heard == 0 and "Listening for guildmates" or ("Synced with " .. heard .. (heard == 1 and " guildmate" or " guildmates")))
+  main.sync:SetShown(not ns.locked()); main.syncDot:SetShown(not ns.locked() and not update)
   main.syncDot:SetVertexColor(heard > 0 and 0.561 or 0.639, heard > 0 and 0.820 or 0.675, heard > 0 and 0.541 or 0.788, 1)
   updateCalendarNav(tabs.Calendar)
   main.statsSet = false
   local ok, err = pcall(renderers[current])
   if not main.statsSet then setStats(nil) end
+  placePages()
   if not ok then main.status:SetText(color(T.HEX.danger, safe(tostring(err):sub(1, 120)))) end
 end
 ns.fire = function() ns.refreshUI() end

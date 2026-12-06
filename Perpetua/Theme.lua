@@ -93,6 +93,7 @@ T.fonts = {
   badge   = font("PerpetuaFontBadge", "Cinzel-SemiBold.ttf", 10, C.muted, GameFontNormalSmall),
   badgeValue = font("PerpetuaFontBadgeValue", "CormorantGaramond-SemiBold.ttf", 15, C.pale, GameFontNormalSmall), -- a number
   lvl     = font("PerpetuaFontLevel", "Cinzel-SemiBold.ttf", 11, C.pale, GameFontNormalSmall),
+  btnText = font("PerpetuaFontBtnText", "CormorantGaramond-SemiBold.ttf", 16, C.text, GameFontHighlight), -- sentence-case buttons
   surname = font("PerpetuaFontSurname", "CormorantGaramond-SemiBoldItalic.ttf", 17, C.muted, GameFontDisable),
   -- Numbers: the same Cormorant. Its default figures were old-style (they sink and shrink, "1" read as "I", "0"
   -- as "o", and columns didn't line up), so the files in Media/Fonts are cut with the tabular lining figures made
@@ -292,74 +293,62 @@ function T.notched(frame, layer, depth, area)
   }
 end
 
--- 30: ten entries in three groups fit above the sync line.
-T.NAV_H = 30
-
--- Sidebar entry. Quiet when idle (no box, a dimmed icon, text a step down), a 2px gold edge and a faint wash on
--- hover, and the site's pennant only for the page you're on: solid gold with navy text and a notched end. One
--- strong mark instead of ten framed ones. b:SetCount(n) shows a small count (upcoming raids).
-function T.navButton(parent, label, iconPath, onClick)
+-- A page tab in the window's tab bar: the name in Cinzel, a gold underline under the page you're on (crimson for
+-- raids and loot: b:SetSelected(on, tint)), a faint wash on hover. Same API as the old sidebar entry: SetCount,
+-- SetNeed, SetSelected.
+T.TAB_H = 34
+function T.tabButton(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(T.NAV_H)
-  local area = b:CreateTexture(nil, "BACKGROUND") -- an invisible rectangle the pennant fills
-  area:SetPoint("TOPLEFT", 8, -2); area:SetPoint("BOTTOMRIGHT", -10, 2)
-  b.cloth = T.notched(b, "BACKGROUND", 10, area)
-  local wash = T.fill(b, "BACKGROUND", C.gold, 0.06); wash:SetPoint("TOPLEFT", area); wash:SetPoint("BOTTOMRIGHT", area); wash:Hide()
-  local edge = T.fill(b, "BORDER", C.gold, 0.9); edge:SetPoint("TOPLEFT", area); edge:SetPoint("BOTTOMLEFT", area); edge:SetWidth(2); edge:Hide()
-  b:SetScript("OnEnter", function(self)
-    if not self.selected then wash:Show(); edge:Show() end
-    if self.needText then
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(self.needText, 1, 1, 1, true)
-      GameTooltip:Show()
-    end
-  end)
-  b:SetScript("OnLeave", function() wash:Hide(); edge:Hide(); GameTooltip:Hide() end)
-  b.icon = T.icon(b, iconPath, 16)
-  b.icon:SetPoint("LEFT", 18, 0)
-  b.icon.edge:SetAlpha(0)
-  b.label = T.text(b, "nav")
-  b.label:SetPoint("LEFT", b.icon, "RIGHT", 9, 0)
+  b:SetHeight(T.TAB_H)
+  b.label = T.text(b, "nav", "CENTER")
+  b.label:SetPoint("LEFT", 10, 0)
   b.label:SetText(label:upper())
+  local wash = T.fill(b, "BACKGROUND", C.gold, 0.06); wash:SetAllPoints(); wash:Hide()
+  b.under = T.fill(b, "ARTWORK", C.gold, 1); b.under:SetHeight(2)
+  b.under:SetPoint("BOTTOMLEFT", 6, 0); b.under:SetPoint("BOTTOMRIGHT", -6, 0); b.under:Hide()
   b.count = CreateFrame("Frame", nil, b)
-  b.count:SetSize(16, 14); b.count:SetPoint("RIGHT", -24, 0)
-  b.count.bg = T.fill(b.count, "BACKGROUND", C.gold, 1); b.count.bg:SetAllPoints()
+  b.count:SetSize(16, 14); b.count:SetPoint("LEFT", b.label, "RIGHT", 6, 0)
+  b.count.bg = T.fill(b.count, "BACKGROUND", C.gold, 0.9); b.count.bg:SetAllPoints()
   b.count.text = T.text(b.count, "num", "CENTER"); b.count.text:SetPoint("CENTER", 0, 0)
-  b.count.text:SetShadowColor(0, 0, 0, 0)
+  b.count.text:SetTextColor(C.navy[1], C.navy[2], C.navy[3]); b.count.text:SetShadowColor(0, 0, 0, 0)
   b.count:Hide()
-  -- "Something here needs you" (a raid you haven't answered): the site's diamond, in crimson, left of the count.
-  -- b:SetNeed(text) shows it with text on hover; nil hides it.
-  b.need = b:CreateTexture(nil, "OVERLAY"); b.need:SetTexture(MEDIA .. "diamond"); b.need:SetSize(9, 9)
-  b.need:SetVertexColor(C.raids[1], C.raids[2], C.raids[3], 1)
-  b.need:SetPoint("RIGHT", b.count, "LEFT", -6, 0); b.need:Hide()
-  function b:SetNeed(text)
-    self.needText = text
-    self.need:SetShown(text ~= nil)
-    if text and not self.count:IsShown() then self.need:SetPoint("RIGHT", -28, 0) else self.need:SetPoint("RIGHT", self.count, "LEFT", -6, 0) end
+  b.need = b:CreateTexture(nil, "OVERLAY"); b.need:SetTexture(MEDIA .. "diamond"); b.need:SetSize(8, 8)
+  b.need:SetVertexColor(C.raids[1], C.raids[2], C.raids[3], 1); b.need:Hide()
+  local function size(self)
+    local w = (self.label:GetStringWidth() or 0) + 20
+    self.need:ClearAllPoints()
+    if self.count:IsShown() then w = w + 6 + self.count:GetWidth() end
+    if self.need:IsShown() then
+      self.need:SetPoint("LEFT", self.count:IsShown() and self.count or self.label, "RIGHT", 5, 0)
+      w = w + 13
+    end
+    self:SetWidth(math.floor(w + 0.5))
   end
   function b:SetCount(n)
     self.count:SetShown((n or 0) > 0)
     self.count.text:SetText(n and tostring(n) or "")
     self.count:SetWidth(math.max(16, (self.count.text:GetStringWidth() or 0) + 8))
+    size(self)
   end
-  function b:SetSelected(on)
-    self.selected = on
-    self.cloth:SetShown(on)
-    if on then
-      wash:Hide(); edge:Hide()
-      self.cloth:SetFill(C.pale, 1, C.gold, 1)
-      self.label:SetTextColor(C.navy[1], C.navy[2], C.navy[3], 1); self.label:SetShadowColor(0, 0, 0, 0)
-      self.count.bg:SetVertexColor(C.navy[1], C.navy[2], C.navy[3], 1)
-      self.count.text:SetTextColor(C.pale[1], C.pale[2], C.pale[3])
-    else
-      self.label:SetTextColor(C.text[1], C.text[2], C.text[3], 0.72); self.label:SetShadowColor(0, 0, 0, 0.85)
-      self.count.bg:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
-      self.count.text:SetTextColor(C.navy[1], C.navy[2], C.navy[3])
+  function b:SetNeed(text) self.needText = text; self.need:SetShown(text ~= nil); size(self) end
+  function b:SetSelected(on, tint)
+    self.selected, self.tint = on, tint
+    tint = tint or C.gold
+    self.under:SetShown(on); self.under:SetVertexColor(tint[1], tint[2], tint[3], 1)
+    local c = on and C.pale or C.text
+    self.label:SetTextColor(c[1], c[2], c[3], on and 1 or 0.66)
+  end
+  b:SetScript("OnEnter", function(self)
+    if not self.selected then wash:Show(); self.label:SetTextColor(C.text[1], C.text[2], C.text[3], 1) end
+    if self.needText then
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(self.needText, 1, 1, 1, true)
+      GameTooltip:Show()
     end
-    self.icon.tex:SetDesaturated(not on)
-    self.icon.tex:SetAlpha(on and 1 or 0.6)
-  end
+  end)
+  b:SetScript("OnLeave", function(self) wash:Hide(); self:SetSelected(self.selected, self.tint); GameTooltip:Hide() end)
   b:SetSelected(false)
+  size(b)
   b:SetScript("OnClick", onClick)
   return b
 end
@@ -378,11 +367,16 @@ function T.banner(parent)
   function f:Set(title, line, tint, maxWidth)
     tint = tint or C.gold
     self.edge:SetVertexColor(tint[1], tint[2], tint[3], 1)
-    self.title:SetText(title)
+    self.title:SetText(title or "")
+    -- No title (the tab bar names the page): the line starts at the left, without the underline.
+    local none = (title or "") == ""
+    self.edge:SetShown(not none)
+    self.line:ClearAllPoints()
+    if none then self.line:SetPoint("BOTTOMLEFT", 0, 7) else self.line:SetPoint("BOTTOMLEFT", self.title, "BOTTOMRIGHT", 14, 1) end
     self.edge:SetWidth(math.min(36, math.max(12, self.title:GetStringWidth() or 0)))
     self.line:SetText(line or "")
     self.line:SetWidth(0)
-    local tw = (self.title:GetStringWidth() or 0) + 14
+    local tw = none and 0 or ((self.title:GetStringWidth() or 0) + 14)
     local w = tw + (self.line:GetStringWidth() or 0) + 1
     if maxWidth and w > maxWidth then w = maxWidth; self.line:SetWidth(math.max(1, maxWidth - tw)) end
     self:SetWidth(math.max(120, w))
@@ -456,27 +450,75 @@ function T.rule(parent)
 end
 
 -- Buttons like the site's .cta: "solid" (gold, navy text) or "tab" (gold outline, solid when selected).
+-- Buttons. kind says what the button is, the style (T.buttonStyle) how that looks:
+--   nil       the main action of its area (one per area: + Invite, Coming, Link)
+--   "tab"     a secondary action (Guild Control, Open on the site), or one of a set that SetSelected marks
+--   "seg"     one of a set of choices shown side by side (Guild / Officer, Open world / Duels): place them 2px apart
+--   "danger"  removes or leaves something (Remove, Leave guild, Disband)
+-- Styles: "classic" (every button a gold-outlined box in Cinzel caps, as before), "quiet" (one solid gold main
+-- action, the rest text that fills on hover, choices as a connected track, sentence case) and "soft" (every
+-- button a soft dark fill, the main one gold). PerpetuaDB.buttonStyle picks one; read when the window is built.
+T.BUTTON_STYLES = { classic = true, quiet = true, soft = true }
+function T.buttonStyle()
+  local st = PerpetuaDB and PerpetuaDB.buttonStyle
+  return T.BUTTON_STYLES[st] and st or "classic"
+end
+
+-- Space between buttons of one "seg" set: apart in classic, a connected track otherwise.
+function T.segGap() return T.buttonStyle() == "classic" and 8 or 2 end
+
 function T.button(parent, label, width, onClick, kind)
+  local style = T.buttonStyle()
   local b = CreateFrame("Button", nil, parent)
-  b:SetSize(width or 120, 26)
+  b.kind, b.style = kind, style
+  b:SetSize(width or 120, style == "classic" and 26 or 26)
   b.bg = T.fill(b, "BACKGROUND", C.gold, 1)
   b.bg:SetAllPoints()
   b.edge = T.outline(b, 0, C.pale, 1)
-  b.label = T.text(b, "button", "CENTER")
-  b.label:SetPoint("CENTER", 0, 0)
-  b.label:SetText(label:upper())
+  local sentence = style ~= "classic" and #label > 1
+  b.label = T.text(b, sentence and "btnText" or "button", "CENTER")
+  b.label:SetPoint("CENTER", 0, sentence and 1 or 0)
+  b.label:SetText(sentence and label or label:upper())
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetTexture(WHITE)
   hl:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 0.18)
-  function b:SetSelected(on)
-    local solid = kind ~= "tab" or on
-    self.bg:SetAlpha(solid and 1 or 0)
-    self.edge:SetColor(solid and C.pale or C.gold, solid and 1 or 0.55)
-    local c = solid and C.navy or C.gold
-    self.label:SetTextColor(c[1], c[2], c[3])
-    self.label:SetShadowColor(0, 0, 0, solid and 0 or 0.85)
+  b.hl = hl
+  local function paint(bg, bgA, edgeC, edgeA, text, shadow, hlC, hlA)
+    b.bg:SetVertexColor(bg[1], bg[2], bg[3], 1); b.bg:SetAlpha(bgA)
+    b.edge:SetColor(edgeC or C.gold, edgeA or 0)
+    b.label:SetTextColor(text[1], text[2], text[3])
+    b.label:SetShadowColor(0, 0, 0, shadow and 0.85 or 0)
+    hl:SetVertexColor((hlC or C.gold)[1], (hlC or C.gold)[2], (hlC or C.gold)[3], hlA or 0.18)
   end
+  function b:SetSelected(on)
+    self.selected = on
+    local primary, danger = kind == nil, kind == "danger"
+    if style == "classic" then
+      local solid = (kind ~= "tab" and kind ~= "seg" and kind ~= "danger") or on
+      paint(C.gold, solid and 1 or 0, solid and C.pale or C.gold, solid and 1 or 0.55, solid and C.navy or (danger and { 1, 0.54, 0.48 } or C.gold), not solid)
+    elseif style == "quiet" then
+      if primary or on then
+        paint(on and not primary and C.gold or C.gold, 1, C.pale, primary and 0.0 or 0, C.navy, false, C.pale, 0.25)
+      elseif danger then
+        paint(C.raids, 0, nil, 0, { 0.88, 0.45, 0.40 }, true, C.raids, 0.22)
+      elseif kind == "seg" then
+        paint(C.midnight, 0.75, C.gold, 0.18, C.muted, true, C.gold, 0.12)
+      else
+        paint(C.gold, 0, nil, 0, C.warm, true, C.gold, 0.12)
+      end
+    else -- soft
+      if primary or on then
+        paint(C.gold, 0.92, nil, 0, C.navy, false, C.pale, 0.25)
+      elseif danger then
+        paint(C.raids, 0.32, nil, 0, C.pale, true, C.raids, 0.25)
+      else
+        paint(C.royalLight, 0.75, nil, 0, C.text, true, C.text, 0.08)
+      end
+    end
+  end
+  -- A new label, cased the style's way (caps in classic, as written otherwise).
+  function b:SetLabel(text) self.label:SetText(style == "classic" and text:upper() or text) end
   b:SetSelected(false)
   b:SetScript("OnClick", onClick)
   -- Greyed out and unclickable when there's nothing it can do; why goes in the tooltip (optional).

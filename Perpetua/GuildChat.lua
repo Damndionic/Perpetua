@@ -248,10 +248,10 @@ function ns.buildGuildChat(page)
   GC.tabs = {}
   local x = 0
   for _, t in ipairs({ { GUILD, "Guild" }, { OFFICERS, "Officer" } }) do
-    local b = T.button(page, t[2], 100, function() GC.kind = t[1]; GC.unread = 0; redraw(); ns.refreshUI(true) end, "tab")
+    local b = T.button(page, t[2], 100, function() GC.kind = t[1]; GC.unread = 0; redraw(); ns.refreshUI(true) end, "seg")
     b:SetPoint("TOPLEFT", x, 0)
     GC.tabs[t[1]] = b
-    x = x + 108
+    x = x + 100 + T.segGap()
   end
   GC.blizzard = T.button(page, "Blizzard UI", 100, function() end, "tab")
   GC.blizzard:SetPoint("TOPRIGHT", -2, 0)

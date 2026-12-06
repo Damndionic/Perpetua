@@ -112,8 +112,8 @@ function ns.buildPreRaid(page)
   local lists = ns.PRERAID and ns.PRERAID.lists or {}
   pr.members = {}
   for i, l in ipairs(lists) do
-    local b = T.button(page, l.who, 98, function() pr.list = i; pr.view = "gear"; ns.refreshUI(true) end, "tab")
-    b:SetPoint("TOPLEFT", 2 + (i - 1) * 104, 0)
+    local b = T.button(page, l.who, 98, function() pr.list = i; pr.view = "gear"; ns.refreshUI(true) end, "seg")
+    b:SetPoint("TOPLEFT", 2 + (i - 1) * (98 + T.segGap()), 0)
     local c = ns.classColor(l.class)
     local strip = T.fill(b, "OVERLAY", { tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255 }, 1)
     strip:SetHeight(2); strip:SetPoint("BOTTOMLEFT", 1, 1); strip:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -129,18 +129,18 @@ function ns.buildPreRaid(page)
     b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     pr.members[i] = b
   end
-  pr.gearB = T.button(page, "Gear", 96, function() pr.view = "gear"; ns.refreshUI(true) end, "tab")
-  pr.dungB = T.button(page, "Dungeons", 96, function() pr.view = "dungeons"; ns.refreshUI(true) end, "tab")
+  pr.gearB = T.button(page, "Gear", 96, function() pr.view = "gear"; ns.refreshUI(true) end, "seg")
+  pr.dungB = T.button(page, "Dungeons", 96, function() pr.view = "dungeons"; ns.refreshUI(true) end, "seg")
   pr.dungB:SetPoint("TOPRIGHT", -26, 0)
-  pr.gearB:SetPoint("RIGHT", pr.dungB, "LEFT", -6, 0)
+  pr.gearB:SetPoint("RIGHT", pr.dungB, "LEFT", -T.segGap(), 0)
 
   -- Which list: Realistic or Pre-Raid BiS, a small pair at the bottom right.
   pr.kindB = {}
   local prev
   for _, k in ipairs({ "bis", "real" }) do
-    local b = T.button(page, KINDS[k], k == "bis" and 104 or 86, function() PerpetuaDB.gearKind = k; ns.refreshUI(true) end, "tab")
+    local b = T.button(page, KINDS[k], k == "bis" and 104 or 86, function() PerpetuaDB.gearKind = k; ns.refreshUI(true) end, "seg")
     b:SetHeight(20)
-    if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("BOTTOMRIGHT", -26, -2) end
+    if prev then b:SetPoint("RIGHT", prev, "LEFT", -T.segGap(), 0) else b:SetPoint("BOTTOMRIGHT", -26, -2) end
     b:HookScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")
       GameTooltip:AddLine(KINDS[k], T.C.gold[1], T.C.gold[2], T.C.gold[3])

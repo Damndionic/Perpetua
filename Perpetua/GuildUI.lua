@@ -292,18 +292,13 @@ local function buildPanel(parent)
     demote = T.button(p, "Demote", 108, function() end, "tab"),
     profile = T.button(p, "Profile", 108, function() ns.selected = R.member.name; ns.showTab("Character") end, "tab"),
     leader = T.button(p, "Make leader", 108, function() A.leader(R.member) end, "tab"),
-    remove = T.button(p, "Remove", 108, function() A.remove(R.member) end, "tab"),
-    leave = T.button(p, "Leave guild", 108, function() A.leave() end, "tab"),
+    remove = T.button(p, "Remove", 108, function() A.remove(R.member) end, "danger"),
+    leave = T.button(p, "Leave guild", 108, function() A.leave() end, "danger"),
   }
   ns.secureGuildCommand(p.buttons.promote, function() return A.stepCommand(R.member, -1) end, "Promote", nil, refreshSoon)
   ns.secureGuildCommand(p.buttons.demote, function() return A.stepCommand(R.member, 1) end, "Demote", nil, refreshSoon)
   -- A long rank name ends in "…" inside the button; the tooltip has it in full.
   for _, k in ipairs({ "promote", "demote" }) do p.buttons[k].label:SetWidth(96); p.buttons[k].label:SetWordWrap(false) end
-  for _, k in ipairs({ "remove", "leave" }) do
-    local b = p.buttons[k]
-    b.edge:SetColor({ 1, 0.54, 0.48 }, 0.55)
-    b.label:SetTextColor(1, 0.54, 0.48)
-  end
   return p
 end
 
@@ -364,8 +359,8 @@ local function renderPanel(p, m, others, info)
   end
   -- Our own arrows (Media/arrow-*.tga, tinted gold): the button font has no arrow characters.
   local function arrow(dir) return "|TInterface\\AddOns\\Perpetua\\Media\\arrow-" .. dir .. ":9:9:0:0:32:32:0:32:0:32:212:175:55|t " end
-  p.buttons.promote.label:SetText(r.promote and (arrow("up") .. rankName(m.rankOrder - 1):upper()) or "PROMOTE")
-  p.buttons.demote.label:SetText(r.demote and (arrow("down") .. rankName(m.rankOrder + 1):upper()) or "DEMOTE")
+  p.buttons.promote:SetLabel(r.promote and (arrow("up") .. rankName(m.rankOrder - 1)) or "Promote")
+  p.buttons.demote:SetLabel(r.demote and (arrow("down") .. rankName(m.rankOrder + 1)) or "Demote")
   p.buttons.promote.secureTip = r.promote and ("To " .. rankName(m.rankOrder - 1) .. ".") or nil
   p.buttons.demote.secureTip = r.demote and ("To " .. rankName(m.rankOrder + 1) .. ".") or nil
   -- Profile is always there, greyed out for members without the addon (nothing to show yet).
@@ -499,24 +494,25 @@ function ns.buildRoster(page)
   R.list = ns.List(holder, {
     -- Widths are a budget, not leftovers: professions are two icons with their skill (both always fit, names in
     -- the tooltip), the rank is plain text, and the note gets what that frees. Numbers are set in Cinzel ("num").
-    { "Name", 150 }, { "Lvl", 24, "RIGHT", font = "num" }, { "Rank", 92 }, { "Spec", 104 }, { "iLvl", 28, "RIGHT", font = "num" },
-    { "Professions", 96, font = "num" }, { "Note", 136 }, { "Last on", 50, "RIGHT", font = "num" },
+    { "Name", 180 }, { "Lvl", 26, "RIGHT", font = "num" }, { "Rank", 110 }, { "Spec", 130 }, { "iLvl", 32, "RIGHT", font = "num" },
+    { "Professions", 110, font = "num" }, { "Note", 230 }, { "Last on", 60, "RIGHT", font = "num" },
   }, function(i)
     if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2 or i == 5) end
     ns.refreshUI(true)
   end)
   R.list.header:SetClipsChildren(true)
-  -- With a member's panel open the list has about 500px: the same rows in fewer columns, rather than every column
-  -- cut off at the panel's edge. Spec, item level and note are in the panel and the row's tooltip.
+  -- With a member's panel open the list has about 680px: the same rows without the note (it's in the panel),
+  -- rather than every column cut off at the panel's edge.
   local narrow = CreateFrame("Frame", nil, area)
   narrow:SetPoint("TOPLEFT"); narrow:SetPoint("BOTTOMRIGHT", -268, 0)
   narrow:Hide()
   R.narrowHolder = narrow
   R.narrow = ns.List(narrow, {
-    { "Name", 150, from = 1 }, { "Lvl", 24, "RIGHT", font = "num", from = 2 }, { "Rank", 92, from = 3 },
-    { "Professions", 96, font = "num", from = 6 }, { "Last on", 50, "RIGHT", font = "num", from = 8 },
+    { "Name", 160, from = 1 }, { "Lvl", 24, "RIGHT", font = "num", from = 2 }, { "Rank", 96, from = 3 },
+    { "Spec", 110, from = 4 }, { "iLvl", 28, "RIGHT", font = "num", from = 5 },
+    { "Professions", 100, font = "num", from = 6 }, { "Last on", 50, "RIGHT", font = "num", from = 8 },
   }, function(i)
-    local full = ({ 1, 2, 3, 6, 8 })[i]
+    local full = ({ 1, 2, 3, 4, 5, 6, 8 })[i]
     if R.sort == full then R.desc = not R.desc else R.sort, R.desc = full, (full == 2) end
     ns.refreshUI(true)
   end)
@@ -804,12 +800,12 @@ function ns.buildGuildInfo(page)
   local sl = T.text(page, "small"); sl:SetPoint("LEFT", switch, "RIGHT", 10, 0)
   sl:SetText("New guild window")
   G.control = T.button(page, "Guild Control", 130, function() A.guildControl() end, "tab")
-  G.disband = T.button(page, "Disband", 100, function() A.disband() end, "tab")
+  G.disband = T.button(page, "Disband", 100, function() A.disband() end, "danger")
   G.disband:SetPoint("BOTTOMRIGHT", 0, 4)
-  G.leave = T.button(page, "Leave guild", 120, function() A.leave() end, "tab")
+  G.leave = T.button(page, "Leave guild", 120, function() A.leave() end, "danger")
   G.leave:SetPoint("RIGHT", G.disband, "LEFT", -10, 0)
   G.control:SetPoint("RIGHT", G.leave, "LEFT", -10, 0)
-  G.leave.label:SetTextColor(1, 0.54, 0.48); G.disband.label:SetTextColor(1, 0.54, 0.48)
+
   -- The hint fills what's left between the switch and the buttons, ending in "…" if it must (it used to run under
   -- Guild Control for a Guild Master).
   local hint = T.text(page, "muted"); hint:SetPoint("LEFT", sl, "RIGHT", 8, 0); hint:SetPoint("RIGHT", G.control, "LEFT", -12, 0)

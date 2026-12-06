@@ -105,7 +105,7 @@ function LM.render()
     f.lane:SetText(color(T.HEX.raids, "Loot council") .. "  ·  officers decide")
     for _, h in ipairs(f.heads) do h:SetText("") end
     f.status:SetText("Officers decide where it goes, by performance and loyalty. Give it with master loot when they have: the award is recorded when it lands.")
-    f.primary.label:SetText("DONE")
+    f.primary:SetLabel("Done")
     f.primary:SetUsable(true)
     f.second:SetShown(false)
     return
@@ -120,23 +120,23 @@ function LM.render()
       s.spec == "ms" and "MS" or color(T.HEX.muted, "OS") }, LM.state == "done" and s == winner)
   end
   f.second:SetShown(true)
-  f.second.label:SetText(LM.state == "idle" and "COUNCIL" or "REROLL")
+  f.second:SetLabel(LM.state == "idle" and "Council" or "Reroll")
   if LM.state == "idle" then
     f.status:SetText("Start roll posts it to raid warning and collects rolls for " .. ROLL_TIME .. " seconds. Legendary or high-value? Council: the officers decide.")
-    f.primary.label:SetText("START ROLL")
+    f.primary:SetLabel("Start roll")
     f.primary:SetUsable(true)
   elseif LM.state == "rolling" then
     f.status:SetText(#scored .. (#scored == 1 and " roll" or " rolls") .. " so far. Rolls of 50 or a second roll don't count.")
-    f.primary.label:SetText("END ROLL NOW")
+    f.primary:SetLabel("End roll now")
     f.primary:SetUsable(true)
   else
     if winner then
       f.status:SetText(firstName(winner.n) .. " wins " .. (winner.spec == "ms" and "on main spec." or "on off spec: nobody rolled main spec."))
-      f.primary.label:SetText("AWARD TO " .. firstName(winner.n):upper())
+      f.primary:SetLabel("Award to " .. firstName(winner.n))
       f.primary:SetUsable(true)
     else
       f.status:SetText("Nobody rolled. Roll again, or skip it (leftovers go to the guild bank).")
-      f.primary.label:SetText("AWARD")
+      f.primary:SetLabel("Award")
       f.primary:SetUsable(false, "Nobody rolled.")
     end
   end
