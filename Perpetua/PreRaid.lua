@@ -1,5 +1,5 @@
--- Gear lists: players with a list in PreRaidData.lua (generated, pre-raid BiS per spec) see in an item's tooltip
--- whose list it's on and where, and a Need/Greed roll frame for one gets a gold line under the item name.
+-- Gear lists: players with a list in PreRaidData.lua (generated, pre-raid BiS per spec, a Realistic and a full
+-- Pre-Raid BiS list each) see in an item's tooltip whose lists it's on and where, and a Need/Greed roll frame for one gets a gold line under the item name.
 -- Everyone else sees nothing new (players are matched by first name, any of their characters).
 --
 -- Blizzard's roll frames (GroupLootFrame1-4) only get a font string of ours on top, set from OnShow post-hooks:
@@ -32,7 +32,9 @@ local function mine(l)
   return false
 end
 
--- Where an item (by link) is on the lists: { { list, slot, r, of, mine }, ... }, the player's own first.
+-- Where an item (by link) is on the lists: { { list, slot, r, rr, of, rb, ob, mine }, ... }, the player's own first.
+-- rr/of = its rank and the slot's picks on the Realistic list, rb/ob on the Pre-Raid BiS list (either may be nil);
+-- r = the better of the two.
 -- A random-suffix item counts only as the suffix on the list ("of the Tiger", not "of the Owl").
 function ns.preRaidFor(link)
   local id = ns.itemIdFrom(link)
@@ -51,7 +53,8 @@ function ns.preRaidFor(link)
       local l = ns.PRERAID.lists[e.l]
       -- has: they've ticked it on the gear page (their own or as last heard from the group).
       local ticks = ns.PRERAID.slots and ns.gearTicks(e.l)
-      out[#out + 1] = { list = l, slot = e.slot, r = e.r, of = e.of, mine = mine(l), has = ticks and ticks.got[e.slot .. ":" .. id] and true or false }
+      out[#out + 1] = { list = l, slot = e.slot, r = math.min(e.r or 99, e.b or 99), rr = e.r, of = e.of, rb = e.b, ob = e.ob,
+        mine = mine(l), has = ticks and ticks.got[e.slot .. ":" .. id] and true or false }
     end
   end
   if #out == 0 then return nil end
@@ -63,6 +66,13 @@ function ns.preRaidFor(link)
 end
 
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13|t"
+-- "Head  #1 of 4", or with both lists "Head  #1 · BiS #2" (Realistic first).
+local function rankText(x)
+  if x.rr and x.rb then
+    return x.slot .. "  #" .. x.rr .. (x.rr == x.rb and " both lists" or (" · BiS #" .. x.rb))
+  elseif x.rr then return x.slot .. "  #" .. x.rr .. " of " .. x.of
+  else return x.slot .. "  BiS #" .. x.rb .. " of " .. x.ob end
+end
 local function who(x)
   local name = x.mine and "You" or ("|cff" .. ns.classColor(x.list.class) .. x.list.who .. "|r")
   return x.has and (name .. " " .. CHECK) or name
@@ -78,7 +88,7 @@ local function onItemTooltip(tip)
   tip:AddLine(DIAMOND .. " |cff" .. GOLD .. "On pre-raid BiS list|r")
   for _, x in ipairs(found) do
     tip:AddDoubleLine("   " .. who(x) .. " |cffa3acc9(" .. x.list.spec .. ")|r",
-      x.has and (x.mine and "you have it" or "has it") or (x.slot .. "  #" .. x.r .. " of " .. x.of), 1, 1, 1,
+      x.has and (x.mine and "you have it" or "has it") or rankText(x), 1, 1, 1,
       x.has and 0.56 or x.r == 1 and 0.83 or 0.94, x.has and 0.82 or x.r == 1 and 0.69 or 0.9, x.has and 0.54 or x.r == 1 and 0.22 or 0.78)
   end
   tip:Show() -- resize to the new lines
@@ -150,10 +160,11 @@ end
 -- Lines for other lists versions (a different addon release) are ignored. Only players with a list are listened to.
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
-local function picksOf(li) -- { { slot, pick, key }, ... } in the list's order
+local function picksOf(li) -- { { slot, p = { id }, key }, ... } over both of the member's lists, in sync order
   local out = {}
-  for _, s in ipairs(ns.PRERAID.slots and ns.PRERAID.slots[li] or {}) do
-    for _, p in ipairs(s[2]) do out[#out + 1] = { slot = s[1], p = p, key = s[1] .. ":" .. p.id } end
+  for _, key in ipairs(ns.PRERAID.sync and ns.PRERAID.sync[li] or {}) do
+    local slot, id = key:match("^(.+):(%d+)$")
+    out[#out + 1] = { slot = slot, p = { id = tonumber(id) }, key = key }
   end
   return out
 end

@@ -4,6 +4,8 @@
 --   Dungeons  the dungeons ranked by how much of what's still needed they drop per hour, like the farm plan page,
 --             and under them what drops where for whom.
 -- A pick counts as needed until it or something above it in its slot is ticked (two for rings and trinkets).
+-- Each member has two lists, Realistic and Pre-Raid BiS (the switch at the bottom right, kept in PerpetuaDB.gearKind);
+-- both views follow it. A tick is on the item, so it counts on both lists.
 local _, ns = ...
 local safe, try, T = ns.safe, ns.try, ns.T
 
@@ -12,6 +14,9 @@ local BOX = "|TInterface\\Buttons\\UI-CheckBox-Up:18:18|t"
 local W = { 1, .6, .35, .2, .15, .1, .08, .06 } -- worth of a slot's pick by rank, as on the farm plan page
 
 local pr = { view = "gear" }
+local KINDS = { real = "Realistic", bis = "Pre-Raid BiS" }
+local function kind() return PerpetuaDB and PerpetuaDB.gearKind == "bis" and "bis" or "real" end
+local function slotsOf(li) return ((kind() == "bis" and ns.PRERAID.bisSlots or ns.PRERAID.slots) or {})[li] or {} end
 
 local function color(hex, s) return "|cff" .. hex .. s .. "|r" end
 local function who(l) return color(ns.classColor(l.class), safe(l.who)) end
@@ -19,7 +24,7 @@ local function who(l) return color(ns.classColor(l.class), safe(l.who)) end
 -- Every pick of list li with where it stands: { slot, p, key, r, owned, needed, covered, first }.
 local function standing(li)
   local got, out = ns.gearTicks(li).got, {}
-  for _, s in ipairs(ns.PRERAID.slots[li] or {}) do
+  for _, s in ipairs(slotsOf(li)) do
     local cap = (s[1] == "Finger" or s[1] == "Trinket") and 2 or 1
     local above = 0
     for r, p in ipairs(s[2]) do
@@ -129,16 +134,33 @@ function ns.buildPreRaid(page)
   pr.dungB:SetPoint("TOPRIGHT", -26, 0)
   pr.gearB:SetPoint("RIGHT", pr.dungB, "LEFT", -6, 0)
 
+  -- Which list: Realistic or Pre-Raid BiS, a small pair at the bottom right.
+  pr.kindB = {}
+  local prev
+  for _, k in ipairs({ "bis", "real" }) do
+    local b = T.button(page, KINDS[k], k == "bis" and 104 or 86, function() PerpetuaDB.gearKind = k; ns.refreshUI(true) end, "tab")
+    b:SetHeight(20)
+    if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("BOTTOMRIGHT", -26, -2) end
+    b:HookScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine(KINDS[k], T.C.gold[1], T.C.gold[2], T.C.gold[3])
+      GameTooltip:AddLine(k == "bis" and "The best pre-raid gear, Reals and reputation included." or "What a normal group can get: the guide's realistic picks.", 1, 1, 1, true)
+      GameTooltip:AddLine("Ticks count on both lists.", 0.64, 0.67, 0.79, true)
+      GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    pr.kindB[k], prev = b, b
+  end
   pr.note = T.text(page, "muted")
-  pr.note:SetPoint("BOTTOMLEFT", 2, 0); pr.note:SetPoint("RIGHT", -26, 0)
+  pr.note:SetPoint("BOTTOMLEFT", 2, 0); pr.note:SetPoint("RIGHT", prev, "LEFT", -10, 0)
   pr.note:SetJustifyH("LEFT"); pr.note:SetWordWrap(false)
 
   pr.gearArea = CreateFrame("Frame", nil, page)
-  pr.gearArea:SetPoint("TOPLEFT", 0, -38); pr.gearArea:SetPoint("BOTTOMRIGHT", 0, 20)
+  pr.gearArea:SetPoint("TOPLEFT", 0, -38); pr.gearArea:SetPoint("BOTTOMRIGHT", 0, 24)
   pr.gear = ns.List(pr.gearArea, { { "Slot", 66 }, { "", 20, "CENTER" }, { "Item", 250 }, { "Where", 350 } })
 
   pr.dungArea = CreateFrame("Frame", nil, page)
-  pr.dungArea:SetPoint("TOPLEFT", 0, -38); pr.dungArea:SetPoint("BOTTOMRIGHT", 0, 20)
+  pr.dungArea:SetPoint("TOPLEFT", 0, -38); pr.dungArea:SetPoint("BOTTOMRIGHT", 0, 24)
   local top = CreateFrame("Frame", nil, pr.dungArea)
   top:SetPoint("TOPLEFT"); top:SetPoint("RIGHT"); top:SetHeight(24 + 26 * 7)
   pr.dung = ns.List(top, { { "Dungeon", 190 }, { "Still needed by", 300 }, { "Quests", 50, "RIGHT" }, { "Run", 44, "RIGHT" }, { "Value / hr", 70, "RIGHT" } })
@@ -175,8 +197,8 @@ local function renderGear()
   local done, total = progress(li)
   local l = ns.PRERAID.lists[li]
   ns.setStats({ { done .. "/" .. total, "slots done" } })
-  pr.note:SetText(own and "Your list: click an item when you have it. Gear on you, in your bags or bank ticks itself. The others see your ticks."
-    or (who(l) .. color(T.HEX.muted, "'s " .. l.spec .. " list: their ticks, as last heard from the group.")))
+  pr.note:SetText(own and "Your " .. KINDS[kind()] .. " list: click an item when you have it. Gear on you, in bags or bank ticks itself."
+    or (who(l) .. color(T.HEX.muted, "'s " .. l.spec .. " " .. KINDS[kind()] .. " list: their ticks, as last heard from the group.")))
 end
 
 local function renderDungeons()
@@ -229,7 +251,7 @@ local function renderDungeons()
   local open = 0
   for li in ipairs(ns.PRERAID.lists) do for _, x in ipairs(standing(li)) do if x.needed then open = open + 1 end end end
   ns.setStats({ { #list, "dungeons" }, { open, "picks still needed" } })
-  pr.note:SetText(color(T.HEX.muted, "Click a dungeon to see what drops there for whom. Bosses with no known drop rate count as 12% (\"est\")."))
+  pr.note:SetText(color(T.HEX.muted, "Ranked for the " .. KINDS[kind()] .. " lists. Click a dungeon for its drops; unknown drop rates count as 12% (\"est\")."))
 end
 
 function ns.renderPreRaid()
@@ -237,8 +259,9 @@ function ns.renderPreRaid()
   pr.list = pr.list or ns.gearOwnList() or 1
   for i, b in ipairs(pr.members) do b:SetSelected(pr.view == "gear" and i == pr.list) end
   pr.gearB:SetSelected(pr.view == "gear"); pr.dungB:SetSelected(pr.view == "dungeons")
+  for k, b in pairs(pr.kindB) do b:SetSelected(k == kind()) end
   pr.gearArea:SetShown(pr.view == "gear"); pr.dungArea:SetShown(pr.view == "dungeons")
   if pr.view == "gear" then renderGear() else renderDungeons() end
 end
 
-ns.preRaidUIForTest = { pr = pr, standing = standing, dungeons = dungeons, progress = progress }
+ns.preRaidUIForTest = { pr = pr, standing = standing, dungeons = dungeons, progress = progress, kind = kind }
