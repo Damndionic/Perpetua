@@ -15,7 +15,7 @@ Type **/ppta** (or **/perpetua**) or click the crest on your minimap.
 **Guild**
 Everyone in the guild, with or without the addon, under a bar showing how many of each class you have (click a class to show only them): level, rank, spec, item level, professions, note and when they were last online. Hover a name for their zone, notes, raid attunements and alts; search, show or hide offline members, see alts separately, and sort any column.
 
-**Guild window** *(optional: the switch at the top of the window, or `/ppta guildui`)*
+**Guild window** *(optional: the cog menu at the top of the window, or `/ppta guildui`)*
 Makes the guild key (J) and the guild button open Perpetua instead of Blizzard's guild window (hold Shift for Blizzard's). Click a member for their panel: whisper, invite, promote and demote one rank at a time, view their profile, make leader, remove. Notes, the message of the day and guild info open Blizzard's guild window, and **Guild Control** opens Blizzard's rank and permission settings: the game only lets its own UI change those, so the addon hands you straight to it. Guild actions work out of combat.
 
 **Guild Chat**
@@ -43,7 +43,7 @@ Who can make what, one profession at a time. Open your profession window once an
 Epic and better drops in raids, the /rolls for them and how each was decided, recorded by everyone with the addon and merged into one history. **How loot works** has the guild's loot rules. The loot master gets a small window for each epic: post the main-spec / off-spec roll and award it, or send a high-value item to the officers' loot council.
 
 **Calendar** *(raids from perpetua.gg)*
-Upcoming raids with in-game sign-ups (coming, tentative, can't make it, and every role you can take: tank, off tank, healer, DPS). Officers can schedule a raid from the addon with **New raid**, and put the site's raids into Blizzard's in-game calendar as guild events with one click each, so everyone sees them, addon or not.
+Upcoming raids with in-game sign-ups (coming, tentative, can't make it, and every role you can take: tank, off tank, healer, DPS). Officers can schedule a raid from the addon with **New raid**, and put the site's raids into Blizzard's in-game calendar as guild events with one click each, so everyone sees them, addon or not. On raid nights the top of the window shows tonight's raid: the pull time, how many are coming, any missing tanks or healers, and your own answer. A diamond on the Calendar tab means a raid this week is still waiting for your answer.
 
 **Recipe totals**
 With two or more recipes tracked, the objective tracker gets one more block adding up the reagents they need between them.
@@ -59,7 +59,7 @@ With two or more recipes tracked, the objective tracker gets one more block addi
 - **Hit list updates** ride along with your profile at most every 15 minutes, never mid-battleground.
 - **Hit lists are passed along** by every guildmate, so the whole guild (and perpetua.gg) sees the same ledger, even for members who were never online together.
 - **Required updates**: when the guild needs a newer version, a popup at login says so until you update.
-- **Dark mode**: a shadowier charcoal-and-brass look for the window, from the DARK switch at the top.
+- **Dark mode**: a shadowier charcoal-and-brass look for the window, from the cog menu at the top.
 - **Never shared:** gold, bags and bank contents, chat and whispers, or anything about your Battle.net account.
 
 ---
@@ -85,7 +85,7 @@ With two or more recipes tracked, the objective tracker gets one more block addi
 | `/ppta sync` | Save for the Perpetua app (reloads your UI) |
 | `/ppta minimap` | Hide or show the minimap button |
 | `/ppta scale 90` | Window size in percent, 70 to 150 (Ctrl + mouse wheel on the window, or Options > AddOns > Perpetua) |
-| `/ppta dark` | Dark mode on or off (`on` / `off`; also the DARK switch at the top of the window). Reloads your UI |
+| `/ppta dark` | Dark mode on or off (`on` / `off`; also in the cog menu at the top of the window). Reloads your UI |
 | `/ppta help` | List all commands |
 
 `/perpetua` and `/perp` work too.

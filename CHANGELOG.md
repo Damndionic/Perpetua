@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.31.0
+
+- **A new look**: the pages are tabs across the top of the window instead of a sidebar, so every page gets more room. Buttons are simpler: one gold button for the main action, the rest plain text, and choices like Coming / Tentative / Can't make it side by side.
+- **Easier to read**: numbers now line up and are easier to read (a 1 no longer looks like an I), rare item names are a lighter blue, and anything cut short with "…" shows in full when you hover the row.
+- **Guild**: professions show as icons with their skill, so both always fit; hover for the names. Ranks are plain text, with a gold diamond for officers. With a member's panel open the list keeps its columns instead of cutting them off.
+- **Character**: professions sit under the header, and item levels and talent ranks line up in their own column.
+- **Calendar**: on raid nights the top of the window shows tonight's raid, the pull time, how many are coming, any missing tanks or healers, and your answer. A diamond on the Calendar tab means a raid this week is waiting for your answer. Raid names no longer repeat the weekday, and "No tanks yet" stands out.
+- **Professions**: one crafter and a count in each row, everyone who can make it in the tooltip.
+- **Settings**: dark mode, the guild window, window size and Save & reload are in the cog menu at the top right.
+- **Fix**: the number of raids on the Calendar button was always missing raids.
+
 ## 2.30.0
 
 - **Gear lists**: two lists to switch between on the gear page, and refreshed list data.
