@@ -1,2 +1,4 @@
 .release/
 RELEASE_NOTES.md
+tools/tests.log
+__pycache__/

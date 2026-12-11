@@ -14,3 +14,5 @@ ignore:
   - CURSEFORGE.md
   - CHANGELOG.md
   - RELEASE_NOTES.md
+  - tools
+  - .gitattributes

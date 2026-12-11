@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perpetua Sim</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #111827; --panel2: #0e1420; --line: #263045; --text: #e6e1d0; --muted: #8b93a9;
+    --gold: #d4af37; --pale: #f2d78c; --ok: #8fd18a; --bad: #ff8a7a; --cyan: #7fd3e6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 380px; height: 100vh; overflow: hidden; }
+  #game { position: relative; overflow: hidden; background: #111; }
+  #screen { display: block; outline: none; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .wow-edit { position: absolute; pointer-events: auto; background: transparent; border: 0; outline: 0; margin: 0; resize: none;
+    caret-color: #fff; overflow: auto; white-space: pre-wrap; }
+  input.wow-edit { white-space: nowrap; }
+  #menu { position: absolute; z-index: 5; }
+  #menu ul { list-style: none; margin: 0; padding: 6px 0; min-width: 170px; background: rgba(8, 9, 14, .96);
+    border: 1px solid #555a66; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.5); font: 13px "Trebuchet MS", sans-serif; }
+  #menu li { position: relative; padding: 3px 16px 3px 22px; color: #fff; white-space: nowrap; cursor: default; }
+  #menu li.title { color: #ffd100; padding-left: 12px; font-weight: bold; }
+  #menu li.item:hover { background: rgba(255, 255, 255, .12); }
+  #menu li.disabled { color: #777; }
+  #menu li.div { height: 1px; padding: 0; margin: 4px 8px; background: #444; }
+  #menu li.on::before { content: "✓"; position: absolute; left: 7px; color: #ffd100; }
+  #menu li.has-sub::after { content: "▸"; position: absolute; right: 6px; color: #aaa; }
+  #menu li ul { display: none; position: absolute; left: 100%; top: -6px; }
+  #menu li.has-sub:hover > ul { display: block; }
+  #loading[hidden] { display: none; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 8, 14, .7); color: var(--pale);
+    font: 600 16px Georgia, serif; letter-spacing: .08em; }
+
+  aside { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
+  header { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font: 700 15px Georgia, serif; color: var(--gold); letter-spacing: .12em; text-transform: uppercase; }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  section { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+  .row label { display: flex; gap: 6px; align-items: center; }
+  select, input[type=text], textarea, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; }
+  select, input[type=text] { padding: 4px 6px; }
+  button { padding: 4px 9px; cursor: pointer; }
+  button:hover { border-color: var(--gold); color: var(--pale); }
+  button.primary { border-color: #6b5a24; color: var(--pale); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid button { text-align: left; font-size: 12px; }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); padding: 0 8px; }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 10px; color: var(--muted); }
+  .tabs button.on { color: var(--pale); border-bottom-color: var(--gold); }
+  .tabs button.alert { color: var(--bad); }
+  .badge { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--bad); color: #000; font-size: 11px; text-align: center; margin-left: 4px; }
+  .panes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane[hidden] { display: none; }
+  .logbox { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; font: 12.5px/1.45 "Trebuchet MS", sans-serif; background: #070a10; }
+  .log { margin: 1px 0; word-wrap: break-word; }
+  .log.system { color: #ffff00; }
+  .log.game { color: var(--cyan); }
+  .log.secure { color: var(--ok); }
+  .log.blocked, .log.error { color: var(--bad); }
+  .log.filtered { color: #6c7385; text-decoration: line-through; }
+  .log.addon { color: #9aa3b8; font: 11.5px/1.4 ui-monospace, monospace; }
+  .log.missing { color: #f0b860; font: 11.5px/1.4 ui-monospace, monospace; }
+  .log b { font-weight: 600; opacity: .8; margin-right: 3px; }
+  #chatline { margin: 8px 12px 10px; width: calc(100% - 24px); }
+  #errors { flex: 1; overflow: auto; padding: 8px 12px; }
+  #errors details { margin: 0 0 8px; background: #1a0f12; border: 1px solid #4a2028; border-radius: 5px; padding: 6px 8px; }
+  #errors summary { cursor: pointer; color: var(--bad); font: 12px ui-monospace, monospace; }
+  #errors pre { white-space: pre-wrap; font: 11px ui-monospace, monospace; color: #c9a9a9; margin: 6px 0 0; }
+  #errors .n { color: #fff; }
+  #lua { margin: 8px 12px; height: 80px; font: 12px ui-monospace, monospace; }
+  .opt { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .opt input[type=range] { flex: 1; }
+  .muted { color: var(--muted); }
+  #say { display: flex; gap: 6px; }
+  #say input[type=text] { flex: 1; min-width: 0; }
+  .scroll { overflow: auto; }
+  .help { font-size: 12px; color: var(--muted); }
+  .help kbd { font: 11px ui-monospace, monospace; background: #1b2232; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--text); }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { color-scheme: dark; } }
+  @media (max-width: 900px) { body { grid-template-columns: 1fr; grid-template-rows: 60vh 1fr; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<main id="game">
+  <canvas id="screen" tabindex="0"></canvas>
+  <div id="overlay"><div id="menu" hidden></div></div>
+  <div id="loading">LOADING PERPETUA…</div>
+</main>
+<aside>
+  <header>
+    <h1>Perpetua Sim</h1>
+    <div class="sub"><span id="player"></span> · <span id="version"></span> · <span id="clock"></span></div>
+  </header>
+  <section>
+    <div class="row">
+      <label>You are <select id="role">
+        <option value="gm">Guild Master</option><option value="officer">Officer</option><option value="member">Member</option><option value="none">Not in a guild</option>
+      </select></label>
+      <label><input type="checkbox" id="combat"> In combat</label>
+    </div>
+    <div class="row">
+      <label>Where <select id="instance">
+        <option value="">Open world</option><option value="party">Dungeon</option><option value="raid">Raid</option><option value="pvp">Battleground</option>
+      </select></label>
+      <label>UI scale <select id="zoom">
+        <option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.15">115%</option><option value="1.3">130%</option>
+      </select></label>
+    </div>
+    <div class="row">
+      <button class="primary" id="reload" title="Saves SavedVariables and reloads the addon's code from your repo (F5)">/reload</button>
+      <button id="compartment" title="The addon compartment entry (Perpetua_Toggle)">Open / close</button>
+      <button id="skip" title="Run the clock forward a minute (timers, sync)">+1 min</button>
+      <label title="How fast the game clock runs">Speed <select id="speed"><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option></select></label>
+      <button id="reset" title="Start again from the made-up guild">Reset data</button>
+    </div>
+  </section>
+  <section>
+    <h2>Things that happen</h2>
+    <form id="say" class="row">
+      <select id="say-name" title="Who says it"></select>
+      <input type="text" id="say-text" placeholder="says in guild chat…">
+      <label title="Officer chat"><input type="checkbox" id="say-officer">O</label>
+    </form>
+    <div class="grid" style="margin-top:6px">
+      <button data-scenario="joinRequest">Someone joins</button>
+      <button data-scenario="memberOffline">Someone logs off</button>
+      <button data-scenario="lootMaster" title="You're the raid's loot master and an epic drops">Epic drops (loot master)</button>
+      <button data-scenario="lootMaster" data-arg="council" title="A high-value item drops and goes to the loot council">Council item drops</button>
+      <button data-scenario="leaveRaid">Leave the raid</button>
+      <button data-scenario="roll">A /roll</button>
+      <button data-slash="/ppta help">/ppta help</button>
+    </div>
+  </section>
+  <nav class="tabs">
+    <button class="on" data-pane="pane-chat">Chat</button>
+    <button data-pane="pane-addon">Addon traffic</button>
+    <button data-pane="pane-options">Options</button>
+    <button id="tab-errors" data-pane="pane-errors">Errors<span class="badge" id="error-count" hidden></span></button>
+  </nav>
+  <div class="panes">
+    <div class="pane" id="pane-chat">
+      <div class="logbox" id="log-chat"></div>
+      <input type="text" id="chatline" placeholder="Chat box: /ppta raids, /g hello, /dump ns, /reload, /gpromote Name…">
+    </div>
+    <div class="pane" id="pane-addon" hidden>
+      <div class="logbox" id="log-addon"></div>
+    </div>
+    <div class="pane scroll" id="pane-options" hidden>
+      <section><h2>Options › AddOns › Perpetua</h2><div id="options"></div></section>
+      <section>
+        <h2>Inspect</h2>
+        <label class="row"><input type="checkbox" id="inspect"> Show the frame under the mouse</label>
+        <p class="help">Client functions the engine doesn't know (they do nothing in the sim): <b id="missing-count">0</b></p>
+        <div class="logbox" id="log-missing" style="max-height:120px"></div>
+      </section>
+      <section class="help">
+        <h2>How it works</h2>
+        Your addon's real Lua runs in the page against a fake WoW client. Edit the code in
+        <kbd>the Perpetua folder</kbd>, then <kbd>F5</kbd> (or /reload): SavedVariables are kept, code is re-read.
+        Ctrl+R reloads the page itself. Secure actions (/gpromote, /reload) run as the game would; things only
+        Blizzard's UI can do are logged as blocked. It's a close copy, not the client: check anything risky in game.
+      </section>
+    </div>
+    <div class="pane" id="pane-errors" hidden>
+      <div id="errors"></div>
+      <textarea id="lua" placeholder="Lua console (Ctrl+Enter runs): print(SIM.ns.VERSION)"></textarea>
+      <div class="row" style="padding:0 12px 10px"><button id="clear-errors">Clear errors</button></div>
+    </div>
+  </div>
+</aside>
+<script src="/sim/vendor/wasmoon.js"></script>
+<script src="/sim/sim.js"></script>
+</body>
+</html>
