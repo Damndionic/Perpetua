@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.32.0
+
+- **Gear lists**: refreshed list data, and a spec switch on lists that cover two specs.
+
 ## 2.31.0
 
 - **A new look**: the pages are tabs across the top of the window instead of a sidebar, so every page gets more room. Buttons are simpler: one gold button for the main action, the rest plain text, and choices like Coming / Tentative / Can't make it side by side.
