@@ -49,11 +49,13 @@ function ns.preRaidFor(link)
       name = name or link:match("|h%[(.-)%]|h") or try(C_Item and C_Item.GetItemInfo or GetItemInfo, link)
       ok = name == e.name
     end
+    -- A member with two specs: only the spec they're playing counts.
+    if (e.alt or false) ~= ns.gearAlt(e.l) then ok = false end
     if ok then
       local l = ns.PRERAID.lists[e.l]
       -- has: they've ticked it on the gear page (their own or as last heard from the group).
       local ticks = ns.PRERAID.slots and ns.gearTicks(e.l)
-      out[#out + 1] = { list = l, slot = e.slot, r = math.min(e.r or 99, e.b or 99), rr = e.r, of = e.of, rb = e.b, ob = e.ob,
+      out[#out + 1] = { list = l, spec = ns.gearSpec(e.l), slot = e.slot, r = math.min(e.r or 99, e.b or 99), rr = e.r, of = e.of, rb = e.b, ob = e.ob,
         mine = mine(l), has = ticks and ticks.got[e.slot .. ":" .. id] and true or false }
     end
   end
@@ -87,7 +89,7 @@ local function onItemTooltip(tip)
   tip:AddLine(" ")
   tip:AddLine(DIAMOND .. " |cff" .. GOLD .. "On pre-raid BiS list|r")
   for _, x in ipairs(found) do
-    tip:AddDoubleLine("   " .. who(x) .. " |cffa3acc9(" .. x.list.spec .. ")|r",
+    tip:AddDoubleLine("   " .. who(x) .. " |cffa3acc9(" .. x.spec .. ")|r",
       x.has and (x.mine and "you have it" or "has it") or rankText(x), 1, 1, 1,
       x.has and 0.56 or x.r == 1 and 0.83 or 0.94, x.has and 0.82 or x.r == 1 and 0.69 or 0.9, x.has and 0.54 or x.r == 1 and 0.22 or 0.78)
   end
@@ -180,6 +182,19 @@ function ns.gearTicks(li)
   if type(rec) ~= "table" or type(rec.got) ~= "table" then rec = { t = 0, got = {} }; db[l.who] = rec end
   return rec
 end
+
+-- A member may have a second spec (l.alt, its picks in altSlots / altBisSlots). Which one they play now is a tick of
+-- its own, "@alt:1", so it's saved and shared with the rest of their ticks.
+local ALT = "@alt:1"
+function ns.gearAlt(li)
+  return ns.PRERAID.lists[li].alt and ns.gearTicks(li).got[ALT] and true or false
+end
+function ns.gearSpec(li, alt)
+  local l = ns.PRERAID.lists[li]
+  if alt == nil then alt = ns.gearAlt(li) end
+  return alt and l.alt or l.spec
+end
+function ns.setGearAlt(on) ns.setGearTick(ALT, on) end
 
 local function encode(li)
   local got, out, bits, n = ns.gearTicks(li).got, {}, 0, 0

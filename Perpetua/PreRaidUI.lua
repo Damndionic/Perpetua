@@ -6,6 +6,8 @@
 -- A pick counts as needed until it or something above it in its slot is ticked (two for rings and trinkets).
 -- Each member has two lists, Realistic and Pre-Raid BiS (the switch at the bottom right, kept in PerpetuaDB.gearKind);
 -- both views follow it. A tick is on the item, so it counts on both lists.
+-- A member with a second spec has a spec switch beside it: the member sets which one they play (shared, so everyone's
+-- tooltips, rolls and dungeon values follow it); for anyone else it only looks at the other list.
 local _, ns = ...
 local safe, try, T = ns.safe, ns.try, ns.T
 
@@ -16,15 +18,20 @@ local W = { 1, .6, .35, .2, .15, .1, .08, .06 } -- worth of a slot's pick by ran
 local pr = { view = "gear" }
 local KINDS = { real = "Realistic", bis = "Pre-Raid BiS" }
 local function kind() return PerpetuaDB and PerpetuaDB.gearKind == "bis" and "bis" or "real" end
-local function slotsOf(li) return ((kind() == "bis" and ns.PRERAID.bisSlots or ns.PRERAID.slots) or {})[li] or {} end
+local function slotsOf(li, alt) -- alt: the second spec's list (default: the spec the member plays)
+  local P = ns.PRERAID
+  if alt == nil then alt = ns.gearAlt(li) end
+  if alt then return ((kind() == "bis" and P.altBisSlots or P.altSlots) or {})[li] or {} end
+  return ((kind() == "bis" and P.bisSlots or P.slots) or {})[li] or {}
+end
 
 local function color(hex, s) return "|cff" .. hex .. s .. "|r" end
 local function who(l) return color(ns.classColor(l.class), safe(l.who)) end
 
 -- Every pick of list li with where it stands: { slot, p, key, r, owned, needed, covered, first }.
-local function standing(li)
+local function standing(li, alt)
   local got, out = ns.gearTicks(li).got, {}
-  for _, s in ipairs(slotsOf(li)) do
+  for _, s in ipairs(slotsOf(li, alt)) do
     local cap = (s[1] == "Finger" or s[1] == "Trinket") and 2 or 1
     local above = 0
     for r, p in ipairs(s[2]) do
@@ -40,9 +47,9 @@ local function standing(li)
 end
 
 -- Slots done (enough ticked in them) out of all slots.
-local function progress(li)
+local function progress(li, alt)
   local done, total, count = 0, 0, {}
-  for _, x in ipairs(standing(li)) do
+  for _, x in ipairs(standing(li, alt)) do
     if x.first then total = total + 1; count[x.slot] = 0 end
     if x.owned then count[x.slot] = count[x.slot] + 1; if count[x.slot] == x.cap then done = done + 1 end end
   end
@@ -120,7 +127,7 @@ function ns.buildPreRaid(page)
     b:HookScript("OnEnter", function(self)
       local done, total = progress(i)
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-      GameTooltip:AddLine(l.who .. " · " .. l.spec, T.C.gold[1], T.C.gold[2], T.C.gold[3])
+      GameTooltip:AddLine(l.who .. " · " .. ns.gearSpec(i), T.C.gold[1], T.C.gold[2], T.C.gold[3])
       GameTooltip:AddLine(done .. " of " .. total .. " slots done", 1, 1, 1)
       local t = ns.gearTicks(i).t or 0
       GameTooltip:AddLine(t > 0 and ("Last ticked " .. date("%b %d %H:%M", t)) or "Nothing ticked yet", 0.64, 0.67, 0.79)
@@ -151,8 +158,41 @@ function ns.buildPreRaid(page)
     b:HookScript("OnLeave", function() GameTooltip:Hide() end)
     pr.kindB[k], prev = b, b
   end
+  -- The spec switch, left of it: shown for a list with a second spec (renderPreRaid).
+  pr.specB = {}
+  local beside = prev
+  for _, side in ipairs({ "alt", "main" }) do
+    local b = T.button(page, "", 86, function()
+      local li, alt = pr.specList, side == "alt"
+      if not li then return end
+      if li == ns.gearOwnList() then
+        pr.peek = nil
+        if alt ~= ns.gearAlt(li) then ns.setGearAlt(alt) end
+      else
+        pr.peek = { li = li, alt = alt }
+      end
+      ns.refreshUI(true)
+    end, "seg")
+    b:SetHeight(20)
+    b:SetPoint("RIGHT", beside, "LEFT", side == "alt" and -16 or -T.segGap(), 0)
+    b:HookScript("OnEnter", function(self)
+      local li = pr.specList
+      local l = li and ns.PRERAID.lists[li]
+      if not l then return end
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine(ns.gearSpec(li, side == "alt"), T.C.gold[1], T.C.gold[2], T.C.gold[3])
+      if li == ns.gearOwnList() then
+        GameTooltip:AddLine("The spec you're gearing: your tooltips, rolls and dungeon values follow it, for the group too. Ticks count for both.", 1, 1, 1, true)
+      else
+        GameTooltip:AddLine(l.who .. " is gearing " .. ns.gearSpec(li) .. ". This only changes the list you're looking at.", 1, 1, 1, true)
+      end
+      GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    pr.specB[side], beside = b, b
+  end
+  pr.kindEnd = prev
   pr.note = T.text(page, "muted")
-  pr.note:SetPoint("BOTTOMLEFT", 2, 0); pr.note:SetPoint("RIGHT", prev, "LEFT", -10, 0)
   pr.note:SetJustifyH("LEFT"); pr.note:SetWordWrap(false)
 
   pr.gearArea = CreateFrame("Frame", nil, page)
@@ -174,8 +214,9 @@ end
 local function renderGear()
   local li = pr.list
   local own = li == ns.gearOwnList()
+  local alt = pr.viewAlt
   local rows = {}
-  for _, x in ipairs(standing(li)) do
+  for _, x in ipairs(standing(li, alt)) do
     local name = T.itemIcon(x.p.id) .. color(x.covered and "7a8298" or (ns.QUALITY[x.p.q or 3] or "0070dd"), safe(x.p.n))
     local tick = x.owned and READY or (own and not x.covered and BOX or "")
     local where = color(x.covered and "7a8298" or T.HEX.gold, x.p.t) .. "  " .. color(T.HEX.muted, safe(x.p.src))
@@ -194,11 +235,11 @@ local function renderGear()
     }
   end
   pr.gear:SetRows(rows)
-  local done, total = progress(li)
+  local done, total = progress(li, alt)
   local l = ns.PRERAID.lists[li]
   ns.setStats({ { done .. "/" .. total, "slots done" } })
-  pr.note:SetText(own and "Your " .. KINDS[kind()] .. " list: click an item when you have it. Gear on you, in bags or bank ticks itself."
-    or (who(l) .. color(T.HEX.muted, "'s " .. l.spec .. " " .. KINDS[kind()] .. " list: their ticks, as last heard from the group.")))
+  pr.note:SetText(own and "Your " .. (ns.PRERAID.lists[li].alt and ns.gearSpec(li, alt) .. " " or "") .. KINDS[kind()] .. " list: click an item when you have it. Gear on you, in bags or bank ticks itself."
+    or (who(l) .. color(T.HEX.muted, "'s " .. ns.gearSpec(li, alt) .. " " .. KINDS[kind()] .. " list: their ticks, as last heard from the group.")))
 end
 
 local function renderDungeons()
@@ -260,6 +301,22 @@ function ns.renderPreRaid()
   for i, b in ipairs(pr.members) do b:SetSelected(pr.view == "gear" and i == pr.list) end
   pr.gearB:SetSelected(pr.view == "gear"); pr.dungB:SetSelected(pr.view == "dungeons")
   for k, b in pairs(pr.kindB) do b:SetSelected(k == kind()) end
+  -- The spec switch: on a list with a second spec, and on Dungeons for the member it belongs to.
+  local own = ns.gearOwnList()
+  local li = pr.view == "gear" and pr.list or own
+  local l = li and ns.PRERAID.lists[li]
+  pr.specList = l and l.alt and li or nil
+  if pr.peek and (pr.view ~= "gear" or pr.peek.li ~= pr.list or pr.list == own) then pr.peek = nil end
+  pr.viewAlt = nil
+  if pr.specList then
+    pr.viewAlt = ns.gearAlt(li)
+    if pr.peek then pr.viewAlt = pr.peek.alt end
+    pr.specB.main:SetLabel(l.spec); pr.specB.alt:SetLabel(l.alt)
+    pr.specB.main:SetSelected(not pr.viewAlt); pr.specB.alt:SetSelected(pr.viewAlt)
+  end
+  for _, b in pairs(pr.specB) do b:SetShown(pr.specList ~= nil) end
+  pr.note:ClearAllPoints()
+  pr.note:SetPoint("BOTTOMLEFT", 2, 0); pr.note:SetPoint("RIGHT", pr.specList and pr.specB.main or pr.kindEnd, "LEFT", -10, 0)
   pr.gearArea:SetShown(pr.view == "gear"); pr.dungArea:SetShown(pr.view == "dungeons")
   if pr.view == "gear" then renderGear() else renderDungeons() end
 end
