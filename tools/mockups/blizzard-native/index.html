@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Perpetua iter1b: Blizzard-native, less is more</title>
+<!-- Quattrocento stands in for Friz Quadrata (FRIZQT__.TTF, which the game client already has).
+     Devroye lists Quattrocento as a Friz semi-clone. In the addon this is STANDARD_TEXT_FONT, nothing shipped. -->
+<link href="https://fonts.googleapis.com/css2?family=Quattrocento:wght@400;700&display=block" rel="stylesheet">
+<style>
+  :root{
+    --gold:#ffd100;          /* NORMAL_FONT_COLOR */
+    --white:#ffffff;         /* HIGHLIGHT_FONT_COLOR */
+    --grey:#9d9d9d;          /* GRAY_FONT_COLOR-ish for secondary text */
+    --dim:#7f7f7f;           /* DISABLED_FONT_COLOR */
+    --green:#19ff19;         /* GREEN_FONT_COLOR */
+    --red:#ff2020;
+    --hl:rgba(80,140,255,.22);     /* list highlight, like the quest log bar */
+    --sel:rgba(80,140,255,.38);
+    --f:'Quattrocento','Friz Quadrata TT',Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1180px;min-height:1640px;font-family:var(--f);color:var(--white);
+    background:
+      radial-gradient(ellipse 60% 40% at 25% 18%, rgba(120,150,110,.35), transparent 70%),
+      radial-gradient(ellipse 50% 50% at 80% 30%, rgba(170,140,90,.28), transparent 70%),
+      radial-gradient(ellipse 70% 40% at 50% 75%, rgba(60,80,110,.45), transparent 70%),
+      linear-gradient(180deg,#4a5a63 0%,#36423f 30%,#2b2e2a 55%,#1d2226 80%,#14181c 100%);
+  }
+  /* soft "world" shapes so the frame reads as floating over the game */
+  .world{position:absolute;inset:0;overflow:hidden;filter:blur(18px);opacity:.55;pointer-events:none}
+  .world i{position:absolute;border-radius:50%}
+
+  .caption{position:absolute;left:200px;font:12px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.55);letter-spacing:.02em}
+
+  /* ---------- the frame: ButtonFrameTemplate / PortraitFrameTemplate look ---------- */
+  .frame{position:absolute;left:200px;width:780px;height:640px;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"),
+      linear-gradient(180deg,#24211d,#1a1815 60%,#161412);
+    box-shadow:0 0 0 1px #000, 0 10px 40px rgba(0,0,0,.6);
+  }
+  /* metal trim: 3px bevelled border, darker at bottom/right */
+  .frame::before{content:"";position:absolute;inset:0;border:3px solid;border-color:#8a7f6c #3a332b #2a251f #6a604f;pointer-events:none;z-index:5}
+  .frame::after{content:"";position:absolute;inset:3px;border:1px solid #070605;pointer-events:none;z-index:5}
+  .rivet{position:absolute;width:9px;height:9px;background:radial-gradient(circle at 35% 35%,#c9bda3,#5b5244 60%,#231f1a);border-radius:50%;z-index:6;box-shadow:0 0 0 1px #000}
+  .titlebar{position:absolute;left:4px;right:4px;top:4px;height:22px;
+    background:linear-gradient(180deg,#3d3830,#2a2621 55%,#1f1c18);border-bottom:1px solid #000;
+    display:flex;align-items:center;justify-content:center}
+  .titlebar .t{font-size:13px;color:var(--gold);text-shadow:1px -1px 0 #000,1px 1px 1px #000}
+  .close{position:absolute;right:6px;top:3px;width:17px;height:17px;border-radius:3px;
+    background:linear-gradient(180deg,#b22217,#6b0c07);box-shadow:inset 0 1px 0 rgba(255,200,170,.45),0 0 0 1px #1a0402;
+    display:flex;align-items:center;justify-content:center;color:#f5d6c2;font:bold 12px/1 Arial,sans-serif}
+  .portrait{position:absolute;left:-10px;top:-12px;width:62px;height:62px;border-radius:50%;z-index:7;
+    background:radial-gradient(circle at 50% 45%,#22407a,#0d1a36 70%);
+    box-shadow:0 0 0 3px #6e6350,0 0 0 4px #1d1915,0 0 0 5px #a89a7c,0 0 0 6px #000,0 3px 8px rgba(0,0,0,.7);
+    display:flex;align-items:center;justify-content:center}
+  .portrait svg{width:38px;height:38px}
+  .sub{position:absolute;left:66px;top:32px;font-size:12px;color:var(--grey)}
+  .sub b{color:var(--gold);font-weight:700;font-size:15px;margin-right:8px}
+
+  /* inset panel: InsetFrameTemplate */
+  .inset{position:absolute;background:rgba(0,0,0,.55);
+    box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 rgba(255,235,200,.10),0 0 0 1px rgba(255,235,200,.07)}
+
+  /* ---------- controls ---------- */
+  .search{position:absolute;height:22px;border-radius:11px;background:#0b0a09;
+    box-shadow:inset 0 1px 2px #000,0 0 0 1px #5a5245,0 0 0 2px #15120f;
+    display:flex;align-items:center;padding-left:24px;font-size:12px;color:var(--dim)}
+  .search svg{position:absolute;left:7px;top:5px}
+  .check{position:absolute;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--gold)}
+  .check .box{width:16px;height:16px;border-radius:2px;background:linear-gradient(#161310,#060505);
+    box-shadow:0 0 0 1px #6e6350,0 0 0 2px #000,inset 0 1px 2px #000;position:relative}
+  .check .box.on::after{content:"";position:absolute;left:4px;top:0px;width:6px;height:11px;
+    border:solid var(--gold);border-width:0 3px 3px 0;transform:rotate(40deg);filter:drop-shadow(1px 1px 0 #000)}
+  .drop{position:absolute;height:22px;display:flex;align-items:center;padding:0 26px 0 9px;font-size:12px;
+    color:var(--white);background:linear-gradient(#2c2823,#17140f);border-radius:3px;
+    box-shadow:0 0 0 1px #5d5446,0 0 0 2px #000,inset 0 1px 0 rgba(255,235,200,.12)}
+  .drop::after{content:"";position:absolute;right:8px;top:8px;border:5px solid transparent;border-top:6px solid var(--gold)}
+  .count{position:absolute;font-size:12px;color:var(--grey)}
+  .count em{font-style:normal;color:var(--white)}
+  .btn{position:absolute;height:22px;padding:0 14px;display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:var(--gold);text-shadow:1px -1px 0 #000;border-radius:3px;
+    background:linear-gradient(180deg,#9b1b10 0%,#6e0f08 50%,#4e0904 100%);
+    box-shadow:inset 0 1px 0 rgba(255,190,150,.35),inset 0 -1px 0 rgba(0,0,0,.5),0 0 0 1px #2a0603,0 0 0 2px rgba(255,220,170,.12)}
+  .btn.pressed{background:linear-gradient(180deg,#4e0904,#6e0f08);color:var(--white);
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 1px #2a0603,0 0 0 2px rgba(255,209,0,.55)}
+  .btn.off{filter:saturate(.15) brightness(.8);color:#b0a48a}
+
+  /* ---------- roster table (Communities roster) ---------- */
+  .hdr{position:absolute;display:flex;height:22px}
+  .hdr div{height:22px;display:flex;align-items:center;padding:0 6px;font-size:11px;color:var(--gold);
+    background:linear-gradient(180deg,#3a352d,#211e19);border-right:1px solid #0a0908;box-shadow:inset 0 1px 0 rgba(255,235,200,.12);
+    text-shadow:1px -1px 0 #000;white-space:nowrap}
+  .hdr div.r{justify-content:flex-end}
+  .hdr div.sort::after{content:"";margin-left:5px;border:4px solid transparent;border-top:5px solid var(--gold);margin-top:5px}
+  .rows{position:absolute}
+  .row{display:flex;height:19px;align-items:center;font-size:12px;position:relative}
+  .row:nth-child(even){background:rgba(255,255,255,.025)}
+  .row.sel{background:linear-gradient(90deg,var(--sel),rgba(80,140,255,.18))}
+  .row.sel::before{content:"";position:absolute;inset:0;box-shadow:inset 0 1px 0 rgba(150,190,255,.35),inset 0 -1px 0 rgba(150,190,255,.35)}
+  .row.hov{background:var(--hl)}
+  .row > div{padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .r{text-align:right}
+  .row .grey{color:var(--grey)}
+  .row .dim{color:var(--dim)}
+  .row.alt{color:var(--dim)}
+  .row.alt .nm{padding-left:22px}
+  .cls{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-2px;
+    box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(255,255,255,.25)}
+  .ol{width:9px;height:9px;border-radius:50%;display:inline-block;vertical-align:0;margin-left:6px;
+    background:radial-gradient(circle at 35% 35%,#b6ffb0,#1fd11f 55%,#0b6b0b);box-shadow:0 0 0 1px #000,0 0 4px rgba(40,255,40,.45)}
+  .prof{display:inline-flex;align-items:center;margin-right:9px}
+  .pi{width:14px;height:14px;margin-right:4px;border-radius:1px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(255,255,255,.2);
+    display:inline-flex;align-items:center;justify-content:center}
+  .pi svg{width:10px;height:10px}
+  .skill-max{color:var(--white)}
+  .you{color:var(--gold);font-size:10px;margin-left:5px}
+  .detail{position:absolute;font-size:12px}
+
+  /* ---------- tabs under the frame (CharacterFrameTabTemplate) ---------- */
+  .tabs{position:absolute;left:14px;bottom:-29px;display:flex;gap:2px}
+  .tab{height:30px;padding:6px 13px 0;font-size:12px;color:var(--gold);text-shadow:1px -1px 0 #000;
+    background:linear-gradient(180deg,#2c2620,#1c1814 70%,#120f0c);border-radius:0 0 7px 7px;
+    box-shadow:0 0 0 1px #000,inset 1px 0 0 #5a5143,inset -1px 0 0 #2e2922,inset 0 -2px 0 #4a4236;position:relative}
+  .tab.on{background:linear-gradient(180deg,#24211d,#1d1a17);color:var(--white);height:33px;top:-3px;padding-top:9px;
+    box-shadow:0 0 0 1px #000,inset 1px 0 0 #8a7f6c,inset -1px 0 0 #3a332b,inset 0 -2px 0 #6a604f}
+  .tab .n{display:inline-block;min-width:15px;height:14px;line-height:14px;margin-left:5px;padding:0 3px;border-radius:7px;
+    background:#b51b0e;color:#fff;font:bold 10px/14px Arial,sans-serif;text-align:center;box-shadow:0 0 0 1px #000;text-shadow:none;vertical-align:1px}
+
+  /* ---------- calendar ---------- */
+  .ev{display:flex;height:34px;align-items:center;font-size:12px;padding:0 8px;position:relative;border-bottom:1px solid rgba(255,235,200,.05)}
+  .tab{flex:none;white-space:nowrap;padding-left:11px!important;padding-right:11px!important}
+  .ev .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev .d{width:52px;color:var(--white);line-height:1.15}
+  .ev .d small{display:block;color:var(--grey);font-size:11px}
+  .ev .nm{flex:1;color:var(--gold);line-height:1.15}
+  .ev .nm small{display:block;color:var(--grey);font-size:11px}
+  .ev .c{width:40px;text-align:right;color:var(--white)}
+  .ev .st{width:14px;margin-left:6px;text-align:center}
+  .ev.sel{background:linear-gradient(90deg,var(--sel),rgba(80,140,255,.15))}
+  .ev.sel::before{content:"";position:absolute;inset:0;box-shadow:inset 0 1px 0 rgba(150,190,255,.35),inset 0 -1px 0 rgba(150,190,255,.35)}
+  .month{font-size:11px;color:var(--grey);padding:8px 8px 3px;border-bottom:1px solid rgba(255,235,200,.08)}
+  .h1{font-size:18px;color:var(--gold);text-shadow:1px -1px 0 #000}
+  .meta{font-size:12px;color:var(--white)}
+  .meta span{color:var(--grey)}
+  .desc{font-size:12px;color:#d8d0c0;line-height:1.45}
+  .rolecol{position:absolute;width:228px}
+  .rolehd{display:flex;align-items:center;gap:6px;height:24px;font-size:12px;color:var(--gold);border-bottom:1px solid rgba(255,235,200,.12);margin-bottom:3px}
+  .rolehd b{color:var(--white);font-weight:400;margin-left:auto}
+  .ri{width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1px #000,0 0 0 2px #6e6350;display:flex;align-items:center;justify-content:center}
+  .su{display:flex;height:16px;align-items:center;font-size:12px;white-space:nowrap}
+  .su > span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+  .su .lv{width:22px;color:var(--white);text-align:right;margin-right:7px;font-size:11px}
+  .su .sp{margin-left:auto;color:var(--grey);font-size:11px}
+  .su.t{opacity:.55}
+  .dpsc .list{column-count:2;column-gap:14px}
+  .dpsc .su{break-inside:avoid}
+  .empty{font-size:12px;color:var(--dim);padding:2px 0}
+</style>
+</head>
+<body>
+<div class="world">
+  <i style="left:80px;top:120px;width:420px;height:260px;background:#6f8a57"></i>
+  <i style="left:900px;top:40px;width:500px;height:300px;background:#a58a5a"></i>
+  <i style="left:300px;top:900px;width:700px;height:380px;background:#3e5470"></i>
+  <i style="left:1050px;top:1100px;width:380px;height:300px;background:#7a6548"></i>
+  <i style="left:0;top:1450px;width:600px;height:260px;background:#2e4a3a"></i>
+</div>
+
+<div class="caption" style="top:26px">iter1b, Blizzard-native, less is more: Guild tab (Show offline off, alts grouped, one member selected)</div>
+
+<!-- =========================== WINDOW 1 : GUILD =========================== -->
+<div class="frame" id="w1" style="top:70px;height:560px">
+  <div class="titlebar"><span class="t">Perpetua</span><div class="close">✕</div></div>
+  <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
+  <div class="sub"><b>&lt;Perpetua&gt;</b>Raid nights Mon &amp; Wed, 8:30 PM Eastern</div>
+
+  <!-- toolbar -->
+  <div class="search" style="left:18px;top:60px;width:180px"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.6" fill="none" stroke="#9d9d9d" stroke-width="1.4"/><path d="M8 8l3 3" stroke="#9d9d9d" stroke-width="1.6"/></svg>Search members</div>
+  <div class="drop" style="left:214px;top:60px;width:112px">All classes</div>
+  <div class="check" style="left:344px;top:63px"><span class="box"></span>Show offline</div>
+  <div class="check" style="left:454px;top:63px"><span class="box on"></span>Group alts</div>
+  <div class="count" style="right:20px;top:64px"><em>14</em> online · <em>124</em> members</div>
+
+  <!-- roster inset -->
+  <div class="inset" style="left:14px;top:92px;width:752px;height:368px"></div>
+  <div class="hdr" id="hdr" style="left:16px;top:94px"></div>
+  <div class="rows" id="rows" style="left:16px;top:118px;width:748px"></div>
+
+  <!-- selected member strip (Communities detail, folded into the frame) -->
+  <div class="inset" style="left:14px;top:468px;width:752px;height:56px"></div>
+  <div class="detail" style="left:26px;top:476px;width:400px">
+    <div style="font-size:14px"><span style="color:#C69B6D">Brakka Stonefist</span> <span style="color:var(--grey);font-size:12px">· Level 60 Dwarf Warrior · Veteran</span></div>
+    <div style="margin-top:5px;color:var(--grey)"><span class="ol" style="margin:0 5px 0 0"></span><span style="color:var(--white)">Online</span> · Blackrock Mountain</div>
+  </div>
+  <div class="btn" style="left:458px;top:484px;width:92px">Whisper</div>
+  <div class="btn" style="left:558px;top:484px;width:92px">Invite</div>
+  <div class="btn" style="left:658px;top:484px;width:98px">Rank ▾</div>
+
+  <div class="count" style="left:20px;top:534px;font-size:11px">Message of the day: <span style="color:#40ff40">Ony reset Monday. Bring Onyxia Scale Cloaks, flasks and food.</span></div>
+
+  <div class="rivet" style="left:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;top:-3px"></div>
+
+  <div class="tabs" id="tabs1"></div>
+</div>
+
+<div class="caption" style="top:710px">iter1b, Calendar tab: Monday's Onyxia selected, you are signed up as Coming</div>
+
+<!-- =========================== WINDOW 2 : CALENDAR =========================== -->
+<div class="frame" id="w2" style="top:750px">
+  <div class="titlebar"><span class="t">Perpetua</span><div class="close">✕</div></div>
+  <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
+  <div class="sub"><b>&lt;Perpetua&gt;</b>Raid nights Mon &amp; Wed, 8:30 to 11 PM Eastern</div>
+
+  <!-- event list -->
+  <div class="inset" style="left:14px;top:60px;width:230px;height:500px"></div>
+  <div style="position:absolute;left:16px;top:62px;width:226px" id="evlist"></div>
+  <div class="btn" style="left:14px;top:572px;width:120px">New raid</div>
+  <div class="count" style="left:146px;top:576px;font-size:11px">Officers only</div>
+
+  <!-- event detail -->
+  <div class="inset" style="left:254px;top:60px;width:512px;height:536px"></div>
+  <div style="position:absolute;left:270px;top:72px;width:484px">
+    <div class="h1">Onyxia's Lair</div>
+    <div class="meta" style="margin-top:4px">Monday, December 21 · 8:30 PM to 11:00 PM <span>· 40-player</span></div>
+    <div class="desc" style="margin-top:10px">Bring flasks and food. Invites at 8:15, pull at 8:30. Loot: council for BiS, then MS&gt;OS rolls.</div>
+  </div>
+  <div class="count" style="left:270px;top:154px;color:var(--gold)">Your status:</div>
+  <div class="btn pressed" style="left:352px;top:150px;width:88px">✓ Coming</div>
+  <div class="btn" style="left:446px;top:150px;width:88px">Tentative</div>
+  <div class="btn" style="left:540px;top:150px;width:104px">Can't make it</div>
+  <div class="drop" style="left:652px;top:150px;width:104px">As: Damage</div>
+
+  <div class="count" style="left:270px;top:186px;font-size:12px"><em>29</em> coming · <em>4</em> tentative · <em>3</em> can't make it · <span style="color:var(--white)">11</span> spots open</div>
+  <div style="position:absolute;left:266px;top:206px;width:488px;height:1px;background:rgba(255,235,200,.12)"></div>
+
+  <div class="rolecol" id="tanks" style="left:270px;top:214px;width:226px"></div>
+  <div class="rolecol" id="heals" style="left:270px;top:318px;width:226px"></div>
+  <div class="rolecol" id="dps" style="left:520px;top:214px;width:234px"></div>
+
+  <div class="rivet" style="left:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;top:-3px"></div>
+  <div class="tabs" id="tabs2"></div>
+</div>
+
+<script>
+const CC={warrior:'#C69B6D',paladin:'#F48CBA',hunter:'#AAD372',rogue:'#FFF468',priest:'#FFFFFF',shaman:'#0070DD',mage:'#3FC7EB',warlock:'#8788EE',druid:'#FF7C0A'};
+// profession glyphs: stand-ins for the real spell icons (GetSpellTexture) in game
+const P={
+ Tailoring:['#5a3d7a','<path d="M2 8L8 2M6 2h2v2" stroke="#e8d9ff" stroke-width="1.4" fill="none"/>'],
+ Enchanting:['#3d4d8a','<path d="M5 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#cfe0ff"/>'],
+ Alchemy:['#2f6b4d','<path d="M4 1h2v3l3 5H1l3-5z" fill="#c9f5d8"/>'],
+ Herbalism:['#3f6b25','<path d="M5 9V4M5 5C2 5 1 2 1 1c3 0 4 2 4 4M5 4c0-2 2-3 4-3 0 2-2 4-4 4" stroke="#d9f7b5" stroke-width="1.2" fill="none"/>'],
+ Blacksmithing:['#5b5b5b','<path d="M1 3h7l-2 2H4v3H2V5H1z" fill="#e4e4e4"/>'],
+ Mining:['#6b4d2a','<path d="M1 3c3-2 5-2 8 0M5 2v7" stroke="#f0dcbc" stroke-width="1.4" fill="none"/>'],
+ Leatherworking:['#7a4d25','<path d="M2 2h6v6H2z" fill="none" stroke="#ffd9b0" stroke-width="1.3"/>'],
+ Skinning:['#6b3b2a','<path d="M2 8l6-6M2 8l2-1" stroke="#ffd0c0" stroke-width="1.4"/>'],
+ Engineering:['#5a5640','<circle cx="5" cy="5" r="2.5" fill="none" stroke="#f3eab0" stroke-width="1.5"/><path d="M5 0v2M5 8v2M0 5h2M8 5h2" stroke="#f3eab0" stroke-width="1.2"/>'],
+ 'First Aid':['#7a2020','<path d="M4 1h2v3h3v2H6v3H4V6H1V4h3z" fill="#ffe0e0"/>'],
+};
+const R=[
+ ['Abrak Forever','priest',60,'Member','Holy',54,[['Tailoring',290],['First Aid',300]],'healer','Stormwind City'],
+ ['Abraxos Cupcake','druid',60,'Veteran','Feral Combat',55,[['Leatherworking',300],['Skinning',300]],'main','Winterspring',[['Cupcakes','rogue',24,'Initiate','alt','2 days']]],
+ ['Airo Sham','shaman',44,'Initiate','Enhancement',36,[['Mining',180],['Engineering',175]],'PvP','Stranglethorn Vale'],
+ ['Apollo Fletcher','hunter',58,'Veteran','Beast Mastery',47,[['Engineering',262],['Mining',274]],'','Western Plaguelands'],
+ ['Astro Dre','paladin',46,'Member','Retribution',38,[['Blacksmithing',205],['Mining',220]],'','Badlands'],
+ ['Atheros Winterbourne','hunter',23,'Initiate','Marksmanship',18,[['Skinning',105],['Leatherworking',95]],'','Duskwood'],
+ ['Ayadurzu Tidecaller','shaman',60,'Officer','Restoration',58,[['Alchemy',300],['Herbalism',300]],'heal lead','Ironforge'],
+ ['Baba Rangus','paladin',60,'Member','Holy',52,[['Alchemy',245],['Herbalism',290]],'alt of Soulphia','Stormwind City'],
+ ['Brakka Stonefist','warrior',60,'Veteran','Protection',60,[['Blacksmithing',300],['Mining',300]],'MT','Blackrock Mountain'],
+ ['Damndionic Mage','mage',60,'Guild Master','Frost',61,[['Tailoring',300],['Enchanting',285]],'raid lead','Stormwind City',[['Damndionic','rogue',41,'Guild Master','alt','5 hours'],['Damnadin','paladin',19,'Guild Master','alt','3 days']],true],
+ ['Elowen','druid',52,'Member','Restoration',41,[['Herbalism',215],['Alchemy',190]],'','Felwood'],
+ ['Kelthas Ashvale','rogue',12,'Initiate','',null,[['Herbalism',40]],'joined 12/15','Elwynn Forest'],
+ ['Mista Dworf','warrior',37,'Member','Arms',30,[['Mining',160],['Blacksmithing',150]],'','Arathi Highlands'],
+ ['Soul Keeper','warlock',60,'Officer','Affliction',59,[['Tailoring',300],['Enchanting',300]],'Guild Banker','Stormwind City'],
+];
+const COLS=[['',24],['Lvl',38,'r'],['Name',212,'','sort'],['Rank',118],['Spec',150],['Zone',206]];
+document.getElementById('hdr').innerHTML=COLS.map(c=>`<div class="${c[2]||''} ${c[3]||''}" style="width:${c[1]}px">${c[0]}</div>`).join('');
+const prof=(p)=>`<span class="prof"><span class="pi" style="background:${P[p[0]][0]}"><svg viewBox="0 0 10 10">${P[p[0]][1]}</svg></span><span class="${p[1]>=300?'skill-max':'grey'}">${p[1]}</span></span>`;
+let h='';
+R.forEach(r=>{
+  const sel=r[0]==='Brakka Stonefist', hov=false;
+  h+=`<div class="row ${sel?'sel':''} ${hov?'hov':''}">
+   <div style="width:24px"><span class="ol" title="Online"></span></div>
+   <div class="r" style="width:38px">${r[2]}</div>
+   <div class="nm" style="width:212px;color:${CC[r[1]]}">${r[0]}${r[10]?'<span class="you">(you)</span>':''}${r[9]?` <span class="dim" style="font-size:11px">+${r[9].length}</span>`:''}</div>
+   <div style="width:118px">${r[3]}</div>
+   <div class="grey" style="width:150px">${r[4]||'<span class="dim">—</span>'}</div>
+   <div style="width:206px">${r[8]}</div></div>`;
+  (r[9]||[]).forEach(a=>{
+    h+=`<div class="row alt"><div style="width:24px"></div>
+    <div class="r" style="width:38px">${a[2]}</div>
+    <div class="nm" style="width:212px">└ ${a[0]}</div><div style="width:118px">${a[3]}</div><div style="width:150px"></div><div style="width:206px"></div></div>`;
+  });
+});
+document.getElementById('rows').innerHTML=h;
+
+const TABS=['Guild','Hit List','Guild Chat','Calendar','Loot','Character','Export','Attunements','Professions'];
+function tabs(id,on){document.getElementById(id).innerHTML=TABS.map(t=>`<div class="tab ${t===on?'on':''}">${t}${t==='Calendar'?'<span class="n">2</span>':''}</div>`).join('')}
+tabs('tabs1','Guild');tabs('tabs2','Calendar');
+
+// calendar list
+const EV=[['December'],['Mon 21','8:30 PM',"Onyxia's Lair",'40-player','29/40','c',1],['Wed 23','8:30 PM','Barrow Deeps','10-player','9/10','c'],['Mon 28','8:30 PM','Hyjal Summit','20-player','14/20','t'],['Wed 30','8:30 PM','Barrow Deeps','10-player','6/10',''],['January'],['Mon 4','8:30 PM','Hyjal Summit','20-player','3/20',''],['Wed 6','8:30 PM','Barrow Deeps','10-player','1/10','x']];
+const ST={c:'<span style="color:#19ff19">✓</span>',t:'<span style="color:#ffd100">?</span>',x:'<span style="color:#ff2020">✕</span>','':'<span style="color:#7f7f7f">·</span>'};
+document.getElementById('evlist').innerHTML=EV.map(e=>e.length===1?`<div class="month">${e[0]}</div>`:
+ `<div class="ev ${e[6]?'sel':''}"><div class="d">${e[0]}<small>${e[1]}</small></div><div class="nm">${e[2]}<small>${e[3]}</small></div><div class="c">${e[4]}</div><div class="st">${ST[e[5]]}</div></div>`).join('');
+
+// roles
+const roleIcon={
+ tank:'<div class="ri" style="background:radial-gradient(#3a5fa0,#14264a)"><svg width="10" height="11" viewBox="0 0 10 11"><path d="M5 0l5 2v3c0 3-2 5-5 6-3-1-5-3-5-6V2z" fill="#dfe8ff"/></svg></div>',
+ heal:'<div class="ri" style="background:radial-gradient(#3f8a3a,#163a14)"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 0h3v3.5H10v3H6.5V10h-3V6.5H0v-3h3.5z" fill="#e6ffe0"/></svg></div>',
+ dps:'<div class="ri" style="background:radial-gradient(#a03a2a,#4a1410)"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M10 0L4 6l1 1 6-6zM1 7l3 3M2 10l-2 1 1-2z" stroke="#ffe6dc" stroke-width="1.3" fill="#ffe6dc"/></svg></div>'};
+function role(id,ic,label,list,tent){
+  const coming=list.length;
+  let h=`<div class="rolehd">${roleIcon[ic]}${label}<b>${coming}</b></div>`;
+  h+='<div class="list">'+list.map(s=>`<div class="su"><span class="lv">${s[2]}</span><span style="color:${CC[s[1]]}">${s[0]}</span><span class="sp">${s[3]}</span></div>`).join('')+'</div>';
+  if(!coming) h+=`<div class="empty">Nobody yet</div>`;
+  if(tent&&tent.length){h+=`<div style="font-size:11px;color:var(--grey);margin:6px 0 2px">Tentative</div>`+'<div class="list">'+tent.map(s=>`<div class="su t"><span class="lv">${s[2]}</span><span style="color:${CC[s[1]]}">${s[0]}</span><span class="sp">${s[3]}</span></div>`).join('')+'</div>'}
+  document.getElementById(id).innerHTML=h;
+}
+role('tanks','tank','Tanks',[['Brakka Stonefist','warrior',60,'Prot'],['Abraxos Cupcake','druid',60,'Feral']],[['Mista Dworf','warrior',37,'Prot']]);
+role('heals','heal','Healers',[['Ayadurzu Tidecaller','shaman',60,'Resto'],['Abrak Forever','priest',60,'Holy'],['Baba Rangus','paladin',60,'Holy'],['Elowen','druid',52,'Resto'],['Avaleera Elentari','priest',60,'Disc'],['Astro Dre','paladin',60,'Holy'],['Big Chungess','shaman',60,'Resto'],['Brightwell','priest',60,'Holy']],[['Bigger Chungess','paladin',58,'Holy']]);
+role('dps','dps','Damage',[['Damndionic Mage','mage',60,'Frost'],['Soul Keeper','warlock',60,'Affli'],['Apollo Fletcher','hunter',58,'BM'],['Blue Cupcake','mage',60,'Fire'],['Kaelrin','rogue',60,'Combat'],['Vexmora','warlock',60,'Affli'],['Thornbeard','warrior',60,'Fury'],['Sylvarra','hunter',60,'MM'],['Grimshade','rogue',60,'Combat'],['Frostwick','mage',60,'Frost'],['Ironvale','warrior',60,'Fury'],['Nyxara','warlock',60,'Destro'],['Pelleas','hunter',60,'MM'],['Rattle','rogue',60,'Combat'],['Moonfen','druid',60,'Balance'],['Saltmarrow','mage',60,'Frost'],['Tygrez','warrior',60,'Fury'],['Ashwyn','priest',60,'Shadow'],['Korvash','warlock',60,'Affli']],[['Airo Sham','shaman',44,'Enh'],['Ojin','hunter',60,'BM']]);
+</script>
+</body>
+</html>
