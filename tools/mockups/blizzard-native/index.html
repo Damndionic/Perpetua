@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Perpetua iter1b: Blizzard-native, less is more</title>
+<title>Perpetua iter1c: Blizzard-native, every page</title>
 <!-- Quattrocento stands in for Friz Quadrata (FRIZQT__.TTF, which the game client already has).
      Devroye lists Quattrocento as a Friz semi-clone. In the addon this is STANDARD_TEXT_FONT, nothing shipped. -->
 <link href="https://fonts.googleapis.com/css2?family=Quattrocento:wght@400;700&display=block" rel="stylesheet">
@@ -156,6 +156,86 @@
   .dpsc .list{column-count:2;column-gap:14px}
   .dpsc .su{break-inside:avoid}
   .empty{font-size:12px;color:var(--dim);padding:2px 0}
+
+  body{width:1320px;min-height:3660px}
+  .world{height:3760px}
+  /* title-bar cog (settings) */
+  .cog{position:absolute;right:28px;top:4px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;border-radius:3px;
+    background:linear-gradient(#3d3830,#1f1c18);box-shadow:0 0 0 1px #000,inset 0 1px 0 rgba(255,235,200,.15);color:#d8c9a5;font:13px/1 Arial,sans-serif}
+  .cog.open{background:linear-gradient(#1f1c18,#3d3830);color:#fff}
+  /* dropdown menu (UIDropDownMenu look) */
+  .menu{position:absolute;z-index:20;padding:8px 6px;background:rgba(6,6,14,.96);border-radius:5px;
+    box-shadow:0 0 0 1px #000,0 0 0 2px #8f8f8f,0 0 0 3px #2a2a2a,0 6px 16px rgba(0,0,0,.7);font-size:12px;min-width:220px}
+  .menu .mi{display:flex;align-items:center;gap:7px;height:20px;padding:0 6px;color:#fff;white-space:nowrap}
+  .menu .mi.hl{background:linear-gradient(90deg,rgba(80,140,255,.45),rgba(80,140,255,.1))}
+  .menu .mi small{color:var(--grey);margin-left:auto;padding-left:14px}
+  .menu .hd{color:var(--gold);padding:0 6px;height:18px;font-size:12px}
+  .menu .sep{height:1px;margin:5px 4px;background:rgba(255,255,255,.12)}
+  .menu .ck{width:12px;height:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--gold);font:bold 12px/1 Arial,sans-serif}
+  /* small top tabs inside a page (PanelTopTabButtonTemplate) */
+  .ttabs{position:absolute;display:flex;gap:3px}
+  .ttab{height:24px;padding:0 14px;display:flex;align-items:center;font-size:12px;color:var(--gold);text-shadow:1px -1px 0 #000;
+    background:linear-gradient(180deg,#2c2620,#1c1814);border-radius:6px 6px 0 0;box-shadow:0 0 0 1px #000,inset 1px 0 0 #5a5143,inset -1px 0 0 #2e2922,inset 0 1px 0 #5a5143}
+  .ttab.sel{color:#fff;background:linear-gradient(180deg,#3a342b,#24211d);box-shadow:0 0 0 1px #000,inset 1px 0 0 #8a7f6c,inset -1px 0 0 #3a332b,inset 0 1px 0 #8a7f6c}
+  .ttab small{color:var(--grey);margin-left:6px;font-size:11px}
+  /* simple list tables */
+  .lt{position:absolute}
+  .lt .row{height:20px}
+  .num{font-variant-numeric:tabular-nums}
+  .tag{color:var(--grey);font-size:11px;margin-left:6px}
+  .sec{font-size:12px;color:var(--gold);height:22px;display:flex;align-items:center;border-bottom:1px solid rgba(255,235,200,.12);margin:12px 0 4px}
+  .kv{display:flex;height:19px;align-items:center;font-size:12px}
+  .kv .k{width:96px;color:var(--grey)}
+  .kv .v{flex:1}
+  .kv .x{color:var(--white);width:40px;text-align:right}
+  /* talents */
+  .tree{position:absolute;overflow:hidden;box-shadow:inset 0 0 0 1px #000,0 0 0 1px rgba(255,235,200,.08)}
+  .tree .bg{position:absolute;inset:0;background-size:cover;background-position:center top;opacity:.62}
+  .tree .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.05) 18%,rgba(0,0,0,.05) 80%,rgba(0,0,0,.55))}
+  .tree .th{position:absolute;left:0;right:0;top:0;height:26px;display:flex;align-items:center;padding:0 10px;font-size:13px;color:var(--gold);
+    background:linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.35));text-shadow:1px -1px 0 #000;z-index:3}
+  .tree .th b{margin-left:auto;color:#fff;font-weight:400}
+  .tal{position:absolute;width:36px;height:36px;z-index:2;cursor:pointer}
+  .tal img{width:36px;height:36px;display:block;border-radius:3px;box-shadow:0 0 0 1px #000}
+  .tal .ring{position:absolute;inset:-3px;border-radius:5px;pointer-events:none}
+  .tal.max .ring{box-shadow:0 0 0 2px #ffd100,0 0 0 3px #000,0 0 6px rgba(255,209,0,.35)}
+  .tal.part .ring,.tal.open .ring{box-shadow:0 0 0 2px #1eff00,0 0 0 3px #000}
+  .tal.lock img{filter:grayscale(1) brightness(.55)}
+  .tal.lock .ring{box-shadow:0 0 0 2px #5c5c5c,0 0 0 3px #000}
+  .tal .rk{position:absolute;right:-8px;bottom:-7px;min-width:22px;height:14px;padding:0 3px;border-radius:7px;background:#000;
+    box-shadow:0 0 0 1px #5c5c5c;font:bold 10px/14px Arial,sans-serif;text-align:center;color:#1eff00}
+  .tal.max .rk{color:#ffd100;box-shadow:0 0 0 1px #8a7300}
+  .tal.lock .rk{color:#808080}
+  .tal:hover .ring{box-shadow:0 0 0 2px #fff,0 0 0 3px #000}
+  .arrow{position:absolute;z-index:1;background:#5c5c5c;box-shadow:0 0 0 1px #000}
+  .arrow.on{background:#ffd100}
+  .arrow.v::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid;border-top-color:inherit}
+  .arrow.h::after{content:"";position:absolute;top:50%;right:-6px;transform:translateY(-50%);border:5px solid transparent;border-left:6px solid;border-left-color:inherit}
+  .arrow.on{border-color:#ffd100}.arrow{border-color:#5c5c5c}
+  /* GameTooltip */
+  .gtt{position:absolute;z-index:30;width:300px;padding:8px 10px;background:rgba(4,4,16,.94);border-radius:5px;
+    box-shadow:0 0 0 1px #000,0 0 0 2px #8d8d8d,0 0 0 3px #1c1c1c,0 6px 16px rgba(0,0,0,.6);font-size:12px;line-height:1.35;color:#fff;pointer-events:none}
+  .gtt .t{font-size:14px;margin-bottom:2px}
+  .gtt .g{color:#ffd100}
+  .gtt .r{color:#ff2020}
+  .gtt .gr{color:#1eff00}
+  .gtt table{width:100%;border-collapse:collapse;font-size:12px}
+  .gtt td,.gtt th{padding:0;font-weight:400;text-align:left;vertical-align:top}
+  .gtt th{text-align:right}
+  .gtt .q0{color:#9d9d9d}.gtt .q1{color:#fff}.gtt .q2{color:#1eff00}.gtt .q3{color:#0070dd}.gtt .q4{color:#a335ee}.gtt .q5{color:#ff8000}
+  .gtt .q{color:#ffd100}
+  .gtt b.q3,.gtt b.q4,.gtt b.q2{font-size:14px;font-weight:400}
+  #ltt{display:none}
+  /* gear (paper doll) */
+  .slot{position:absolute;display:flex;align-items:center;gap:8px;height:40px;width:300px;cursor:pointer}
+  .slot.r{flex-direction:row-reverse;text-align:right}
+  .slot img{width:37px;height:37px;border-radius:3px;flex:none}
+  .slot .nm{font-size:12px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slot .nm small{display:block;color:var(--grey);font-size:11px}
+  .qb2{box-shadow:0 0 0 1px #000,0 0 0 2px #1eff00}.qb3{box-shadow:0 0 0 1px #000,0 0 0 2px #0070dd}.qb4{box-shadow:0 0 0 1px #000,0 0 0 2px #a335ee}
+  .q2c{color:#1eff00}.q3c{color:#3d8eff}.q4c{color:#b55cff}
+  .stats{position:absolute;font-size:12px}
+  .stats .kv .k{width:90px}
 </style>
 </head>
 <body>
@@ -167,11 +247,11 @@
   <i style="left:0;top:1450px;width:600px;height:260px;background:#2e4a3a"></i>
 </div>
 
-<div class="caption" style="top:26px">iter1b, Blizzard-native, less is more: Guild tab (Show offline off, alts grouped, one member selected)</div>
+<div class="caption" style="top:26px">Guild: online dot, level, name, rank, spec. Show offline is off. Tabs: no Guild Chat (only with "Use as the guild window") and no Export (now in the cog menu).</div>
 
 <!-- =========================== WINDOW 1 : GUILD =========================== -->
 <div class="frame" id="w1" style="top:70px;height:560px">
-  <div class="titlebar"><span class="t">Perpetua</span><div class="close">✕</div></div>
+  <div class="titlebar"><span class="t">Perpetua</span><div class="cog">⚙</div><div class="close">✕</div></div>
   <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
   <div class="sub"><b>&lt;Perpetua&gt;</b>Raid nights Mon &amp; Wed, 8:30 PM Eastern</div>
 
@@ -204,45 +284,102 @@
   <div class="tabs" id="tabs1"></div>
 </div>
 
-<div class="caption" style="top:710px">iter1b, Calendar tab: Monday's Onyxia selected, you are signed up as Coming</div>
 
-<!-- =========================== WINDOW 2 : CALENDAR =========================== -->
-<div class="frame" id="w2" style="top:750px">
-  <div class="titlebar"><span class="t">Perpetua</span><div class="close">✕</div></div>
+<!-- =========================== HIT LIST (cog menu open) =========================== -->
+<div class="caption" style="top:680px">Hit List: the guild's ledger on the left, the selected member's fights on the right. The cog (settings) menu is open: Export lives there now.</div>
+<div class="frame" id="w3" style="top:720px">
+  <div class="titlebar"><span class="t">Perpetua</span><div class="cog open">⚙</div><div class="close">✕</div></div>
+  <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
+  <div class="sub"><b>&lt;Perpetua&gt;</b>Open world and duels</div>
+  <div class="ttabs" style="left:18px;top:58px"><div class="ttab sel">Open world</div><div class="ttab">Duels</div><div class="ttab">Most wanted</div><div class="ttab">Shit List</div></div>
+  <div class="count" style="right:20px;top:62px"><em>1,674</em> kills · <em>921</em> deaths</div>
+
+  <div class="inset" style="left:14px;top:84px;width:360px;height:512px"></div>
+  <div class="hdr" style="left:16px;top:86px"><div style="width:30px" class="r">#</div><div style="width:200px" class="sort">Name</div><div style="width:58px" class="r">Kills</div><div style="width:68px" class="r">Deaths</div></div>
+  <div class="rows lt" id="ledger" style="left:16px;top:110px;width:356px"></div>
+
+  <div class="inset" style="left:386px;top:84px;width:380px;height:512px"></div>
+  <div style="position:absolute;left:402px;top:96px;width:350px" id="fights"></div>
+
+  <div class="menu" style="right:24px;top:26px">
+    <div class="hd">Perpetua</div>
+    <div class="mi"><span class="ck">✓</span>Use as the guild window<small>adds Guild Chat</small></div>
+    <div class="mi"><span class="ck"></span>Window size<small>100% ▸</small></div>
+    <div class="sep"></div>
+    <div class="mi hl"><span class="ck"></span>Export my profile…</div>
+    <div class="mi"><span class="ck"></span>Open perpetua.gg link</div>
+    <div class="sep"></div>
+    <div class="mi"><span class="ck"></span>Save &amp; reload</div>
+  </div>
+  <div class="rivet" style="left:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;top:-3px"></div>
+  <div class="tabs" id="tabs3"></div>
+</div>
+
+<!-- =========================== CALENDAR =========================== -->
+<div class="caption" style="top:1410px">Calendar: one line per raid, and the selected raid shows only what you need to answer.</div>
+<div class="frame" id="w4" style="top:1450px">
+  <div class="titlebar"><span class="t">Perpetua</span><div class="cog">⚙</div><div class="close">✕</div></div>
   <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
   <div class="sub"><b>&lt;Perpetua&gt;</b>Raid nights Mon &amp; Wed, 8:30 to 11 PM Eastern</div>
 
-  <!-- event list -->
   <div class="inset" style="left:14px;top:60px;width:230px;height:500px"></div>
   <div style="position:absolute;left:16px;top:62px;width:226px" id="evlist"></div>
   <div class="btn" style="left:14px;top:572px;width:120px">New raid</div>
-  <div class="count" style="left:146px;top:576px;font-size:11px">Officers only</div>
 
-  <!-- event detail -->
   <div class="inset" style="left:254px;top:60px;width:512px;height:536px"></div>
   <div style="position:absolute;left:270px;top:72px;width:484px">
     <div class="h1">Onyxia's Lair</div>
-    <div class="meta" style="margin-top:4px">Monday, December 21 · 8:30 PM to 11:00 PM <span>· 40-player</span></div>
-    <div class="desc" style="margin-top:10px">Bring flasks and food. Invites at 8:15, pull at 8:30. Loot: council for BiS, then MS&gt;OS rolls.</div>
+    <div class="meta" style="margin-top:4px">Monday, December 21 · 8:30 PM to 11:00 PM</div>
+    <div class="desc" style="margin-top:10px">Bring flasks and food. Invites at 8:15, pull at 8:30.</div>
   </div>
-  <div class="count" style="left:270px;top:154px;color:var(--gold)">Your status:</div>
-  <div class="btn pressed" style="left:352px;top:150px;width:88px">✓ Coming</div>
-  <div class="btn" style="left:446px;top:150px;width:88px">Tentative</div>
-  <div class="btn" style="left:540px;top:150px;width:104px">Can't make it</div>
-  <div class="drop" style="left:652px;top:150px;width:104px">As: Damage</div>
-
-  <div class="count" style="left:270px;top:186px;font-size:12px"><em>29</em> coming · <em>4</em> tentative · <em>3</em> can't make it · <span style="color:var(--white)">11</span> spots open</div>
-  <div style="position:absolute;left:266px;top:206px;width:488px;height:1px;background:rgba(255,235,200,.12)"></div>
-
-  <div class="rolecol" id="tanks" style="left:270px;top:214px;width:226px"></div>
-  <div class="rolecol" id="heals" style="left:270px;top:318px;width:226px"></div>
-  <div class="rolecol" id="dps" style="left:520px;top:214px;width:234px"></div>
-
+  <div class="btn pressed" style="left:270px;top:148px;width:96px">✓ Coming</div>
+  <div class="btn" style="left:372px;top:148px;width:96px">Tentative</div>
+  <div class="btn" style="left:474px;top:148px;width:112px">Can't make it</div>
+  <div class="drop" style="left:652px;top:148px;width:104px">As: Damage</div>
+  <div class="count" style="left:270px;top:184px;font-size:12px"><em>29</em> of 40 coming · <em>4</em> tentative</div>
+  <div style="position:absolute;left:266px;top:204px;width:488px;height:1px;background:rgba(255,235,200,.12)"></div>
+  <div class="rolecol" id="tanks" style="left:270px;top:212px;width:226px"></div>
+  <div class="rolecol" id="heals" style="left:270px;top:300px;width:226px"></div>
+  <div class="rolecol" id="dps" style="left:520px;top:212px;width:234px"></div>
   <div class="rivet" style="left:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;top:-3px"></div>
-  <div class="tabs" id="tabs2"></div>
+  <div class="tabs" id="tabs4"></div>
 </div>
 
+<!-- =========================== CHARACTER: TALENTS =========================== -->
+<div class="caption" style="top:2140px">Character, Talents: the real trees with the game's art and icons. Hover any talent for its tooltip (one is shown pinned).</div>
+<div class="frame" id="w5" style="top:2180px">
+  <div class="titlebar"><span class="t">Perpetua</span><div class="cog">⚙</div><div class="close">✕</div></div>
+  <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
+  <div class="sub"><b style="color:#3FC7EB">Damndionic Mage</b>Level 60 Human Mage · Guild Master</div>
+  <div class="ttabs" style="left:18px;top:58px"><div class="ttab">Gear</div><div class="ttab sel">Talents</div></div>
+  <div class="count" style="right:20px;top:62px" id="tsum"></div>
+  <div id="trees"></div>
+  <div class="gtt" id="pin"></div>
+  <div class="rivet" style="left:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;top:-3px"></div>
+  <div class="tabs" id="tabs5"></div>
+</div>
+
+<!-- =========================== CHARACTER: GEAR =========================== -->
+<div class="caption" style="top:2870px">Character, Gear: the paper doll, item names in their quality colour, stats in the middle. Hover an item for its tooltip (one is shown pinned).</div>
+<div class="frame" id="w6" style="top:2910px">
+  <div class="titlebar"><span class="t">Perpetua</span><div class="cog">⚙</div><div class="close">✕</div></div>
+  <div class="portrait"><svg viewBox="0 0 40 40"><path d="M20 4 L33 9 V20 C33 28 27 33 20 36 C13 33 7 28 7 20 V9 Z" fill="#1b3f86" stroke="#d9b84a" stroke-width="1.5"/><path d="M12.5 20c0-2.6 1.6-4 3.4-4 3.2 0 5 8 8.2 8 1.8 0 3.4-1.4 3.4-4s-1.6-4-3.4-4c-3.2 0-5 8-8.2 8-1.8 0-3.4-1.4-3.4-4z" fill="none" stroke="#ffd100" stroke-width="1.8"/></svg></div>
+  <div class="sub"><b style="color:#3FC7EB">Damndionic Mage</b>Level 60 Human Mage · Guild Master</div>
+  <div class="ttabs" style="left:18px;top:58px"><div class="ttab sel">Gear</div><div class="ttab">Talents</div></div>
+  <div class="count" style="right:20px;top:62px">Frost (18/0/33) · Tailoring 300 · Enchanting 285</div>
+  <div class="inset" style="left:14px;top:84px;width:752px;height:512px"></div>
+  <div id="doll"></div>
+  <div class="stats" style="left:300px;top:110px;width:180px" id="stats"></div>
+  <div class="gtt" id="gpin"></div>
+  <div class="rivet" style="left:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;bottom:-3px"></div><div class="rivet" style="right:-3px;top:-3px"></div>
+  <div class="tabs" id="tabs6"></div>
+</div>
+
+<div class="gtt" id="ltt"></div>
 <script>
+const TALENTS={"trees": [{"id": "81", "n": "Arcane", "bg": "https://wow.zamimg.com/images/wow/talents/backgrounds/classicplus/81.jpg", "t": [{"id": 105815, "r": 0, "c": 0, "icon": "inv_wand_01", "n": "Wand Specialization", "m": 2, "d": {"1": "Increases your damage with Wands by 13%.", "2": "Increases your damage with Wands by 25%."}, "req": [], "rp": 0}, {"id": 105813, "r": 0, "c": 1, "icon": "spell_nature_starfall", "n": "Improved Channeling", "m": 5, "d": {"1": "Gives your Arcane Missiles spell a 20% chance and your Arcane Blast and Arcane Wrath spells a 14% chance to not lose casting time when you take damage.", "2": "Gives your Arcane Missiles spell a 40% chance and your Arcane Blast and Arcane Wrath spells a 28% chance to not lose casting time when you take damage.", "3": "Gives your Arcane Missiles spell a 60% chance and your Arcane Blast and Arcane Wrath spells a 42% chance to not lose casting time when you take damage.", "4": "Gives your Arcane Missiles spell a 80% chance and your Arcane Blast and Arcane Wrath spells a 56% chance to not lose casting time when you take damage.", "5": "Gives your Arcane Missiles spell a 100% chance and your Arcane Blast and Arcane Wrath spells a 70% chance to not lose casting time when you take damage."}, "req": [], "rp": 0}, {"id": 105802, "r": 0, "c": 2, "icon": "spell_arcane_arcaneresilience", "n": "Arcane Resilience", "m": 3, "d": {"1": "Increases your Armor by an amount equal to 25% of your Intellect.", "2": "Increases your Armor by an amount equal to 50% of your Intellect.", "3": "Increases your Armor by an amount equal to 75% of your Intellect."}, "req": [], "rp": 0}, {"id": 105812, "r": 1, "c": 0, "icon": "spell_holy_dispelmagic", "n": "Arcane Subtlety", "m": 2, "d": {"1": "Reduces your target's resistance to all your spells by 8 and reduces the threat caused by your Arcane spells by 15%.", "2": "Reduces your target's resistance to all your spells by 15 and reduces the threat caused by your Arcane spells by 30%."}, "req": [], "rp": 5}, {"id": 105811, "r": 1, "c": 1, "icon": "spell_nature_astralrecalgroup", "n": "Magic Absorption", "m": 2, "d": {"1": "Increases all your resistances by 5 and causes all spells you fully resist to restore 1% of your total mana. Cannot trigger more often than 1 time per sec.", "2": "Increases all your resistances by 10 and causes all spells you fully resist to restore 2% of your total mana. Cannot trigger more often than 1 time per sec."}, "req": [], "rp": 5}, {"id": 105810, "r": 1, "c": 2, "icon": "spell_shadow_manaburn", "n": "Arcane Concentration", "m": 5, "d": {"1": "Gives you a 2% chance of entering a Clearcasting state after any damage spell hits a target.  The Clearcasting state reduces the mana cost of your next damage spell by 100%.", "2": "Gives you a 4% chance of entering a Clearcasting state after any damage spell hits a target.  The Clearcasting state reduces the mana cost of your next damage spell by 100%.", "3": "Gives you a 6% chance of entering a Clearcasting state after any damage spell hits a target.  The Clearcasting state reduces the mana cost of your next damage spell by 100%.", "4": "Gives you a 8% chance of entering a Clearcasting state after any damage spell hits a target.  The Clearcasting state reduces the mana cost of your next damage spell by 100%.", "5": "Gives you a 10% chance of entering a Clearcasting state after any damage spell hits a target.  The Clearcasting state reduces the mana cost of your next damage spell by 100%."}, "req": [], "rp": 5}, {"id": 105809, "r": 1, "c": 3, "icon": "ability_mage_missilebarrage", "n": "Missile Barrage", "m": 2, "d": {"1": "Gives your Arcane Blast spell a 20% chance, and your Arcane Wrath, Fireball, Frostbolt, and Frostfire Bolt spells a 10% chance to reduce the channeled duration of your next Arcane Missiles spell by 50%, reduce the Mana cost by 100%, and missiles fire every 0.5 sec.", "2": "Gives your Arcane Blast spell a 40% chance, and your Arcane Wrath, Fireball, Frostbolt, and Frostfire Bolt spells a 20% chance to reduce the channeled duration of your next Arcane Missiles spell by 50%, reduce the Mana cost by 100%, and missiles fire every 0.5 sec."}, "req": [], "rp": 5}, {"id": 105808, "r": 2, "c": 0, "icon": "inv_ability_mage_radiantspark", "n": "Arcane Geometry", "m": 2, "d": {"1": "Increases the range of your Arcane spells by 3 yards.", "2": "Increases the range of your Arcane spells by 6 yards."}, "req": [], "rp": 10}, {"id": 105807, "r": 2, "c": 1, "icon": "spell_nature_wispsplode", "n": "Arcane Impact", "m": 3, "d": {"1": "Increases the critical strike chance of your Arcane spells by 2%.", "2": "Increases the critical strike chance of your Arcane spells by 4%.", "3": "Increases the critical strike chance of your Arcane spells by 6%."}, "req": [], "rp": 10}, {"id": 105806, "r": 2, "c": 3, "icon": "spell_arcane_blast", "n": "Arcane Blast", "m": 1, "d": {"1": "Blasts the target with energy, dealing <!--ppl20:28:32:50-->34 to 38 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."}, "req": [], "rp": 10}, {"id": 105805, "r": 3, "c": 0, "icon": "spell_shadow_detectlesserinvisibility", "n": "Arcane Shielding", "m": 2, "d": {"1": "Decreases the Mana lost per point of damage taken when your Mana Shield spell is active by 17% and increases the resistances granted by your Mage Armor spell by 25%.", "2": "Decreases the Mana lost per point of damage taken when your Mana Shield spell is active by 33% and increases the resistances granted by your Mage Armor spell by 50%."}, "req": [], "rp": 15}, {"id": 105804, "r": 3, "c": 1, "icon": "spell_frost_iceshock", "n": "Improved Counterspell", "m": 2, "d": {"1": "Your Counterspell also Silences the target for 2 sec.", "2": "Your Counterspell also Silences the target for 4 sec."}, "req": [], "rp": 15}, {"id": 105803, "r": 3, "c": 2, "icon": "spell_shadow_siphonmana", "n": "Arcane Meditation", "m": 3, "d": {"1": "Allows 17% of your Mana regeneration to continue while casting.", "2": "Allows 33% of your Mana regeneration to continue while casting.", "3": "Allows 50% of your Mana regeneration to continue while casting."}, "req": [{"id": 105810, "qty": 5}], "rp": 15}, {"id": 113627, "r": 3, "c": 3, "icon": "ability_mage_netherwindpresence", "n": "Arcane Wrath", "m": 1, "d": {"1": "Launches a projectile of pure Arcane energy at the enemy target, causing <!--ppl25:35:120:140-->122 to 146 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."}, "req": [{"id": 105806, "qty": 1}], "rp": 15}, {"id": 105801, "r": 4, "c": 1, "icon": "spell_nature_enchantarmor", "n": "Presence of Mind", "m": 1, "d": {"1": "When activated, your next Mage spell with a casting time less than 10 sec becomes an instant cast spell."}, "req": [], "rp": 20}, {"id": 105800, "r": 4, "c": 2, "icon": "spell_shadow_charm", "n": "Arcane Mind", "m": 5, "d": {"1": "Increases your Intellect by 2% and increases the critical strike damage bonus of your Arcane spells by 20%.", "2": "Increases your Intellect by 4% and increases the critical strike damage bonus of your Arcane spells by 40%.", "3": "Increases your Intellect by 6% and increases the critical strike damage bonus of your Arcane spells by 60%.", "4": "Increases your Intellect by 8% and increases the critical strike damage bonus of your Arcane spells by 80%.", "5": "Increases your Intellect by 10% and increases the critical strike damage bonus of your Arcane spells by 100%."}, "req": [], "rp": 20}, {"id": 105799, "r": 5, "c": 2, "icon": "spell_shadow_teleport", "n": "Arcane Instability", "m": 3, "d": {"1": "Increases the damage done by your spells by 1% and your critical strike chance by 1%.", "2": "Increases the damage done by your spells by 2% and your critical strike chance by 2%.", "3": "Increases the damage done by your spells by 3% and your critical strike chance by 3%."}, "req": [], "rp": 25}, {"id": 105798, "r": 6, "c": 1, "icon": "spell_nature_lightning", "n": "Arcane Power", "m": 1, "d": {"1": "For the next 15 sec, your spells deal 30% more damage while costing 30% more mana to cast."}, "req": [{"id": 105801, "qty": 1}], "rp": 30}]}, {"id": "41", "n": "Fire", "bg": "https://wow.zamimg.com/images/wow/talents/backgrounds/classicplus/41.jpg", "t": [{"id": 105796, "r": 0, "c": 1, "icon": "spell_fire_flameshock", "n": "Incineration", "m": 5, "d": {"1": "Increases the critical strike chance of your Fire Blast, Ice Lance, Arcane Blast, and Scorch spells by 2%.", "2": "Increases the critical strike chance of your Fire Blast, Ice Lance, Arcane Blast, and Scorch spells by 4%.", "3": "Increases the critical strike chance of your Fire Blast, Ice Lance, Arcane Blast, and Scorch spells by 6%.", "4": "Increases the critical strike chance of your Fire Blast, Ice Lance, Arcane Blast, and Scorch spells by 8%.", "5": "Increases the critical strike chance of your Fire Blast, Ice Lance, Arcane Blast, and Scorch spells by 10%."}, "req": [], "rp": 0}, {"id": 105795, "r": 0, "c": 2, "icon": "spell_fire_flamebolt", "n": "Accelerant", "m": 5, "d": {"1": "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by 0.1 sec.", "2": "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by 0.2 sec.", "3": "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by 0.3 sec.", "4": "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by 0.4 sec.", "5": "Reduces the casting time of your Fireball, Frostfire Bolt, and Arcane Wrath spells by 0.5 sec."}, "req": [], "rp": 0}, {"id": 105794, "r": 1, "c": 0, "icon": "spell_fire_incinerate", "n": "Ignite", "m": 5, "d": {"1": "Your critical strikes from Fire damage spells cause the target to burn for an additional 8% of your spell's damage over 4 sec.", "2": "Your critical strikes from Fire damage spells cause the target to burn for an additional 16% of your spell's damage over 4 sec.", "3": "Your critical strikes from Fire damage spells cause the target to burn for an additional 24% of your spell's damage over 4 sec.", "4": "Your critical strikes from Fire damage spells cause the target to burn for an additional 32% of your spell's damage over 4 sec.", "5": "Your critical strikes from Fire damage spells cause the target to burn for an additional 40% of your spell's damage over 4 sec."}, "req": [], "rp": 5}, {"id": 105793, "r": 1, "c": 1, "icon": "spell_fire_flare", "n": "Flame Throwing", "m": 2, "d": {"1": "Increases the range of your Fire spells by 3 yards.", "2": "Increases the range of your Fire spells by 6 yards."}, "req": [], "rp": 5}, {"id": 105792, "r": 1, "c": 2, "icon": "spell_fire_meteorstorm", "n": "Impact", "m": 3, "d": {"1": "Gives your Fire spells a 3% chance to stun the target for 2 sec.", "2": "Gives your Fire spells a 7% chance to stun the target for 2 sec.", "3": "Gives your Fire spells a 10% chance to stun the target for 2 sec."}, "req": [], "rp": 5}, {"id": 105789, "r": 2, "c": 0, "icon": "spell_fire_fire", "n": "Burning Soul", "m": 3, "d": {"1": "Gives your Fire spells a 23% chance to not lose casting time when you take damage and reduces the threat caused by your Fire spells by 10%.", "2": "Gives your Fire spells a 47% chance to not lose casting time when you take damage and reduces the threat caused by your Fire spells by 20%.", "3": "Gives your Fire spells a 70% chance to not lose casting time when you take damage and reduces the threat caused by your Fire spells by 30%."}, "req": [], "rp": 10}, {"id": 105791, "r": 2, "c": 1, "icon": "spell_fire_selfdestruct", "n": "Improved Flamestrike", "m": 3, "d": {"1": "Increases the critical strike chance of your Flamestrike spell by 5%.", "2": "Increases the critical strike chance of your Flamestrike spell by 10%.", "3": "Increases the critical strike chance of your Flamestrike spell by 15%."}, "req": [], "rp": 10}, {"id": 105790, "r": 2, "c": 2, "icon": "spell_fire_fireball02", "n": "Pyroblast", "m": 1, "d": {"1": "Hurls an immense fiery boulder that causes <!--ppl20:24:110:150-->101 to 131 Fire damage and an additional 44 Fire damage over 12 sec."}, "req": [], "rp": 10}, {"id": 105797, "r": 2, "c": 3, "icon": "spell_fire_lavaspawn", "n": "Improved Fire Blast", "m": 2, "d": {"1": "Reduces the cooldown of your Fire Blast spell by 1 sec and increases its range by 8 yards.", "2": "Reduces the cooldown of your Fire Blast spell by 2 sec and increases its range by 15 yards."}, "req": [], "rp": 10}, {"id": 105788, "r": 3, "c": 0, "icon": "spell_fire_soulburn", "n": "Improved Scorch", "m": 3, "d": {"1": "Your Scorch spell has a 33% chance to cause your target to be vulnerable to Fire damage. This vulnerability increases all Fire damage you deal to your target by 3% and lasts 30 sec, stacking up to 5 times.", "2": "Your Scorch spell has a 67% chance to cause your target to be vulnerable to Fire damage. This vulnerability increases all Fire damage you deal to your target by 3% and lasts 30 sec, stacking up to 5 times.", "3": "Your Scorch spell has a 100% chance to cause your target to be vulnerable to Fire damage. This vulnerability increases all Fire damage you deal to your target by 3% and lasts 30 sec, stacking up to 5 times."}, "req": [], "rp": 15}, {"id": 105787, "r": 3, "c": 1, "icon": "spell_fire_firearmor", "n": "Improved Fire Ward", "m": 2, "d": {"1": "Causes your Fire Ward to have a 10% chance to reflect Fire spells while active.", "2": "Causes your Fire Ward to have a 20% chance to reflect Fire spells while active."}, "req": [], "rp": 15}, {"id": 105786, "r": 3, "c": 2, "icon": "spell_fire_firebolt", "n": "Heating Up", "m": 1, "d": {"1": "Non-periodic critical strikes with Fireball, Frostfire Bolt, Fire Blast, and Scorch reduce the cast time of your next Pyroblast cast within 20 sec by 25%, stacking up to 3 times. Fire Blast grants an additional stack every time it deals damage."}, "req": [{"id": 105790, "qty": 1}], "rp": 15}, {"id": 105785, "r": 3, "c": 3, "icon": "spell_fire_masterofelements", "n": "Master of Elements", "m": 3, "d": {"1": "Your Fire and Frost critical strikes will refund 10% of their base mana cost.", "2": "Your Fire and Frost critical strikes will refund 20% of their base mana cost.", "3": "Your Fire and Frost critical strikes will refund 30% of their base mana cost."}, "req": [], "rp": 15}, {"id": 105784, "r": 4, "c": 1, "icon": "spell_nature_wispheal", "n": "Critical Mass", "m": 3, "d": {"1": "Increases the critical strike chance of your Fire spells by 2%.", "2": "Increases the critical strike chance of your Fire spells by 4%.", "3": "Increases the critical strike chance of your Fire spells by 6%."}, "req": [], "rp": 20}, {"id": 105783, "r": 4, "c": 2, "icon": "spell_holy_excorcism_02", "n": "Blast Wave", "m": 1, "d": {"1": "A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for <!--ppl30:36:163:100-->154 to 184 Fire damage, and Dazing them for 50% reduced movement speed for 6 sec."}, "req": [], "rp": 20}, {"id": 105782, "r": 5, "c": 2, "icon": "spell_fire_immolation", "n": "Fire Power", "m": 3, "d": {"1": "Increases the damage done by your Fire spells by 1% per your Fire effects on the target, up to a maximum increase of 4%. Effects which mix multiple schools of magic do not qualify.", "2": "Increases the damage done by your Fire spells by 2% per your Fire effects on the target, up to a maximum increase of 8%. Effects which mix multiple schools of magic do not qualify.", "3": "Increases the damage done by your Fire spells by 3% per your Fire effects on the target, up to a maximum increase of 12%. Effects which mix multiple schools of magic do not qualify."}, "req": [], "rp": 25}, {"id": 105781, "r": 6, "c": 1, "icon": "spell_fire_sealoffire", "n": "Combustion", "m": 1, "d": {"1": "When activated, this spell causes each of your Fire damage spell hits to increase your critical strike chance with Fire damage spells by 10%.  This effect lasts until you have caused 3 non-periodic critical strikes with Fire spells."}, "req": [{"id": 105784, "qty": 3}], "rp": 30}]}, {"id": "61", "n": "Frost", "bg": "https://wow.zamimg.com/images/wow/talents/backgrounds/classicplus/61.jpg", "t": [{"id": 105780, "r": 0, "c": 0, "icon": "spell_frost_frostward", "n": "Frost Warding", "m": 2, "d": {"1": "Increases the Armor and resistances granted by your Frost Armor and Ice Armor spells by 15%, gives your Frost Ward a 10% chance to negate the warded damage spell, and increases the amount absorbed by your Ice Barrier and Frost Ward by 10%.", "2": "Increases the Armor and resistances granted by your Frost Armor and Ice Armor spells by 30%, gives your Frost Ward a 20% chance to negate the warded damage spell, and increases the amount absorbed by your Ice Barrier and Frost Ward by 20%."}, "req": [], "rp": 0}, {"id": 105779, "r": 0, "c": 1, "icon": "spell_frost_frostbolt02", "n": "Improved Frostbolt", "m": 5, "d": {"1": "Reduces the casting time of your Frostbolt spell by 0.1 sec.", "2": "Reduces the casting time of your Frostbolt spell by 0.2 sec.", "3": "Reduces the casting time of your Frostbolt spell by 0.3 sec.", "4": "Reduces the casting time of your Frostbolt spell by 0.4 sec.", "5": "Reduces the casting time of your Frostbolt spell by 0.5 sec."}, "req": [], "rp": 0}, {"id": 105778, "r": 0, "c": 2, "icon": "spell_ice_magicdamage", "n": "Precision", "m": 3, "d": {"1": "Improves your chance to hit with all spells by 2%.", "2": "Improves your chance to hit with all spells by 4%.", "3": "Improves your chance to hit with all spells by 6%."}, "req": [], "rp": 0}, {"id": 105777, "r": 1, "c": 0, "icon": "spell_frost_iceshard", "n": "Ice Shards", "m": 5, "d": {"1": "Increases the critical strike damage bonus of your Frost spells by 20%.", "2": "Increases the critical strike damage bonus of your Frost spells by 40%.", "3": "Increases the critical strike damage bonus of your Frost spells by 60%.", "4": "Increases the critical strike damage bonus of your Frost spells by 80%.", "5": "Increases the critical strike damage bonus of your Frost spells by 100%."}, "req": [], "rp": 5}, {"id": 105774, "r": 1, "c": 1, "icon": "spell_frost_frostarmor", "n": "Frostbite", "m": 3, "d": {"1": "Gives your Chill effects a 5% chance to Freeze the target for 5 sec.", "2": "Gives your Chill effects a 10% chance to Freeze the target for 5 sec.", "3": "Gives your Chill effects a 15% chance to Freeze the target for 5 sec."}, "req": [], "rp": 5}, {"id": 105775, "r": 1, "c": 2, "icon": "spell_frost_freezingbreath", "n": "Improved Frost Nova", "m": 2, "d": {"1": "Reduces the cooldown of your Frost Nova spell by 2 sec.", "2": "Reduces the cooldown of your Frost Nova spell by 4 sec."}, "req": [], "rp": 5}, {"id": 105776, "r": 1, "c": 3, "icon": "spell_frost_wisp", "n": "Permafrost", "m": 3, "d": {"1": "Increases the duration of your Chill effects by 11% and reduces the target's speed by an additional 3%.", "2": "Increases the duration of your Chill effects by 22% and reduces the target's speed by an additional 7%.", "3": "Increases the duration of your Chill effects by 33% and reduces the target's speed by an additional 10%."}, "req": [], "rp": 5}, {"id": 105772, "r": 2, "c": 0, "icon": "spell_frost_stun", "n": "Frost Channeling", "m": 3, "d": {"1": "Reduces the mana cost of your Frost spells by 5% and reduces the threat caused by your Frost spells by 10%.", "2": "Reduces the mana cost of your Frost spells by 10% and reduces the threat caused by your Frost spells by 20%.", "3": "Reduces the mana cost of your Frost spells by 15% and reduces the threat caused by your Frost spells by 30%."}, "req": [], "rp": 10}, {"id": 105771, "r": 2, "c": 1, "icon": "spell_frost_icestorm", "n": "Improved Blizzard", "m": 3, "d": {"1": "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by 15% for 1.5 sec.", "2": "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by 25% for 1.5 sec.", "3": "Adds a Chill effect to your Blizzard spell. This effect lowers the target's movement speed by 40% for 1.5 sec."}, "req": [], "rp": 10}, {"id": 105767, "r": 2, "c": 2, "icon": "spell_frost_frostblast", "n": "Ice Lance", "m": 1, "d": {"1": "Deals <!--ppl20:26:28:35-->28 to 32 Frost damage to an enemy target. Deals 300% increased damage to Frozen targets."}, "req": [], "rp": 10}, {"id": 105770, "r": 3, "c": 0, "icon": "spell_shadow_darkritual", "n": "Arctic Reach", "m": 2, "d": {"1": "Increases the range of your Frostbolt, Ice Lance, and Blizzard spells and the radius of your Frost Nova and Cone of Cold spells by 10%.", "2": "Increases the range of your Frostbolt, Ice Lance, and Blizzard spells and the radius of your Frost Nova and Cone of Cold spells by 20%."}, "req": [], "rp": 15}, {"id": 105769, "r": 3, "c": 1, "icon": "spell_frost_frost", "n": "Ice Block", "m": 1, "d": {"1": "You become encased in a block of ice, protecting you from all physical attacks and spells for 10 sec, but during that time you cannot attack, move, or cast spells."}, "req": [], "rp": 15}, {"id": 105768, "r": 3, "c": 3, "icon": "spell_frost_frostshock", "n": "Shatter", "m": 3, "d": {"1": "Increases the critical strike chance of all your spells against Frozen targets by 17%.", "2": "Increases the critical strike chance of all your spells against Frozen targets by 33%.", "3": "Increases the critical strike chance of all your spells against Frozen targets by 50%."}, "req": [], "rp": 15}, {"id": 105765, "r": 4, "c": 0, "icon": "spell_frost_glacier", "n": "Improved Cone of Cold", "m": 3, "d": {"1": "Increases the damage dealt by your Cone of Cold spell by 12%.", "2": "Increases the damage dealt by your Cone of Cold spell by 23%.", "3": "Increases the damage dealt by your Cone of Cold spell by 35%."}, "req": [], "rp": 20}, {"id": 105766, "r": 4, "c": 1, "icon": "spell_frost_wizardmark", "n": "Cold Snap", "m": 1, "d": {"1": "Finishes the remaining cooldown on all your other Frost spells."}, "req": [], "rp": 20}, {"id": 105764, "r": 4, "c": 2, "icon": "ability_mage_wintersgrasp", "n": "Fingers of Frost", "m": 2, "d": {"1": "Gives your Chill effects a 15% chance to grant you the Fingers of Frost effect, which treats your next 1 <!--singular:spell:spells-->spell<!--singular--> cast as if the target were Frozen. Lasts 15 sec.", "2": "Gives your Chill effects a 15% chance to grant you the Fingers of Frost effect, which treats your next 2 <!--singular:spell:spells-->spells<!--singular--> cast as if the target were Frozen. Lasts 15 sec."}, "req": [{"id": 105767, "qty": 1}], "rp": 20}, {"id": 105763, "r": 5, "c": 2, "icon": "spell_frost_chillingblast", "n": "Winter's Chill", "m": 5, "d": {"1": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 20% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.", "2": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 40% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.", "3": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 60% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.", "4": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 80% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.", "5": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 100% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times."}, "req": [], "rp": 25}, {"id": 105762, "r": 6, "c": 1, "icon": "spell_ice_lament", "n": "Ice Barrier", "m": 1, "d": {"1": "Shield yourself, absorbing [<!--ppl40:46:517:340-->537 + (Frost spell power * 0.1) * (1)] damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."}, "req": [{"id": 105766, "qty": 1}], "rp": 30}]}]};
+const GEAR=[{"s": "Head", "id": 22267, "n": "Spellweaver's Turban", "q": 3, "icon": "inv_helmet_62", "tt": "<table><tr><td><b class=\"q3\">Spellweaver's Turban</b><span class=\"q\"><br>Item Level 63</span><br>Binds when picked up<table width=\"100%\"><tr><td>Head</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>73 Armor</span><br><span>+13 Spirit</span><br>Durability 50 / 50</td></tr></table><table><tr><td>Requires Level 60<br><span class=\"q2\">Equip: Improves your chance to hit by 1.0%.</span><br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>33</span>.</span><br></td></tr></table>", "il": 63}, {"s": "Neck", "id": 13141, "n": "Tooth of Gnarr", "q": 3, "icon": "inv_jewelry_necklace_09", "tt": "<table><tr><td><b class=\"q3\">Tooth of Gnarr</b><span class=\"q\"><br>Item Level 63</span><br>Binds when picked up<table width=\"100%\"><tr><td>Neck</td><th><span class=\"q1\"></span></th></tr></table><span>+7 Stamina</span><br><span>+11 Intellect</span><br><span class=\"q2\">Restores +3 mana per 5 sec.</span></td></tr></table><table><tr><td>Requires Level 58<br><span class=\"q2\">Equip: Increases healing done by up to <span>15</span> and damage done by up to <span>5</span> for all magical spells and effects.</span><br></td></tr></table>", "il": 63}, {"s": "Shoulder", "id": 16689, "n": "Magister's Mantle", "q": 3, "icon": "inv_shoulder_23", "tt": "<table><tr><td><b class=\"q3\">Magister's Mantle</b><span class=\"q\"><br>Item Level 60</span><br>Binds when picked up<table width=\"100%\"><tr><td>Shoulder</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>64 Armor</span><br><span>+6 Stamina</span><br><span>+22 Intellect</span><br>Durability 50 / 50</td></tr></table><table><tr><td>Requires Level 55<br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>8</span>.</span><br /><br /><span class=\"q\">Magister's Regalia (0/8)</span><div class=\"q0 indent\"><span>Magister's Belt</span><br /><span>Magister's Bindings</span><br /><span>Magister's Crown</span><br /><span>Magister's Gloves</span><br /><span>Magister's Leggings</span><br /><span>Magister's Mantle</span><br /><span>Magister's Robes</span><br /><span>Magister's Boots</span></div><br /><span class=\"q0\"><span>(2) Set : +8 All Resistances.</span><br /><span>(3) Set : Increases damage and healing done by magical spells and effects by up to 18.</span><br /><span>(4) Set : When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec. (Proc chance: 2%, 1m cooldown)</span><br /><span>(5) Set : Your spellcasts have a 5% chance to energize you for 200 mana. (Proc chance: 5%)</span><br /><span>(6) Set : Restores 8 mana per 5 sec.</span></span><br></td></tr></table>", "il": 60}, {"s": "Back", "id": 18510, "n": "Hide of the Wild", "q": 4, "icon": "inv_misc_cape_01", "tt": "<table><tr><td><b class=\"q4\">Hide of the Wild</b><span class=\"q\"><br>Item Level 62</span><br>Binds when equipped<table width=\"100%\"><tr><td>Back</td></tr></table><span>48 Armor</span><br><span>+8 Stamina</span><br><span>+10 Intellect</span></td></tr></table><table><tr><td>Requires Level 57<br><span class=\"q2\">Equip: Increases healing done by up to <span>42</span> and damage done by up to <span>14</span> for all magical spells and effects.</span><br></td></tr></table>", "il": 62}, {"s": "Chest", "id": 14340, "n": "Freezing Lich Robes", "q": 3, "icon": "inv_chest_cloth_46", "tt": "<table><tr><td><b class=\"q3\">Freezing Lich Robes</b><span class=\"q\"><br>Item Level 62</span><br>Binds when picked up<table width=\"100%\"><tr><td>Chest</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>88 Armor</span><br><span>+19 Stamina</span><br>+15 Frost Resistance<br>Durability 80 / 80</td></tr></table><table><tr><td>Requires Level 57<br><span class=\"q2\">Equip: Increases damage done by Frost spells and effects by up to 30.</span><br></td></tr></table>", "il": 62}, {"s": "Wrist", "id": 16683, "n": "Magister's Bindings", "q": 3, "icon": "inv_jewelry_ring_23", "tt": "<table><tr><td><b class=\"q3\">Magister's Bindings</b><span class=\"q\"><br>Item Level 57</span><br>Binds when equipped<table width=\"100%\"><tr><td>Wrist</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>35 Armor</span><br><span>+6 Stamina</span><br><span>+13 Intellect</span><br><span>+6 Spirit</span><br>Durability 30 / 30</td></tr></table><table><tr><td>Requires Level 52<br><span class=\"q2\">Equip: Your spells pierce 2 Magical Resistance.</span><br /><br /><span class=\"q\">Magister's Regalia (0/8)</span><div class=\"q0 indent\"><span>Magister's Belt</span><br /><span>Magister's Bindings</span><br /><span>Magister's Crown</span><br /><span>Magister's Gloves</span><br /><span>Magister's Leggings</span><br /><span>Magister's Mantle</span><br /><span>Magister's Robes</span><br /><span>Magister's Boots</span></div><br /><span class=\"q0\"><span>(2) Set : +8 All Resistances.</span><br /><span>(3) Set : Increases damage and healing done by magical spells and effects by up to 18.</span><br /><span>(4) Set : When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec. (Proc chance: 2%, 1m cooldown)</span><br /><span>(5) Set : Your spellcasts have a 5% chance to energize you for 200 mana. (Proc chance: 5%)</span><br /><span>(6) Set : Restores 8 mana per 5 sec.</span></span><br></td></tr></table>", "il": 57}, {"s": "Hands", "id": 16684, "n": "Magister's Gloves", "q": 3, "icon": "inv_gauntlets_17", "tt": "<table><tr><td><b class=\"q3\">Magister's Gloves</b><span class=\"q\"><br>Item Level 59</span><br>Binds when equipped<table width=\"100%\"><tr><td>Hands</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>52 Armor</span><br><span>+8 Stamina</span><br><span>+14 Intellect</span><br><span>+14 Spirit</span><br>Durability 30 / 30</td></tr></table><table><tr><td>Requires Level 54<br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>7</span>.</span><br /><br /><span class=\"q\">Magister's Regalia (0/8)</span><div class=\"q0 indent\"><span>Magister's Belt</span><br /><span>Magister's Bindings</span><br /><span>Magister's Crown</span><br /><span>Magister's Gloves</span><br /><span>Magister's Leggings</span><br /><span>Magister's Mantle</span><br /><span>Magister's Robes</span><br /><span>Magister's Boots</span></div><br /><span class=\"q0\"><span>(2) Set : +8 All Resistances.</span><br /><span>(3) Set : Increases damage and healing done by magical spells and effects by up to 18.</span><br /><span>(4) Set : When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec. (Proc chance: 2%, 1m cooldown)</span><br /><span>(5) Set : Your spellcasts have a 5% chance to energize you for 200 mana. (Proc chance: 5%)</span><br /><span>(6) Set : Restores 8 mana per 5 sec.</span></span><br></td></tr></table>", "il": 59}, {"s": "Waist", "id": 16685, "n": "Magister's Belt", "q": 3, "icon": "inv_belt_08", "tt": "<table><tr><td><b class=\"q3\">Magister's Belt</b><span class=\"q\"><br>Item Level 58</span><br>Binds when equipped<table width=\"100%\"><tr><td>Waist</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>46 Armor</span><br><span>+6 Stamina</span><br><span>+21 Intellect</span><br>Durability 30 / 30</td></tr></table><table><tr><td>Requires Level 53<br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>7</span>.</span><br><span class=\"q2\">Equip: Your spells pierce 1 Magical Resistance.</span><br /><br /><span class=\"q\">Magister's Regalia (0/8)</span><div class=\"q0 indent\"><span>Magister's Belt</span><br /><span>Magister's Bindings</span><br /><span>Magister's Crown</span><br /><span>Magister's Gloves</span><br /><span>Magister's Leggings</span><br /><span>Magister's Mantle</span><br /><span>Magister's Robes</span><br /><span>Magister's Boots</span></div><br /><span class=\"q0\"><span>(2) Set : +8 All Resistances.</span><br /><span>(3) Set : Increases damage and healing done by magical spells and effects by up to 18.</span><br /><span>(4) Set : When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec. (Proc chance: 2%, 1m cooldown)</span><br /><span>(5) Set : Your spellcasts have a 5% chance to energize you for 200 mana. (Proc chance: 5%)</span><br /><span>(6) Set : Restores 8 mana per 5 sec.</span></span><br></td></tr></table>", "il": 58}, {"s": "Legs", "id": 16687, "n": "Magister's Leggings", "q": 3, "icon": "inv_pants_06", "tt": "<table><tr><td><b class=\"q3\">Magister's Leggings</b><span class=\"q\"><br>Item Level 61</span><br>Binds when picked up<table width=\"100%\"><tr><td>Legs</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>76 Armor</span><br><span>+12 Stamina</span><br><span>+15 Intellect</span><br><span>+21 Spirit</span><br>Durability 65 / 65</td></tr></table><table><tr><td>Requires Level 56<br><span class=\"q2\">Equip: Improves your chance to hit by 0.9%.</span><br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>7</span>.</span><br /><br /><span class=\"q\">Magister's Regalia (0/8)</span><div class=\"q0 indent\"><span>Magister's Belt</span><br /><span>Magister's Bindings</span><br /><span>Magister's Crown</span><br /><span>Magister's Gloves</span><br /><span>Magister's Leggings</span><br /><span>Magister's Mantle</span><br /><span>Magister's Robes</span><br /><span>Magister's Boots</span></div><br /><span class=\"q0\"><span>(2) Set : +8 All Resistances.</span><br /><span>(3) Set : Increases damage and healing done by magical spells and effects by up to 18.</span><br /><span>(4) Set : When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec. (Proc chance: 2%, 1m cooldown)</span><br /><span>(5) Set : Your spellcasts have a 5% chance to energize you for 200 mana. (Proc chance: 5%)</span><br /><span>(6) Set : Restores 8 mana per 5 sec.</span></span><br></td></tr></table>", "il": 61}, {"s": "Feet", "id": 16682, "n": "Magister's Boots", "q": 3, "icon": "inv_boots_02", "tt": "<table><tr><td><b class=\"q3\">Magister's Boots</b><span class=\"q\"><br>Item Level 59</span><br>Binds when picked up<table width=\"100%\"><tr><td>Feet</td><th><span class=\"q1\">Cloth</span></th></tr></table><span>58 Armor</span><br><span>+7 Stamina</span><br><span>+14 Intellect</span><br><span>+14 Spirit</span><br>Durability 40 / 40</td></tr></table><table><tr><td>Requires Level 54<br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>9</span>.</span><br /><br /><span class=\"q\">Magister's Regalia (0/8)</span><div class=\"q0 indent\"><span>Magister's Belt</span><br /><span>Magister's Bindings</span><br /><span>Magister's Crown</span><br /><span>Magister's Gloves</span><br /><span>Magister's Leggings</span><br /><span>Magister's Mantle</span><br /><span>Magister's Robes</span><br /><span>Magister's Boots</span></div><br /><span class=\"q0\"><span>(2) Set : +8 All Resistances.</span><br /><span>(3) Set : Increases damage and healing done by magical spells and effects by up to 18.</span><br /><span>(4) Set : When struck in combat has a 2% chance of freezing the attacker in place for 3 sec. Can only occur once every 60 sec. (Proc chance: 2%, 1m cooldown)</span><br /><span>(5) Set : Your spellcasts have a 5% chance to energize you for 200 mana. (Proc chance: 5%)</span><br /><span>(6) Set : Restores 8 mana per 5 sec.</span></span><br></td></tr></table>", "il": 59}, {"s": "Finger", "id": 942, "n": "Freezing Band", "q": 4, "icon": "inv_jewelry_ring_07", "tt": "<table><tr><td><b class=\"q4\">Freezing Band</b><span class=\"q\"><br>Item Level 52</span><br>Binds when equipped<table width=\"100%\"><tr><td>Finger</td><th><span class=\"q1\"></span></th></tr></table></td></tr></table><table><tr><td>Requires Level 47<br><span class=\"q2\">Equip: Increases damage done by Frost spells and effects by up to 13.</span><br><br><span id=\"useText2\" class=\"q2\">Equip: When struck in combat has a 1% chance of inflicting 50 Frost damage to the attacker and freezing them for 5 sec. (Proc chance: 1%)</span><br></td></tr></table>", "il": 52}, {"s": "Finger", "id": 13001, "n": "Maiden's Circle", "q": 3, "icon": "inv_jewelry_ring_12", "tt": "<table><tr><td><b class=\"q3\">Maiden's Circle</b><span class=\"q\"><br>Item Level 61</span><br>Binds when equipped<table width=\"100%\"><tr><td>Finger</td><th><span class=\"q1\"></span></th></tr></table><span>+7 Intellect</span><br><span>+6 Spirit</span></td></tr></table><table><tr><td>Requires Level 55<br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>18</span>.</span><br></td></tr></table>", "il": 61}, {"s": "Trinket", "id": 12930, "n": "Briarwood Reed", "q": 3, "icon": "inv_misc_root_02", "tt": "<table><tr><td><b class=\"q3\">Briarwood Reed</b><span class=\"q\"><br>Item Level 60</span><br>Binds when picked up<br>Unique-Equipped<table width=\"100%\"><tr><td>Trinket</td><th><span class=\"q1\"></span></th></tr></table></td></tr></table><table><tr><td>Requires Level 55<br><span id=\"useText1\" class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to 15. This effect is doubled in Marsh and Swamp areas.</span><br><br><span id=\"useText3\" class=\"q2\">Equip: Unable to be tracked.</span><br></td></tr></table>", "il": 60}, {"s": "Trinket", "id": 13968, "n": "Eye of the Beast", "q": 3, "icon": "inv_jewelry_talisman_08", "tt": "<table><tr><td><b class=\"q3\">Eye of the Beast</b><span class=\"q\"><br>Item Level 63</span><br>Binds when picked up<br>Unique-Equipped<table width=\"100%\"><tr><td>Trinket</td><th><span class=\"q1\"></span></th></tr></table></td></tr></table><table><tr><td><span id=\"useText1\" class=\"q2\">Equip: Improves your chance to get a Critical Strike with Spells by 1.0%.</span><br><br><span id=\"useText2\" class=\"q2\">Use: Increases your Spell Hit chance by 7% for 20 sec. (5 Min Cooldown)</span><br></td></tr></table>", "il": 63}, {"s": "Two-hand", "id": 18534, "n": "Rod of the Ogre Magi", "q": 3, "icon": "inv_staff_32", "tt": "<table><tr><td><b class=\"q3\">Rod of the Ogre Magi</b><span class=\"q\"><br>Item Level 63</span><br>Binds when picked up<table width=\"100%\"><tr><td>Two-Hand</td><th><span class=\"q1\">Staff</span></th></tr></table><table width=\"100%\"><tr>\n    <td><span>86 - 130 Damage</span></td>\n    <th>Speed 2.70</th>\n</tr></table>(40.00 damage per second)<br><span>+14 Stamina</span><br><span>+20 Intellect</span><br><span>+11 Spirit</span><br>Durability 100 / 100</td></tr></table><table><tr><td>Requires Level 58<br><span class=\"q2\">Equip: Improves your chance to get a critical strike by 1.0%.</span><br><span class=\"q2\">Equip: Increases damage and healing done by magical spells and effects by up to <span>72</span>.</span><br></td></tr></table>", "il": 63}, {"s": "Ranged", "id": 13396, "n": "Skul's Ghastly Touch", "q": 3, "icon": "inv_misc_bone_elfskull_01", "tt": "<table><tr><td><b class=\"q3\">Skul's Ghastly Touch</b><span class=\"q\"><br>Item Level 60</span><br>Binds when picked up<table width=\"100%\"><tr><td>Ranged</td><th><span class=\"q1\">Wand</span></th></tr></table><table width=\"100%\"><tr>\n    <td><span>75 - 140 Shadow Damage</span></td>\n    <th>Speed 1.80</th>\n</tr></table>(59.72 damage per second)<br>+3 Shadow Resistance<br>Durability 65 / 65</td></tr></table><table><tr><td>Requires Level 55<br><span class=\"q2\">Equip: Increases damage done by Shadow spells and effects by up to 14.</span><br></td></tr></table>", "il": 60}];
+
 const CC={warrior:'#C69B6D',paladin:'#F48CBA',hunter:'#AAD372',rogue:'#FFF468',priest:'#FFFFFF',shaman:'#0070DD',mage:'#3FC7EB',warlock:'#8788EE',druid:'#FF7C0A'};
 // profession glyphs: stand-ins for the real spell icons (GetSpellTexture) in game
 const P={
@@ -295,30 +432,117 @@ document.getElementById('rows').innerHTML=h;
 
 const TABS=['Guild','Hit List','Guild Chat','Calendar','Loot','Character','Export','Attunements','Professions'];
 function tabs(id,on){document.getElementById(id).innerHTML=TABS.map(t=>`<div class="tab ${t===on?'on':''}">${t}${t==='Calendar'?'<span class="n">2</span>':''}</div>`).join('')}
-tabs('tabs1','Guild');tabs('tabs2','Calendar');
 
-// calendar list
-const EV=[['December'],['Mon 21','8:30 PM',"Onyxia's Lair",'40-player','29/40','c',1],['Wed 23','8:30 PM','Barrow Deeps','10-player','9/10','c'],['Mon 28','8:30 PM','Hyjal Summit','20-player','14/20','t'],['Wed 30','8:30 PM','Barrow Deeps','10-player','6/10',''],['January'],['Mon 4','8:30 PM','Hyjal Summit','20-player','3/20',''],['Wed 6','8:30 PM','Barrow Deeps','10-player','1/10','x']];
+
 const ST={c:'<span style="color:#19ff19">✓</span>',t:'<span style="color:#ffd100">?</span>',x:'<span style="color:#ff2020">✕</span>','':'<span style="color:#7f7f7f">·</span>'};
-document.getElementById('evlist').innerHTML=EV.map(e=>e.length===1?`<div class="month">${e[0]}</div>`:
- `<div class="ev ${e[6]?'sel':''}"><div class="d">${e[0]}<small>${e[1]}</small></div><div class="nm">${e[2]}<small>${e[3]}</small></div><div class="c">${e[4]}</div><div class="st">${ST[e[5]]}</div></div>`).join('');
-
-// roles
 const roleIcon={
  tank:'<div class="ri" style="background:radial-gradient(#3a5fa0,#14264a)"><svg width="10" height="11" viewBox="0 0 10 11"><path d="M5 0l5 2v3c0 3-2 5-5 6-3-1-5-3-5-6V2z" fill="#dfe8ff"/></svg></div>',
  heal:'<div class="ri" style="background:radial-gradient(#3f8a3a,#163a14)"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 0h3v3.5H10v3H6.5V10h-3V6.5H0v-3h3.5z" fill="#e6ffe0"/></svg></div>',
  dps:'<div class="ri" style="background:radial-gradient(#a03a2a,#4a1410)"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M10 0L4 6l1 1 6-6zM1 7l3 3M2 10l-2 1 1-2z" stroke="#ffe6dc" stroke-width="1.3" fill="#ffe6dc"/></svg></div>'};
-function role(id,ic,label,list,tent){
-  const coming=list.length;
-  let h=`<div class="rolehd">${roleIcon[ic]}${label}<b>${coming}</b></div>`;
-  h+='<div class="list">'+list.map(s=>`<div class="su"><span class="lv">${s[2]}</span><span style="color:${CC[s[1]]}">${s[0]}</span><span class="sp">${s[3]}</span></div>`).join('')+'</div>';
-  if(!coming) h+=`<div class="empty">Nobody yet</div>`;
-  if(tent&&tent.length){h+=`<div style="font-size:11px;color:var(--grey);margin:6px 0 2px">Tentative</div>`+'<div class="list">'+tent.map(s=>`<div class="su t"><span class="lv">${s[2]}</span><span style="color:${CC[s[1]]}">${s[0]}</span><span class="sp">${s[3]}</span></div>`).join('')+'</div>'}
+
+// ---------- tabs: Guild Chat only when Perpetua is the guild window; Export moved into the cog menu ----------
+const TABS2=['Guild','Hit List','Calendar','Loot','Character','Attunements','Professions'];
+function tabs2(id,on){document.getElementById(id).innerHTML=TABS2.map(t=>`<div class="tab ${t===on?'on':''}">${t}${t==='Calendar'?'<span class="n">2</span>':''}</div>`).join('')}
+tabs2('tabs1','Guild');tabs2('tabs3','Hit List');tabs2('tabs4','Calendar');tabs2('tabs5','Character');tabs2('tabs6','Character');
+
+// ---------- Hit List (sample data: guildmates on the left, made-up enemies on the right) ----------
+const LED=[['Brakka Stonefist','warrior',412,120],['Soul Keeper','warlock',306,141],['Apollo Fletcher','hunter',254,98],['Damndionic Mage','mage',198,77],
+ ['Ayadurzu Tidecaller','shaman',121,64],['Abraxos Cupcake','druid',117,59],['Mista Dworf','warrior',96,88],['Baba Rangus','paladin',71,40],['Abrak Forever','priest',52,61],
+ ['Airo Sham','shaman',44,30],['Elowen','druid',33,21],['Astro Dre','paladin',28,36],['Atheros Winterbourne','hunter',12,19],['Kelthas Ashvale','rogue',4,9]];
+document.getElementById('ledger').innerHTML=LED.map((r,i)=>`<div class="row ${i===0?'sel':''}"><div class="r dim" style="width:30px">${i+1}</div>
+ <div class="nm" style="width:200px;color:${CC[r[1]]}">${r[0]}</div><div class="r num" style="width:58px">${r[2]}</div><div class="r num grey" style="width:68px">${r[3]}</div></div>`).join('');
+const KM=[['Grimtusk','warrior',60,'Blood Oath',9],['Vexxa','rogue',58,'Blood Oath',7],['Zul\'kesh','shaman',55,'',6],['Morthak','warlock',60,'Night Watch',5],['Ashbane','hunter',47,'',5]];
+const KB=[['Vexxa','rogue',58,'Blood Oath',4],['Drogath','warrior',60,'Night Watch',3],['Selvira','mage',60,'',2]];
+const fl=(a)=>a.map((r,i)=>`<div class="kv"><span class="dim" style="width:18px">${i+1}.</span><span class="v"><span style="color:${CC[r[1]]}">${r[0]}</span><span class="tag">${r[2]}${r[3]?' &lt;'+r[3]+'&gt;':''}</span></span><span class="x">×${r[4]}</span></div>`).join('');
+document.getElementById('fights').innerHTML=`<div style="font-size:16px;color:${CC.warrior}">Brakka Stonefist</div>
+ <div class="meta" style="margin-top:3px"><span style="color:#fff">412</span> <span>kills</span> · <span style="color:#fff">120</span> <span>deaths</span></div>
+ <div class="kv" style="margin-top:12px"><span class="k">Nemesis</span><span class="v"><span style="color:${CC.rogue}">Vexxa</span><span class="tag">58</span></span><span class="x">4–9</span></div>
+ <div class="sec">Killed most</div>${fl(KM)}<div class="sec">Killed by most</div>${fl(KB)}`;
+
+// ---------- Calendar ----------
+const EV2=[['December'],['Mon 21',"Onyxia's Lair",'29/40','c',1],['Wed 23','Barrow Deeps','9/10','c'],['Mon 28','Hyjal Summit','14/20','t'],['Wed 30','Barrow Deeps','6/10',''],['January'],['Mon 4','Hyjal Summit','3/20',''],['Wed 6','Barrow Deeps','1/10','x']];
+document.getElementById('evlist').innerHTML=EV2.map(e=>e.length===1?`<div class="month">${e[0]}</div>`:
+ `<div class="ev ${e[4]?'sel':''}" style="height:28px"><div class="d" style="width:56px">${e[0]}</div><div class="nm">${e[1]}</div><div class="c">${e[2]}</div><div class="st">${ST[e[3]]}</div></div>`).join('');
+function role2(id,ic,label,list,tent){
+  let h=`<div class="rolehd">${roleIcon[ic]}${label}<b>${list.length}</b></div><div class="list">`+list.map(s=>`<div class="su"><span style="color:${CC[s[1]]}">${s[0]}</span><span class="sp">${s[2]}</span></div>`).join('')+'</div>';
+  if(tent&&tent.length) h+=`<div style="font-size:11px;color:var(--grey);margin-top:4px">Tentative: ${tent.map(s=>`<span style="color:${CC[s[1]]};opacity:.7">${s[0]}</span>`).join(', ')}</div>`;
   document.getElementById(id).innerHTML=h;
 }
-role('tanks','tank','Tanks',[['Brakka Stonefist','warrior',60,'Prot'],['Abraxos Cupcake','druid',60,'Feral']],[['Mista Dworf','warrior',37,'Prot']]);
-role('heals','heal','Healers',[['Ayadurzu Tidecaller','shaman',60,'Resto'],['Abrak Forever','priest',60,'Holy'],['Baba Rangus','paladin',60,'Holy'],['Elowen','druid',52,'Resto'],['Avaleera Elentari','priest',60,'Disc'],['Astro Dre','paladin',60,'Holy'],['Big Chungess','shaman',60,'Resto'],['Brightwell','priest',60,'Holy']],[['Bigger Chungess','paladin',58,'Holy']]);
-role('dps','dps','Damage',[['Damndionic Mage','mage',60,'Frost'],['Soul Keeper','warlock',60,'Affli'],['Apollo Fletcher','hunter',58,'BM'],['Blue Cupcake','mage',60,'Fire'],['Kaelrin','rogue',60,'Combat'],['Vexmora','warlock',60,'Affli'],['Thornbeard','warrior',60,'Fury'],['Sylvarra','hunter',60,'MM'],['Grimshade','rogue',60,'Combat'],['Frostwick','mage',60,'Frost'],['Ironvale','warrior',60,'Fury'],['Nyxara','warlock',60,'Destro'],['Pelleas','hunter',60,'MM'],['Rattle','rogue',60,'Combat'],['Moonfen','druid',60,'Balance'],['Saltmarrow','mage',60,'Frost'],['Tygrez','warrior',60,'Fury'],['Ashwyn','priest',60,'Shadow'],['Korvash','warlock',60,'Affli']],[['Airo Sham','shaman',44,'Enh'],['Ojin','hunter',60,'BM']]);
+role2('tanks','tank','Tanks',[['Brakka Stonefist','warrior','Prot'],['Abraxos Cupcake','druid','Feral']],[['Mista Dworf','warrior']]);
+role2('heals','heal','Healers',[['Ayadurzu Tidecaller','shaman','Resto'],['Abrak Forever','priest','Holy'],['Baba Rangus','paladin','Holy'],['Elowen','druid','Resto'],['Avaleera Elentari','priest','Disc'],['Astro Dre','paladin','Holy'],['Big Chungess','shaman','Resto'],['Brightwell','priest','Holy']],[['Bigger Chungess','paladin']]);
+role2('dps','dps','Damage',[['Damndionic Mage','mage','Frost'],['Soul Keeper','warlock','Affli'],['Apollo Fletcher','hunter','BM'],['Blue Cupcake','mage','Fire'],['Kaelrin','rogue','Combat'],['Vexmora','warlock','Affli'],['Thornbeard','warrior','Fury'],['Sylvarra','hunter','MM'],['Grimshade','rogue','Combat'],['Frostwick','mage','Frost'],['Ironvale','warrior','Fury'],['Nyxara','warlock','Destro'],['Pelleas','hunter','MM'],['Rattle','rogue','Combat'],['Moonfen','druid','Balance'],['Saltmarrow','mage','Frost'],['Tygrez','warrior','Fury'],['Ashwyn','priest','Shadow'],['Korvash','warlock','Affli']],[['Airo Sham','shaman'],['Ojin','hunter']]);
+
+// ---------- Talents (Forever's real mage trees, from Wowhead's Forever talent calculator) ----------
+const TL=TALENTS.trees, BUDGET={Arcane:18,Fire:0,Frost:33};
+const byId={};TL.forEach(tr=>tr.t.forEach(t=>{byId[t.id]=t;t.tree=tr.n;t.p=0}));
+function build(tr,B){
+  let spent=0;const reqOk=t=>t.req.every(q=>byId[q.id].p>=q.qty);
+  const prio=t=>(t.m===1?0:1)+(TL.some(x=>x.t.some(y=>y.req.some(q=>q.id===t.id)))?-1:0);
+  for(let row=0;row<7&&spent<B;row++){
+    const goal=Math.min(B,row<6?5*(row+1):spent+1);
+    const cands=tr.t.filter(t=>t.r===row).sort((a,b)=>prio(a)-prio(b)||a.c-b.c);
+    for(const t of cands){ if(spent<row*5||!reqOk(t))continue; while(t.p<t.m&&spent<goal){t.p++;spent++} }
+  }
+  for(const t of tr.t){ while(spent<B&&t.p<t.m&&t.r<6&&reqOk(t)&&spent>=t.r*5){t.p++;spent++} }
+  tr.spent=spent;
+}
+TL.forEach(tr=>build(tr,BUDGET[tr.n]));
+const total=TL.reduce((a,t)=>a+t.spent,0);
+document.getElementById('tsum').innerHTML=`${TL.map(t=>`${t.n} <em>${t.spent}</em>`).join(' · ')} &nbsp;·&nbsp; <em>${51-total}</em> unspent`;
+const X=c=>22+c*56, Y=r=>40+r*66, TW=244, TOP=84;
+function talTip(t){
+  const tr=TL.find(x=>x.n===t.tree), shown=Math.max(1,t.p);
+  let h=`<div class="t">${t.n}</div><div>Rank ${t.p}/${t.m}</div>`;
+  if(tr.spent<t.rp) h+=`<div class="r">Requires ${t.rp} points in ${t.tree} Talents</div>`;
+  t.req.forEach(q=>{const s=byId[q.id];if(s.p<q.qty)h+=`<div class="r">Requires ${q.qty} point${q.qty>1?'s':''} in ${s.n}</div>`});
+  h+=`<div class="g" style="margin-top:2px">${t.d[shown]}</div>`;
+  if(t.p>0&&t.p<t.m) h+=`<div style="margin-top:8px">Next rank:</div><div class="g">${t.d[t.p+1]}</div>`;
+  return h;
+}
+let th='';
+TL.forEach((tr,i)=>{
+  const L=14+i*(TW+10);
+  th+=`<div class="tree" style="left:${L}px;top:${TOP}px;width:${TW}px;height:512px"><div class="bg" style="background-image:url(${tr.bg})"></div><div class="shade"></div>
+   <div class="th">${tr.n}<b>${tr.spent}</b></div>`;
+  tr.t.forEach(t=>t.req.forEach(q=>{const s=byId[q.id],on=s.p>=q.qty&&t.p>0?'on':'';
+    if(s.c===t.c) th+=`<div class="arrow v ${on}" style="left:${X(t.c)+16}px;top:${Y(s.r)+40}px;width:4px;height:${Y(t.r)-Y(s.r)-48}px"></div>`;
+    else if(s.r===t.r) th+=`<div class="arrow h ${on}" style="left:${X(s.c)+40}px;top:${Y(t.r)+16}px;height:4px;width:${X(t.c)-X(s.c)-48}px"></div>`;
+    else th+=`<div class="arrow ${on}" style="left:${Math.min(X(s.c)+40,X(t.c)+16)}px;top:${Y(s.r)+16}px;height:4px;width:${Math.abs(X(t.c)+20-(X(s.c)+40))}px"></div>
+      <div class="arrow v ${on}" style="left:${X(t.c)+16}px;top:${Y(s.r)+16}px;width:4px;height:${Y(t.r)-Y(s.r)-24}px"></div>`;
+  }));
+  tr.t.forEach(t=>{const st=t.p===t.m?'max':t.p>0?'part':'lock';
+    th+=`<div class="tal ${st}" data-id="${t.id}" style="left:${X(t.c)}px;top:${Y(t.r)}px"><img src="https://wow.zamimg.com/images/wow/icons/large/${t.icon}.jpg" alt=""><div class="ring"></div><div class="rk">${t.p}</div></div>`});
+  th+='</div>';
+});
+document.getElementById('trees').innerHTML=th;
+// pin the tooltip of the Frost tree's first partly-spent talent (or its capstone)
+{const fr=TL[2];const t=fr.t.find(x=>x.p>0&&x.p<x.m)||fr.t.find(x=>x.r===6);
+ const pin=document.getElementById('pin');pin.innerHTML=talTip(t);
+ const L=14+2*(TW+10)+X(t.c);pin.style.left=(L-310)+'px';pin.style.top=(TOP+Y(t.r)-4)+'px';}
+
+// ---------- Gear (Forever item tooltips from Wowhead) ----------
+const G=GEAR;const left=G.slice(0,6),right=G.slice(6,14),weap=G.slice(14);
+let gh='';
+const slot=(g,x,y,r)=>`<div class="slot ${r?'r':''}" data-g="${G.indexOf(g)}" style="left:${x}px;top:${y}px;width:${r?260:260}px"><img class="qb${g.q}" src="https://wow.zamimg.com/images/wow/icons/large/${g.icon}.jpg" alt=""><div class="nm"><span class="q${g.q}c">${g.n}</span><small>${g.s}</small></div></div>`;
+left.forEach((g,i)=>gh+=slot(g,26,98+i*54));
+right.forEach((g,i)=>gh+=slot(g,494,98+i*54,true));
+weap.forEach((g,i)=>gh+=slot(g,i?420:190,98+7*54+4+48));
+document.getElementById('doll').innerHTML=gh;
+document.getElementById('stats').innerHTML=`<div class="sec" style="margin-top:0">Stats <span class="tag">(sample)</span></div>
+ ${[['Health','3,480'],['Mana','5,920'],['Armor','612'],['Stamina','112'],['Intellect','236'],['Spirit','98'],['Spell crit','6.1%'],['Spell hit','3%']].map(k=>`<div class="kv"><span class="k">${k[0]}</span><span class="v num" style="text-align:right">${k[1]}</span></div>`).join('')}
+ <div class="sec">Resistances</div>
+ ${[['Fire','0','#ff6a3d'],['Nature','10','#4fd14f'],['Frost','15','#5fb3ff'],['Shadow','0','#a58bff'],['Arcane','0','#e8e8e8']].map(k=>`<div class="kv"><span class="k" style="color:${k[2]}">${k[0]}</span><span class="v num" style="text-align:right">${k[1]}</span></div>`).join('')}`;
+{const g=G[4];const p=document.getElementById('gpin');p.innerHTML=g.tt;p.style.left='790px';p.style.top='290px';}
+document.querySelector('#w6 .stats').style.display='block';
+
+// ---------- live tooltips on hover ----------
+const tip=document.getElementById('ltt');
+document.addEventListener('mouseover',e=>{
+  const t=e.target.closest('.tal'),s=e.target.closest('.slot');
+  if(t){tip.innerHTML=talTip(byId[t.dataset.id]);}else if(s){tip.innerHTML=G[s.dataset.g].tt;}else{tip.style.display='none';return}
+  const r=(t||s).getBoundingClientRect();tip.style.display='block';tip.style.left=(r.right+window.scrollX+8)+'px';tip.style.top=(r.top+window.scrollY)+'px';
+});
+
 </script>
 </body>
 </html>
