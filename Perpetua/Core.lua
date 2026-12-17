@@ -71,8 +71,10 @@ events:SetScript("OnEvent", function(_, event, ...)
     if ... == "Perpetua" then
       PerpetuaDB = PerpetuaDB or {}
       PerpetuaCharDB = PerpetuaCharDB or {}
-      -- Left over from Hide Olympus (removed in 2.17) and the in-game forums (never opened to members).
+      -- Left over from Hide Olympus (removed in 2.17), the in-game forums (never opened to members) and the
+      -- pre-raid gear lists (removed in 2.33).
       PerpetuaDB.olympus, PerpetuaDB.forumRead = nil, nil
+      PerpetuaDB.gearTicks, PerpetuaDB.gearKind = nil, nil
       ns.T.applyDark()
     end
   elseif event == "PLAYER_LOGIN" then

@@ -2111,9 +2111,6 @@ local TABS = {
   { "Loot", buildLoot, renderLoot, group = "Guild" },
   { "Character", buildCharacter, renderCharacter, group = "You" },
   { "Export", buildExport, function() ns.renderExport() end, group = "You" },
-  -- Only for players with a gear list (PreRaidUI.lua).
-  { "Pre-raid", function(page) ns.buildPreRaid(page) end, function() ns.renderPreRaid() end, group = "You",
-    onlyIf = function() return ns.gearListsVisible and ns.gearListsVisible() end },
   -- Setup is for linking this character to the site: once the site lists it, it leaves the sidebar (still there on
   -- /ppta setup, and while it's the page you're on).
   { "Setup", buildSetup, renderSetup, group = "You", unlinkedOnly = true },
@@ -2135,7 +2132,6 @@ local NAV = {
   Professions = { "Trade_BlackSmithing", "" },
   Loot = { "INV_Misc_Bag_10", "" },
   Export = { "INV_Scroll_05", "Your profile for perpetua.gg" },
-  ["Pre-raid"] = { "INV_Helmet_03", "" },
   Setup = { "INV_Misc_Book_09", "Link your characters to perpetua.gg" },
   Welcome = { "INV_BannerPVP_02", "" },
 }

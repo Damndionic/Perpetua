@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Pre-raid lists removed**: the Pre-raid page, the gear list tooltips and the loot roll line are gone.
+- **Guild**: Show offline now starts off, so the list opens on who's online.
+
 ## 2.32.0
 
 - **Gear lists**: refreshed list data, and a spec switch on lists that cover two specs.

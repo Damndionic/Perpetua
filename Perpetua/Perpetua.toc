@@ -23,9 +23,6 @@ PvP.lua
 HitBook.lua
 ShitList.lua
 RecipeTotals.lua
-PreRaidData.lua
-PreRaid.lua
-PreRaidUI.lua
 Roster.lua
 GuildUI.lua
 GuildChat.lua

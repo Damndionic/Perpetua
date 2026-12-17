@@ -189,7 +189,7 @@ end
 ns.guildActions = A
 
 -- Sorted by the last column (online first, then most recently seen) until a header is clicked.
-local R = { showOffline = true, alts = false, filter = "", sort = 8, desc = false, selected = nil }
+local R = { showOffline = false, alts = false, filter = "", sort = 8, desc = false, selected = nil }
 
 -- ---------- right-click menu ----------
 

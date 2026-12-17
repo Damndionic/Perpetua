@@ -14,7 +14,7 @@ SIM_boot(toc, saved, "", 1440, 900, files)
 SIM_fastForward(12)
 local ns = SIM.ns
 ns.toggle()
-local tabs = { "Guild", "Guild Info", "Guild Chat", "Calendar", "Loot", "Character", "Attunements", "Professions", "Export", "Setup", "Pre-raid" }
+local tabs = { "Guild", "Guild Info", "Guild Chat", "Calendar", "Loot", "Character", "Attunements", "Professions", "Export", "Setup" }
 for _, t in ipairs(tabs) do
   SIM.pcall(ns.showTab, t)
   local json = SIM_render()
