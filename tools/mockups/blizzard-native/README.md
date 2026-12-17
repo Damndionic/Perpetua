@@ -8,12 +8,12 @@ game font (Friz Quadrata; the mock uses Quattrocento, a close web lookalike), ta
 selected row like the quest log.
 
 Less is more:
-- **Guild roster** has six columns: online dot, level, name, rank, spec, zone. Last online, item level, professions
+- **Guild roster** has five columns: online dot, level, name, rank, spec. Last online, zone, item level, professions
   and notes are gone (the Professions page covers who can make what).
 - **Show offline** is off by default, so the list is the people online. A green dot marks them; alts grouped under
   their main show no dot.
 - **The window** is about 780 px wide instead of 1000.
-- **Clicking a member** shows only their name, level, race, class, rank, where they are, and Whisper / Invite / Rank.
+- **Clicking a member** shows only their name, level, race, class, rank, online, and Whisper / Invite / Rank.
 - **Calendar**: raid list on the left. The selected raid shows the time, the officer's note, your status, the count,
   and tanks, healers and damage with level and spec.
 

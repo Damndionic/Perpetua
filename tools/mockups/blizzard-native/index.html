@@ -191,7 +191,7 @@
   <div class="inset" style="left:14px;top:468px;width:752px;height:56px"></div>
   <div class="detail" style="left:26px;top:476px;width:400px">
     <div style="font-size:14px"><span style="color:#C69B6D">Brakka Stonefist</span> <span style="color:var(--grey);font-size:12px">· Level 60 Dwarf Warrior · Veteran</span></div>
-    <div style="margin-top:5px;color:var(--grey)"><span class="ol" style="margin:0 5px 0 0"></span><span style="color:var(--white)">Online</span> · Blackrock Mountain</div>
+    <div style="margin-top:5px;color:var(--grey)"><span class="ol" style="margin:0 5px 0 0"></span><span style="color:var(--white)">Online</span></div>
   </div>
   <div class="btn" style="left:458px;top:484px;width:92px">Whisper</div>
   <div class="btn" style="left:558px;top:484px;width:92px">Invite</div>
@@ -273,7 +273,7 @@ const R=[
  ['Mista Dworf','warrior',37,'Member','Arms',30,[['Mining',160],['Blacksmithing',150]],'','Arathi Highlands'],
  ['Soul Keeper','warlock',60,'Officer','Affliction',59,[['Tailoring',300],['Enchanting',300]],'Guild Banker','Stormwind City'],
 ];
-const COLS=[['',24],['Lvl',38,'r'],['Name',212,'','sort'],['Rank',118],['Spec',150],['Zone',206]];
+const COLS=[['',24],['Lvl',38,'r'],['Name',290,'','sort'],['Rank',180],['Spec',216]];
 document.getElementById('hdr').innerHTML=COLS.map(c=>`<div class="${c[2]||''} ${c[3]||''}" style="width:${c[1]}px">${c[0]}</div>`).join('');
 const prof=(p)=>`<span class="prof"><span class="pi" style="background:${P[p[0]][0]}"><svg viewBox="0 0 10 10">${P[p[0]][1]}</svg></span><span class="${p[1]>=300?'skill-max':'grey'}">${p[1]}</span></span>`;
 let h='';
@@ -282,14 +282,13 @@ R.forEach(r=>{
   h+=`<div class="row ${sel?'sel':''} ${hov?'hov':''}">
    <div style="width:24px"><span class="ol" title="Online"></span></div>
    <div class="r" style="width:38px">${r[2]}</div>
-   <div class="nm" style="width:212px;color:${CC[r[1]]}">${r[0]}${r[10]?'<span class="you">(you)</span>':''}${r[9]?` <span class="dim" style="font-size:11px">+${r[9].length}</span>`:''}</div>
-   <div style="width:118px">${r[3]}</div>
-   <div class="grey" style="width:150px">${r[4]||'<span class="dim">—</span>'}</div>
-   <div style="width:206px">${r[8]}</div></div>`;
+   <div class="nm" style="width:290px;color:${CC[r[1]]}">${r[0]}${r[10]?'<span class="you">(you)</span>':''}${r[9]?` <span class="dim" style="font-size:11px">+${r[9].length}</span>`:''}</div>
+   <div style="width:180px">${r[3]}</div>
+   <div class="grey" style="width:216px">${r[4]||'<span class="dim">—</span>'}</div></div>`;
   (r[9]||[]).forEach(a=>{
     h+=`<div class="row alt"><div style="width:24px"></div>
     <div class="r" style="width:38px">${a[2]}</div>
-    <div class="nm" style="width:212px">└ ${a[0]}</div><div style="width:118px">${a[3]}</div><div style="width:150px"></div><div style="width:206px"></div></div>`;
+    <div class="nm" style="width:290px">└ ${a[0]}</div><div style="width:180px">${a[3]}</div><div style="width:216px"></div></div>`;
   });
 });
 document.getElementById('rows').innerHTML=h;
