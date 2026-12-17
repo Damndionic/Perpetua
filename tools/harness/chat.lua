@@ -27,6 +27,11 @@ local GC = ns.guildChat
 local function lines() local out = {} for _, l in ipairs(GC.log._lines or {}) do out[#out + 1] = type(l) == "string" and strip(l) or "<secret>" end return out end
 local function has(text) for _, l in ipairs(lines()) do if l:find(text, 1, true) then return true end end return false end
 
+-- Guild Chat is a tab only with "Use as the guild window" on.
+ns.showTab("Guild Chat")
+check("Guild Chat is no tab without the guild window", ns.currentTabForTest() == "Guild")
+PerpetuaDB.guildTakeover = true
+
 -- empty history: asks for it
 ns.showTab("Guild Chat")
 GC.page._scripts.OnShow(GC.page)

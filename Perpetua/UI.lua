@@ -6,7 +6,8 @@ local safe, try, T = ns.safe, ns.try, ns.T
 
 local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:15|t"
 local NOT_READY = "|cff7a8298—|r"
-local ROW_H = 24 -- 24, not 26: two more rows of the guild in view, still room for a 15px icon
+local MEDIA_DOT = "Interface\\AddOns\\Perpetua\\Media\\dot"
+local ROW_H = 20 -- the game's list rows (Who, Communities) are about this tall
 
 local main, tabs, pages, current = nil, {}, {}, nil
 ns.selected = nil -- name shown in the Character tab
@@ -45,13 +46,18 @@ end
 
 local function List(parent, cols, onSort)
   local L = { rows = {}, cols = cols }
+  -- The list sits in an inset well, like the game's lists.
+  local well = CreateFrame("Frame", nil, parent)
+  well:SetPoint("TOPLEFT", -2, 2); well:SetPoint("BOTTOMRIGHT", 2, -2)
+  T.inset(well)
+  L.well = well
   local header = CreateFrame("Frame", nil, parent)
   header:SetPoint("TOPLEFT", 0, 0)
   header:SetPoint("TOPRIGHT", -26, 0)
   header:SetHeight(22)
-  local underline = T.fill(header, "ARTWORK", T.C.gold, 0.25)
-  underline:SetHeight(1)
-  underline:SetPoint("BOTTOMLEFT"); underline:SetPoint("BOTTOMRIGHT")
+  -- Column headers like the game's (WhoFrameColumnHeader): a dark bar, lit along the top, a black seam between columns.
+  local hbg = T.gradient(header, "BACKGROUND", "VERTICAL", { 0.13, 0.12, 0.10 }, 1, { 0.23, 0.21, 0.18 }, 1); hbg:SetAllPoints()
+  local hshine = T.fill(header, "BORDER", { 1, 0.92, 0.78 }, 0.12); hshine:SetHeight(1); hshine:SetPoint("TOPLEFT"); hshine:SetPoint("TOPRIGHT")
   local x = 12
   for i, c in ipairs(cols) do
     local h = CreateFrame("Button", nil, header)
@@ -59,11 +65,12 @@ local function List(parent, cols, onSort)
     h:SetSize(c[2], 22)
     local fs = T.text(h, "label", c[3])
     fs:SetAllPoints()
-    fs:SetText(c[1]:upper())
+    fs:SetText(c[1])
     h.label = fs
-    -- The sorted column: its title in pale with a short gold rule under it, on the side the text sits.
-    h.mark = T.fill(h, "ARTWORK", T.C.gold, 1); h.mark:SetHeight(2); h.mark:SetWidth(14); h.mark:Hide()
-    h.mark:SetPoint(c[3] == "RIGHT" and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, 0)
+    local seam = T.fill(header, "ARTWORK", { 0, 0, 0 }, 1); seam:SetWidth(1); seam:SetPoint("TOP", h, "TOPRIGHT", 4, 0); seam:SetPoint("BOTTOM", h, "BOTTOMRIGHT", 4, 0)
+    -- The sorted column: a small gold arrow beside its title, on the side the text sits.
+    h.mark = h:CreateFontString(nil, "OVERLAY"); h.mark:SetFontObject(T.fonts.label); h.mark:SetText("v"); h.mark:Hide()
+    h.mark:SetPoint(c[3] == "RIGHT" and "RIGHT" or "LEFT", h, c[3] == "RIGHT" and "LEFT" or "LEFT", c[3] == "RIGHT" and -2 or ((fs.GetStringWidth and fs:GetStringWidth() or 30) + 4), 0)
     if onSort then
       h:SetScript("OnClick", function() onSort(i) end)
       h:SetScript("OnEnter", function() fs:SetTextColor(T.C.pale[1], T.C.pale[2], T.C.pale[3]) end)
@@ -79,6 +86,7 @@ local function List(parent, cols, onSort)
       local on = (c.from or j) == i
       local k = on and T.C.pale or T.C.gold
       c.header.label:SetTextColor(k[1], k[2], k[3])
+      c.header.mark:SetText(desc and "v" or "^")
       c.header.mark:SetShown(on)
     end
   end
@@ -99,14 +107,17 @@ local function List(parent, cols, onSort)
     r:SetHeight(ROW_H)
     r:SetPoint("RIGHT", child, "RIGHT")
     -- Every other row a breath lighter, so the eye can follow a row across; a soft gold wash on hover.
-    r.zebra = T.fill(r, "BACKGROUND", T.C.text, 0.03); r.zebra:SetAllPoints()
-    local hl = T.fill(r, "HIGHLIGHT", T.C.gold, 0.07)
+    r.zebra = T.fill(r, "BACKGROUND", T.C.text, 0.025); r.zebra:SetAllPoints()
+    local hl = T.fill(r, "HIGHLIGHT", T.C.sel, 0.18)
     hl:SetAllPoints()
     r.bar = T.fill(r, "ARTWORK", { 1, 1, 1 }, 1)
     r.bar:SetPoint("TOPLEFT", 0, -1); r.bar:SetPoint("BOTTOMLEFT", 0, 1); r.bar:SetWidth(3)
-    r.selFill = T.gradient(r, "BACKGROUND", "HORIZONTAL", T.C.gold, 0.14, T.C.gold, 0.04)
+    -- Selected: the quest log's blue bar, lit along its top and bottom edges.
+    r.selFill = T.gradient(r, "BACKGROUND", "HORIZONTAL", T.C.sel, 0.40, T.C.sel, 0.16)
     r.selFill:SetAllPoints()
-    r.selEdge = T.corners(r, 6, T.C.gold, 0.75)
+    local e1 = T.fill(r, "BORDER", { 0.59, 0.75, 1 }, 0.35); e1:SetHeight(1); e1:SetPoint("TOPLEFT"); e1:SetPoint("TOPRIGHT")
+    local e2 = T.fill(r, "BORDER", { 0.59, 0.75, 1 }, 0.35); e2:SetHeight(1); e2:SetPoint("BOTTOMLEFT"); e2:SetPoint("BOTTOMRIGHT")
+    r.selEdge = { SetShown = function(_, on) e1:SetShown(on); e2:SetShown(on) end }
     r.cells, r.pills = {}, {}
     local cx = 12
     for c, col in ipairs(cols) do
@@ -228,7 +239,7 @@ ns.List = List -- GuildUI.lua's roster uses it too
 -- ---------- text canvas (Character tab) ----------
 -- Two scrolling columns of lines; item lines are buttons with the item's tooltip.
 
-local LINE_H = { name = 30, heading = 26, body = 21, small = 21, muted = 19 }
+local LINE_H = { name = 24, heading = 22, body = 19, small = 18, muted = 17 }
 
 local function Canvas(parent, layout)
   local C = { lines = {}, rules = {}, used = 0, usedRules = 0, y = { 0, 0 }, col = 1 }
@@ -246,8 +257,19 @@ local function Canvas(parent, layout)
     local w = scroll:GetWidth() or 0
     if w < 200 then return end
     local half = math.floor(w / 2)
-    if layout then COL_X, COL_W = { 6, 6 }, w - 24 else COL_X, COL_W = { 6, half + 14 }, half - 34 end
+    if layout then COL_X, COL_W = { 6, 6 }, w - 24 else COL_X, COL_W = { 10, half + 14 }, half - 30 end
     child:SetWidth(w)
+    -- Two columns sit in two inset wells, like the game's two-pane windows.
+    if not layout then
+      C.wells = C.wells or {}
+      for i = 1, 2 do
+        local well = C.wells[i]
+        if not well then well = CreateFrame("Frame", nil, parent); well:SetFrameLevel(math.max(0, scroll:GetFrameLevel() - 1)); T.inset(well); C.wells[i] = well end
+        well:ClearAllPoints()
+        well:SetPoint("TOPLEFT", parent, "TOPLEFT", COL_X[i] - 8, 2); well:SetPoint("BOTTOM", parent, "BOTTOM", 0, -2)
+        well:SetWidth(COL_W + 14)
+      end
+    end
   end
 
   function C:Reset()
@@ -367,11 +389,10 @@ local function Canvas(parent, layout)
   -- Section heading: Cinzel caps over a faint gold hairline.
   function C:Heading(text)
     if self.y[self.col] > 0 then self:Gap(12) end
-    -- Upper case outside |T...|t and |c...|r escapes (a state glyph in a heading).
-    self:Line(text:find("|", 1, true) and text or text:upper(), "heading")
+    self:Line(text, "heading")
     self.usedRules = self.usedRules + 1
     local r = self.rules[self.usedRules]
-    if not r then r = T.gradient(child, "ARTWORK", "HORIZONTAL", T.C.gold, 0.45, T.C.gold, 0); r:SetHeight(1); self.rules[self.usedRules] = r end
+    if not r then r = T.fill(child, "ARTWORK", { 1, 0.92, 0.78 }, 0.12); r:SetHeight(1); self.rules[self.usedRules] = r end
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", COL_X[self.col], -(self.y[self.col] - 2))
     r:SetWidth(COL_W - 10)
@@ -476,229 +497,358 @@ local function renderGuild() ns.renderRoster() end
 
 -- ---------- Character tab ----------
 
-local char = {}
+local char = { view = "Gear" }
 
--- The Character page: a header block (class crest, name, level and spec, guild and freshness, a button to the
--- site), then gear and stats on the left, talents, professions, attunements and reputation on the right.
--- The Character page's header card, like the site's character page: a class-coloured edge and wash, the class
--- crest, the name large with the surname and spec under it, badges on the right.
-local function buildCharacter(page)
-  local head = CreateFrame("Frame", nil, page)
-  head:SetPoint("TOPLEFT"); head:SetPoint("TOPRIGHT", -26, 0); head:SetHeight(90)
-  head:SetClipsChildren(true)
-  local base = T.fill(head, "BACKGROUND", T.C.midnight, 0.85); base:SetAllPoints()
-  char.wash = T.gradient(head, "BACKGROUND", "HORIZONTAL", T.C.gold, 0.22, T.C.royal, 0)
-  char.wash:SetPoint("TOPLEFT"); char.wash:SetPoint("BOTTOMLEFT"); char.wash:SetWidth(360)
-  T.outline(head, 0, T.C.gold, 0.5)
-  char.bar = T.fill(head, "ARTWORK", T.C.gold, 1); char.bar:SetPoint("TOPLEFT", 1, -1); char.bar:SetPoint("BOTTOMLEFT", 1, 1); char.bar:SetWidth(4)
-  local mark = head:CreateTexture(nil, "BORDER")
-  mark:SetTexture(T.CREST); mark:SetSize(190, 190); mark:SetPoint("TOPRIGHT", 30, 50); mark:SetAlpha(0.07)
-  local holder = CreateFrame("Frame", nil, head)
-  holder:SetSize(58, 58); holder:SetPoint("LEFT", 20, 0)
-  local bg = T.fill(holder, "BACKGROUND", T.C.midnight, 1)
-  bg:SetAllPoints()
-  char.icon = holder:CreateTexture(nil, "ARTWORK")
-  char.icon:SetPoint("TOPLEFT", 3, -3); char.icon:SetPoint("BOTTOMRIGHT", -3, 3)
-  char.iconEdge = T.outline(holder, 0, T.C.gold, 0.8, "OVERLAY")
-  char.name = T.text(head, "hero"); char.name:SetPoint("TOPLEFT", holder, "TOPRIGHT", 18, -6)
-  char.line1 = T.text(head, "surname"); char.line1:SetPoint("TOPLEFT", char.name, "BOTTOMLEFT", 0, -4)
-  char.line2 = T.text(head, "muted"); char.line2:SetPoint("TOPLEFT", char.line1, "BOTTOMLEFT", 0, -3)
-  char.badges = {}
-  for i = 1, 4 do char.badges[i] = T.badge(head) end
-  char.badges[4]:SetPoint("TOPRIGHT", -16, -14)
-  for i = 3, 1, -1 do char.badges[i]:SetPoint("RIGHT", char.badges[i + 1], "LEFT", -6, 0) end
-  char.site = T.button(head, "Open on the site", 150, function()
-    if char.shown then T.copyBox(char.shown .. " on the site", "https://" .. ns.SITE .. "/characters/" .. (char.shown:gsub(" ", "-"))) end
-  end, "tab")
-  char.site:SetHeight(22)
-  char.site:SetPoint("BOTTOMRIGHT", -16, 12)
-  -- Professions, under the header where they're seen at once (they used to sit below some 25 talent lines):
-  -- up to four slots, each an icon, the name, the skill and a thin bar.
-  local strip = CreateFrame("Frame", nil, page)
-  strip:SetPoint("TOPLEFT", 0, -98); strip:SetPoint("TOPRIGHT", -26, -98); strip:SetHeight(40)
-  char.strip, char.profs = strip, {}
-  for i = 1, 4 do
-    local f = CreateFrame("Frame", nil, strip)
-    f:SetHeight(40)
-    f:SetPoint("TOPLEFT", (i - 1) * 238, 0); f:SetWidth(230) -- four across the page (972 wide, less the scrollbar)
-    local fbg = T.fill(f, "BACKGROUND", T.C.midnight, 0.55); fbg:SetAllPoints()
-    f.icon = T.icon(f, "Interface\\Icons\\INV_Misc_QuestionMark", 26); f.icon:SetPoint("LEFT", 8, 0)
-    f.name = T.text(f, "small"); f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 9, 1); f.name:SetPoint("RIGHT", -76, 0)
-    f.skill = T.text(f, "num", "RIGHT"); f.skill:SetPoint("TOPRIGHT", -9, -6)
-    f.meter = T.meter(f); f.meter:SetHeight(4)
-    f.meter:SetPoint("BOTTOMLEFT", f.icon, "BOTTOMRIGHT", 9, 2); f.meter:SetPoint("RIGHT", -9, 0)
-    f:EnableMouse(true)
-    f:SetScript("OnEnter", function(self)
-      if not self.tip then return end
-      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-      GameTooltip:AddLine(self.tip[1], T.C.gold[1], T.C.gold[2], T.C.gold[3])
-      if self.tip[2] then GameTooltip:AddLine(self.tip[2], 1, 1, 1) end
-      GameTooltip:Show()
-    end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    f:Hide()
-    char.profs[i] = f
-  end
-  local area = CreateFrame("Frame", nil, page)
-  area:SetPoint("TOPLEFT", 0, -150); area:SetPoint("BOTTOMRIGHT")
-  char.area = area
-  char.canvas = Canvas(area)
-end
-
--- The professions strip: primary professions first, then the rest, four at most. Without any, the strip goes
--- and the columns move up.
-local function characterProfessions(p)
-  local list = {}
-  for _, prim in ipairs({ 1, 0 }) do
-    for _, x in ipairs(p and p.profs or {}) do
-      if (x.p == 1 and 1 or 0) == prim and #list < 4 then list[#list + 1] = x end
-    end
-  end
-  for i, f in ipairs(char.profs) do
-    local x = list[i]
-    f:SetShown(x ~= nil)
-    if x then
-      f.icon.tex:SetTexture("Interface\\Icons\\" .. (ns.PROF_ICON[x.n] or "INV_Misc_QuestionMark"))
-      f.name:SetText(safe(x.n))
-      local max = (x.m and x.m > 0) and x.m or nil
-      f.skill:SetText(x.r and (color(T.HEX.pale, x.r) .. (max and color(T.HEX.muted, " / " .. max) or "")) or "")
-      f.meter:SetShown(max ~= nil)
-      if max then f.meter:SetValue((x.r or 0) / max) end
-      local n = x.recipes and #x.recipes or 0
-      f.tip = { safe(x.n), n > 0 and (n .. (n == 1 and " recipe" or " recipes") .. " shared with the guild") or nil }
-    end
-  end
-  local any = #list > 0
-  char.strip:SetShown(any)
-  char.area:SetPoint("TOPLEFT", 0, any and -150 or -104)
-end
-
--- badges = { { label, value, gold }, ... } (up to four, right-aligned).
-local function characterHeader(name, classFile, line1, line2, badges)
-  char.shown = name
-  local coords = CLASS_ICON_TCOORDS and classFile and CLASS_ICON_TCOORDS[classFile]
-  if coords then
-    char.icon:SetTexture("Interface\\WorldStateFrame\\ICONS-CLASSES")
-    char.icon:SetTexCoord(coords[1] + 0.015, coords[2] - 0.015, coords[3] + 0.015, coords[4] - 0.015)
-  else
-    char.icon:SetTexture(T.CREST)
-    char.icon:SetTexCoord(0, 1, 0, 1)
-  end
-  local rgb = classFile and ns.classRGB(classFile) or T.C.gold
-  char.bar:SetVertexColor(rgb[1], rgb[2], rgb[3], 1)
-  pcall(char.wash.SetGradient, char.wash, "HORIZONTAL", CreateColor(rgb[1], rgb[2], rgb[3], 0.22), CreateColor(T.C.royal[1], T.C.royal[2], T.C.royal[3], 0))
-  char.iconEdge:SetColor(T.C.gold, classFile and 0.8 or 0.3)
-  local first, surname = (name or ""):match("^(%S+)%s+(.+)$")
-  char.name:SetText(name and color(ns.classColor(classFile), safe(first or name)) or "")
-  char.line1:SetText(((surname and (safe(surname) .. (line1 and line1 ~= "" and "  ·  " or ""))) or "") .. (line1 or ""))
-  char.line2:SetText(line2 or "")
-  -- Badges fill from the right.
-  local list = badges or {}
-  for i = 1, 4 do
-    local b = char.badges[5 - i]
-    local item = list[#list - i + 1]
-    b:SetShown(item ~= nil)
-    if item then b:Set(item[1], item[2], item[3]) end
-  end
-  char.site:SetShown(name ~= nil)
-end
+-- The Character page, like the game's character and talent windows: Gear (a paper doll: slots down the sides, weapons
+-- along the bottom, stats and professions in the middle) and Talents (the three trees side by side on the game's tree
+-- art, every talent with its icon and rank, arrows for what needs what, the game's tooltip). Anyone's, from their
+-- profile: the trees come from TalentData.lua, the ranks from the profile.
 
 local function itemLink(g)
   return "item:" .. g.id .. ":" .. (g.e or 0) .. ":0:0:0:0:" .. (g.sf or 0)
 end
 
-local function renderCharacter()
-  local C = char.canvas
-  C:Reset()
-  local name = ns.selected or ns.selfName
-  local rec = name and ns.players()[name]
-  local p = rec and ns.fullProfile(rec)
-  if not p then
-    if rec then
-      local old = rec.addon and ns.newer(ns.VERSION, rec.addon)
-      characterHeader(name, rec.class, old and ("Their addon (" .. safe(rec.addon) .. ") is older than yours and can't share with it.")
-        or "Their profile hasn't arrived yet.", old and ("Ask them to update: " .. ns.SITE .. "/addon") or "It comes through while you're both online.")
-    else
-      characterHeader(nil, nil, "Pick someone on the Guild tab.", nil)
-    end
-    characterProfessions(nil)
-    return
+-- One paper-doll slot: the item's icon with a quality-coloured edge, its name and the slot under it. right = the
+-- right-hand column (icon on the right, text right-aligned).
+local function slotButton(parent, right)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(240, 40)
+  b.edge = CreateFrame("Frame", nil, b); b.edge:SetSize(39, 39)
+  b.edge:SetPoint(right and "RIGHT" or "LEFT", 0, 0)
+  b.edgeFill = T.fill(b.edge, "BACKGROUND", { 0.3, 0.3, 0.3 }, 1); b.edgeFill:SetAllPoints()
+  b.icon = b.edge:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 2, -2); b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b.name = T.text(b, "small", right and "RIGHT" or "LEFT")
+  b.slot = T.text(b, "muted", right and "RIGHT" or "LEFT")
+  if right then
+    b.name:SetPoint("TOPRIGHT", b.edge, "TOPLEFT", -8, -4); b.name:SetPoint("LEFT", 0, 0)
+  else
+    b.name:SetPoint("TOPLEFT", b.edge, "TOPRIGHT", 8, -4); b.name:SetPoint("RIGHT", 0, 0)
   end
-  local c = p.char or {}
-  local muted = T.HEX.muted
-  local spec = p.spec and p.spec.n ~= c.class and p.spec.n or nil
-  local ilvl = ns.avgItemLevel(p)
-  local level = ns.levelOf(name, c.level)
-  local line1 = (c.race and (safe(c.race) .. " ") or "") .. (c.class and ((spec and (safe(spec) .. " ") or "") .. safe(c.class)) or "")
-  local line2 = {}
-  if c.guild then line2[#line2 + 1] = color(T.HEX.warm, "<" .. safe(c.guild) .. ">") .. (c.guildRank and ("  " .. safe(c.guildRank)) or "") end
-  line2[#line2 + 1] = "profile from " .. ns.ago(rec.pt)
-  local badges = { { "Level", level or "?", true } }
-  if ilvl then badges[#badges + 1] = { "Avg iLvl", ilvl } end
-  if p.spec and p.spec.role and ns.ROLE[p.spec.role] then badges[#badges + 1] = { "Role", ns.ROLE[p.spec.role] } end
-  characterHeader(name, c.classFile, line1, table.concat(line2, "  ·  "), badges)
-  characterProfessions(p)
-  -- Left column: gear, stats
-  C:Col(1)
-  C:Heading("Gear")
+  b.slot:SetPoint(right and "TOPRIGHT" or "TOPLEFT", b.name, right and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, -3)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(b.edge); hl:SetTexture("Interface\\Buttons\\WHITE8X8"); hl:SetVertexColor(1, 1, 1, 0.15)
+  b:SetScript("OnEnter", function(self)
+    if not self.link then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return b
+end
+
+-- The paper doll's places: { slot id, side, row } (side 1 left, 2 right, 3 the weapons row). Shirt and tabard are
+-- left out (less on screen).
+local DOLL = {
+  { 1, 1, 1 }, { 2, 1, 2 }, { 3, 1, 3 }, { 15, 1, 4 }, { 5, 1, 5 }, { 9, 1, 6 },
+  { 10, 2, 1 }, { 6, 2, 2 }, { 7, 2, 3 }, { 8, 2, 4 }, { 11, 2, 5 }, { 12, 2, 6 }, { 13, 2, 7 }, { 14, 2, 8 },
+  { 16, 3, 1 }, { 17, 3, 2 }, { 18, 3, 3 },
+}
+local SLOT_NAME = {}
+for _, s in ipairs(ns.SLOTS) do SLOT_NAME[s[1]] = s[2] end
+
+-- ---- talent trees ----
+local TREE_W, TREE_H = 250, 494
+local function tx(c) return 23 + c * 56 end
+local function ty(r) return 36 + r * 63 end
+local GOLD, GREEN, GREY = { 1, 0.82, 0 }, { 0.1, 1, 0.1 }, { 0.36, 0.36, 0.36 }
+
+local function talentTooltip(btn)
+  local tree, t, rank = btn.tree, btn.t, btn.rank or 0
+  GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(t.n, 1, 1, 1)
+  GameTooltip:AddLine("Rank " .. rank .. "/" .. t.m, 1, 1, 1)
+  if rank == 0 and (tree.points or 0) < t.r * 5 then
+    GameTooltip:AddLine("Requires " .. (t.r * 5) .. " points in " .. tree.n .. " Talents", 1, 0.13, 0.13)
+  end
+  if t.req then
+    local need = tree.data.t[t.req[1]]
+    if need and (tree.ranks[t.req[1]] or 0) < t.req[2] then
+      GameTooltip:AddLine("Requires " .. t.req[2] .. " point" .. (t.req[2] > 1 and "s" or "") .. " in " .. need.n, 1, 0.13, 0.13)
+    end
+  end
+  GameTooltip:AddLine(t.d[math.max(1, rank)] or "", 1, 0.82, 0, true)
+  if rank > 0 and rank < t.m then
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Next rank:", 1, 1, 1)
+    GameTooltip:AddLine(t.d[rank + 1] or "", 1, 0.82, 0, true)
+  end
+  GameTooltip:Show()
+end
+
+local function buildTree(parent, i)
+  local f = CreateFrame("Frame", nil, parent)
+  f:SetSize(TREE_W, TREE_H); f:SetPoint("TOPLEFT", (i - 1) * (TREE_W + 11), 0)
+  f:SetClipsChildren(true)
+  local black = T.fill(f, "BACKGROUND", { 0, 0, 0 }, 1); black:SetAllPoints()
+  -- The game's tree art comes in four pieces (256 + 64 wide, 256 + 128 tall, of which 300 x 331 is the picture),
+  -- stretched to the panel.
+  local sx, sy = TREE_W / 300, TREE_H / 331
+  f.art = {}
+  local pieces = {
+    { "TopLeft", 0, 0, 256, 256, 1, 1 }, { "TopRight", 256, 0, 44, 256, 44 / 64, 1 },
+    { "BottomLeft", 0, 256, 256, 75, 1, 75 / 128 }, { "BottomRight", 256, 256, 44, 75, 44 / 64, 75 / 128 },
+  }
+  for _, pc in ipairs(pieces) do
+    local tex = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    tex:SetPoint("TOPLEFT", pc[2] * sx, -pc[3] * sy); tex:SetSize(pc[4] * sx, pc[5] * sy)
+    tex:SetTexCoord(0, pc[6], 0, pc[7])
+    tex:SetAlpha(0.75)
+    f.art[#f.art + 1] = { tex = tex, piece = pc[1] }
+  end
+  local top = T.gradient(f, "BACKGROUND", "VERTICAL", { 0, 0, 0 }, 0, { 0, 0, 0 }, 0.6); top:SetDrawLayer("BACKGROUND", 2)
+  top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(70)
+  local bottom = T.gradient(f, "BACKGROUND", "VERTICAL", { 0, 0, 0 }, 0.6, { 0, 0, 0 }, 0); bottom:SetDrawLayer("BACKGROUND", 2)
+  bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight(70)
+  T.outline(f, 0, { 0, 0, 0 }, 1)
+  local head = T.gradient(f, "BORDER", "VERTICAL", { 0, 0, 0 }, 0.35, { 0, 0, 0 }, 0.8)
+  head:SetPoint("TOPLEFT"); head:SetPoint("TOPRIGHT"); head:SetHeight(24)
+  f.name = T.text(f, "heading"); f.name:SetPoint("TOPLEFT", 10, -5)
+  f.pointsText = T.text(f, "small", "RIGHT"); f.pointsText:SetPoint("TOPRIGHT", -10, -6)
+  f.buttons, f.arrows = {}, {}
+  return f
+end
+
+local function arrowPart(f, n)
+  local a = f.arrows[n]
+  if not a then
+    a = { line = f:CreateTexture(nil, "ARTWORK"), line2 = f:CreateTexture(nil, "ARTWORK"), head = f:CreateTexture(nil, "ARTWORK", nil, 2) }
+    a.line:SetTexture("Interface\\Buttons\\WHITE8X8"); a.line2:SetTexture("Interface\\Buttons\\WHITE8X8")
+    a.head:SetTexture("Interface\\AddOns\\Perpetua\\Media\\diamond"); a.head:SetSize(11, 11)
+    f.arrows[n] = a
+  end
+  return a
+end
+
+local function talentButton(f, n)
+  local b = f.buttons[n]
+  if b then return b end
+  b = CreateFrame("Button", nil, f)
+  b:SetSize(36, 36)
+  b:SetFrameLevel(f:GetFrameLevel() + 3)
+  b.ring = T.fill(b, "BACKGROUND", GREY, 1); b.ring:SetPoint("TOPLEFT", -2, 2); b.ring:SetPoint("BOTTOMRIGHT", 2, -2)
+  T.outline(b, -3, { 0, 0, 0 }, 1, "BACKGROUND")
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetAllPoints(); b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetTexture("Interface\\Buttons\\WHITE8X8"); hl:SetVertexColor(1, 1, 1, 0.18)
+  b.badge = CreateFrame("Frame", nil, b); b.badge:SetSize(22, 14); b.badge:SetPoint("BOTTOMRIGHT", 9, -6)
+  b.badge:SetFrameLevel(b:GetFrameLevel() + 2)
+  local bbg = T.fill(b.badge, "BACKGROUND", { 0, 0, 0 }, 0.9); bbg:SetAllPoints()
+  b.badgeEdge = T.outline(b.badge, 0, GREY, 1)
+  b.rankText = T.text(b.badge, "num", "CENTER"); b.rankText:SetPoint("CENTER", 0, 0)
+  b:SetScript("OnEnter", talentTooltip)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f.buttons[n] = b
+  return b
+end
+
+-- The profile's ranks by talent: keyed by tree and name (the profile's tr is the tree's place in ns.TREES), with the
+-- name alone as a fallback for profiles that didn't say which tree.
+local function profileRanks(p)
+  local by = {}
+  for _, t in ipairs(p and p.talents and p.talents.list or {}) do
+    if t.n then
+      if t.tr then by[t.tr .. "|" .. t.n] = t.r end
+      by["|" .. t.n] = by["|" .. t.n] or t.r
+    end
+  end
+  return by
+end
+
+local function renderTree(f, i, data, by)
+  f.data, f.n = data, data.n
+  for _, a in ipairs(f.art) do a.tex:SetTexture("Interface\\TalentFrame\\" .. data.bg .. "-" .. a.piece) end
+  f.ranks, f.points = {}, 0
+  for k, t in ipairs(data.t) do
+    local r = by[i .. "|" .. t.n] or by["|" .. t.n] or 0
+    f.ranks[k] = math.min(r, t.m)
+    f.points = f.points + f.ranks[k]
+  end
+  f.name:SetText(data.n)
+  f.pointsText:SetText(color("ffffff", f.points))
+  local na = 0
+  for k, t in ipairs(data.t) do
+    local b = talentButton(f, k)
+    local r = f.ranks[k]
+    b.tree, b.t, b.rank = f, t, r
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", tx(t.c), -ty(t.r))
+    b.icon:SetTexture("Interface\\Icons\\" .. t.i)
+    local c = r == t.m and GOLD or r > 0 and GREEN or GREY
+    b.ring:SetVertexColor(c[1], c[2], c[3], 1)
+    b.icon:SetDesaturated(r == 0)
+    b.icon:SetVertexColor(r == 0 and 0.55 or 1, r == 0 and 0.55 or 1, r == 0 and 0.55 or 1)
+    b.badgeEdge:SetColor(c, 1)
+    b.rankText:SetText(r)
+    b.rankText:SetTextColor(c[1], c[2], c[3])
+    b:Show()
+    -- An arrow from what it needs: down a column, along a row, or along then down.
+    if t.req and data.t[t.req[1]] then
+      local s = data.t[t.req[1]]
+      na = na + 1
+      local a = arrowPart(f, na)
+      local on = (f.ranks[t.req[1]] or 0) >= t.req[2]
+      local ac = on and GOLD or GREY
+      for _, tex in ipairs({ a.line, a.line2, a.head }) do tex:SetVertexColor(ac[1], ac[2], ac[3], 1); tex:Show() end
+      a.line:ClearAllPoints(); a.line2:ClearAllPoints(); a.head:ClearAllPoints()
+      if s.c == t.c then
+        a.line:SetPoint("TOPLEFT", tx(t.c) + 16, -(ty(s.r) + 40)); a.line:SetSize(4, ty(t.r) - ty(s.r) - 46)
+        a.line2:Hide()
+        a.head:SetPoint("CENTER", f, "TOPLEFT", tx(t.c) + 18, -(ty(t.r) - 5))
+      elseif s.r == t.r then
+        local left = math.min(tx(s.c), tx(t.c)) + 40
+        a.line:SetPoint("TOPLEFT", left, -(ty(t.r) + 16)); a.line:SetSize(math.abs(tx(t.c) - tx(s.c)) - 46, 4)
+        a.line2:Hide()
+        a.head:SetPoint("CENTER", f, "TOPLEFT", tx(t.c) > tx(s.c) and (tx(t.c) - 5) or (tx(t.c) + 41), -(ty(t.r) + 18))
+      else
+        local fromX = tx(t.c) > tx(s.c) and (tx(s.c) + 40) or (tx(t.c) + 16)
+        a.line:SetPoint("TOPLEFT", fromX, -(ty(s.r) + 16)); a.line:SetSize(math.abs(tx(t.c) + 18 - (tx(s.c) + 18)) - 20 + 4, 4)
+        a.line2:SetPoint("TOPLEFT", tx(t.c) + 16, -(ty(s.r) + 16)); a.line2:SetSize(4, ty(t.r) - ty(s.r) - 22)
+        a.head:SetPoint("CENTER", f, "TOPLEFT", tx(t.c) + 18, -(ty(t.r) - 5))
+      end
+    end
+  end
+  for k = #data.t + 1, #f.buttons do f.buttons[k]:Hide() end
+  for k = na + 1, #f.arrows do local a = f.arrows[k]; a.line:Hide(); a.line2:Hide(); a.head:Hide() end
+  return f.points
+end
+
+local function buildCharacter(page)
+  -- Gear / Talents, and who this is at the right of the same row.
+  char.tabs = {}
+  local x = 2
+  for _, v in ipairs({ "Gear", "Talents" }) do
+    local b = T.subTab(page, v, function() char.view = v; ns.refreshUI(true) end)
+    b:SetPoint("TOPLEFT", x, 0)
+    char.tabs[v] = b
+    x = x + b:GetWidth() + 3
+  end
+  char.who = T.text(page, "heading", "RIGHT"); char.who:SetPoint("TOPRIGHT", -4, -2)
+  char.line = T.text(page, "muted", "RIGHT"); char.line:SetPoint("TOPRIGHT", char.who, "BOTTOMRIGHT", 0, -2)
+  char.line:SetHeight(1); char.line:Hide()
+
+  local area = CreateFrame("Frame", nil, page)
+  area:SetPoint("TOPLEFT", 0, -32); area:SetPoint("BOTTOMRIGHT")
+  char.area = area
+  char.msg = T.text(area, "body", "CENTER"); char.msg:SetPoint("CENTER", 0, 20); char.msg:SetWidth(520); char.msg:SetWordWrap(true)
+
+  -- Gear: the paper doll in an inset.
+  local gear = CreateFrame("Frame", nil, area); gear:SetAllPoints()
+  T.inset(gear)
+  char.gear = gear
+  char.slots = {}
+  for _, d in ipairs(DOLL) do
+    local b = slotButton(gear, d[2] == 2)
+    if d[2] == 1 then b:SetPoint("TOPLEFT", 12, -12 - (d[3] - 1) * 52)
+    elseif d[2] == 2 then b:SetPoint("TOPRIGHT", -12, -12 - (d[3] - 1) * 52)
+    else b:SetWidth(200); b:SetPoint("BOTTOMLEFT", 60 + (d[3] - 1) * 220, 12) end
+    char.slots[d[1]] = b
+  end
+  local mid = CreateFrame("Frame", nil, gear)
+  mid:SetPoint("TOPLEFT", 270, -10); mid:SetPoint("BOTTOMRIGHT", gear, "BOTTOMLEFT", 500, 60)
+  char.canvas = Canvas(mid, { single = true })
+
+  -- Talents: the three trees.
+  local talents = CreateFrame("Frame", nil, area); talents:SetAllPoints()
+  char.talents = talents
+  char.trees = {}
+  for i = 1, 3 do char.trees[i] = buildTree(talents, i) end
+end
+
+local function renderGear(p, rec)
   local bySlot = {}
   for _, g in ipairs(p.gear or {}) do bySlot[g.s] = g end
-  for _, slot in ipairs(ns.SLOTS) do
-    local g = bySlot[slot[1]]
+  for id, b in pairs(char.slots) do
+    local g = bySlot[id]
+    b.link = g and itemLink(g) or nil
     if g then
       local q = ns.QUALITY[g.q or 1] or "ffffff"
-      C:Line(T.itemIcon(g.id, 17) .. color(q, safe(g.n or ("Item " .. g.id))) .. color(muted, "  " .. slot[2]),
-        "small", itemLink(g), nil, g.il and color(muted, g.il) or nil)
-      if g.en then C:Line(color("7fe07a", safe(g.en)), "muted", nil, 22) end
+      b.icon:SetTexture(try(C_Item and C_Item.GetItemIconByID, g.id) or try(GetItemIcon, g.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
+      b.icon:SetDesaturated(false)
+      local r, gg, bb = tonumber(q:sub(1, 2), 16) / 255, tonumber(q:sub(3, 4), 16) / 255, tonumber(q:sub(5, 6), 16) / 255
+      b.edgeFill:SetVertexColor(r, gg, bb, 1)
+      b.name:SetText(color(q, safe(g.n or ("Item " .. g.id))))
+    else
+      b.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark"); b.icon:SetDesaturated(true)
+      b.edgeFill:SetVertexColor(0.3, 0.3, 0.3, 1)
+      b.name:SetText(color(T.HEX.dim, "Empty"))
     end
+    b.slot:SetText(SLOT_NAME[id] or "")
   end
+  local C = char.canvas
+  C:Reset()
   local s, r = p.stats or {}, p.res or {}
   if next(s) then
     C:Heading("Stats")
-    C:Line(string.format("Health %s    Mana %s    Armor %s", s.hp or "-", s.mp or "-", s.armor or "-"), "small")
-    C:Line(string.format("Str %s   Agi %s   Sta %s   Int %s   Spi %s", s.str or "-", s.agi or "-", s.sta or "-", s["int"] or "-", s.spi or "-"), "small")
-    C:Line(color(T.HEX.fire, "Fire " .. (r.fire or 0)) .. "   " .. color(T.HEX.nature, "Nature " .. (r.nature or 0)) .. "   " ..
-      color(T.HEX.frost, "Frost " .. (r.frost or 0)) .. "   " .. color(T.HEX.shadow, "Shadow " .. (r.shadow or 0)) .. "   " ..
-      color(T.HEX.arcane, "Arcane " .. (r.arcane or 0)), "small")
-  end
-  -- The hit list has its own page now (Hit List tab); here just the totals and the way there.
-  local hits = name == ns.selfName and ns.hitsForProfile and ns.hitsForProfile() or (ns.hitsOf and ns.hitsOf(name)) or p.hits
-  if type(hits) == "table" and (hits.w or hits.du) then
-    C:Heading("Hit list")
-    local parts = {}
-    if hits.w then parts[#parts + 1] = (hits.w.nk or 0) .. " killing blows  ·  " .. (hits.w.nd or 0) .. " deaths" end
-    if hits.du then parts[#parts + 1] = (hits.du.nk or 0) .. "-" .. (hits.du.nd or 0) .. " in duels" end
-    C:Line(table.concat(parts, "  ·  "), "small")
-    C:Action("See " .. (name == ns.selfName and "your" or "their") .. " hit list", function() ns.showHitList(name) end)
-  end
-
-  -- Right column: talents, professions, attunements, reputation
-  C:Col(2)
-  C:Heading("Talents")
-  if p.spec and p.spec.n then C:Line(safe(p.spec.n) .. (p.spec.role and ns.ROLE[p.spec.role] and color(muted, "  ·  " .. ns.ROLE[p.spec.role]) or ""), "body") end
-  for _, t in ipairs(p.talents and p.talents.trees or {}) do C:Line(safe(t.n), "small", nil, nil, color(T.HEX.gold, t.pts or 0)) end
-  local talents = {}
-  for _, t in ipairs(p.talents and p.talents.list or {}) do talents[#talents + 1] = t end
-  table.sort(talents, function(a, b) return (a.y or 0) < (b.y or 0) or ((a.y or 0) == (b.y or 0) and (a.x or 0) < (b.x or 0)) end)
-  for _, t in ipairs(talents) do
-    C:Line(safe(t.n), "small", t.sp and ("spell:" .. t.sp) or nil, 8, color(t.r == t.m and T.HEX.ok or T.HEX.gold, (t.r or 0) .. (t.m and ("/" .. t.m) or "")))
-  end
-  C:Heading("Attunements & keys")
-  for _, a in ipairs(ns.ATTUNEMENTS) do
-    local done = ns.attuned(p, a)
-    C:Line((done and READY or NOT_READY) .. "  " .. (done and a.name or color("7a8298", a.name)), "small")
-  end
-  local reps = {}
-  for _, x in ipairs(p.rep or {}) do if x.id then reps[x.id] = x end end
-  local any = false
-  for _, id in ipairs(ns.RAID_FACTIONS) do
-    local x = reps[id]
-    if x and x.s then
-      if not any then C:Heading("Reputation"); any = true end
-      local standing = color(ns.STANDING_COLOR[x.s] or "ffffff", ns.STANDING[x.s] or "")
-      if x.v and x.m and x.m > 0 then C:Bar(safe(x.n), standing, x.v / x.m) else C:Line(safe(x.n) .. "  " .. standing, "small") end
+    for _, k in ipairs({ { "Health", s.hp }, { "Mana", s.mp }, { "Armor", s.armor }, { "Strength", s.str }, { "Agility", s.agi },
+      { "Stamina", s.sta }, { "Intellect", s["int"] }, { "Spirit", s.spi } }) do
+      if k[2] and k[2] ~= 0 then C:Line(color(T.HEX.muted, k[1]), "small", nil, nil, color("ffffff", k[2])) end
+    end
+    C:Heading("Resistances")
+    for _, k in ipairs({ { "Fire", "fire" }, { "Nature", "nature" }, { "Frost", "frost" }, { "Shadow", "shadow" }, { "Arcane", "arcane" } }) do
+      C:Line(color(T.HEX[k[2]], k[1]), "small", nil, nil, color("ffffff", r[k[2]] or 0))
     end
   end
+  local profs = {}
+  for _, prim in ipairs({ 1, 0 }) do
+    for _, x in ipairs(p.profs or {}) do if (x.p == 1 and 1 or 0) == prim then profs[#profs + 1] = x end end
+  end
+  if #profs > 0 then
+    C:Heading("Professions")
+    for _, x in ipairs(profs) do
+      C:Line("|TInterface\\Icons\\" .. (ns.PROF_ICON and ns.PROF_ICON[x.n] or "INV_Misc_QuestionMark") .. ":14:14:0:0:64:64:5:59:5:59|t  " .. safe(x.n),
+        "small", nil, nil, x.r and color("ffffff", x.r) or "")
+    end
+  end
+end
+
+local function renderTalents(p, classFile)
+  local data = ns.TALENT_DATA and ns.TALENT_DATA[classFile or ""]
+  if not data then
+    char.msg:SetText("No talent trees for this class.")
+    char.msg:Show(); char.talents:Hide()
+    return
+  end
+  local by = profileRanks(p)
+  local stats = {}
+  for i = 1, 3 do
+    local pts = renderTree(char.trees[i], i, data[i], by)
+    stats[i] = { pts, data[i].n }
+  end
+  ns.setStats(stats)
+end
+
+local function renderCharacter()
+  local name = ns.selected or ns.selfName
+  local rec = name and ns.players()[name]
+  local p = rec and ns.fullProfile(rec)
+  for v, b in pairs(char.tabs) do b:SetSelected(v == char.view) end
+  char.msg:Hide()
+  local function who(text, line)
+    char.who:SetText(text or "")
+  end
+  if not p then
+    char.gear:Hide(); char.talents:Hide()
+    if rec then
+      local old = rec.addon and ns.newer(ns.VERSION, rec.addon)
+      who(classed(name, rec.class))
+      char.msg:SetText(old and ("Their addon (" .. safe(rec.addon) .. ") is older than yours and can't share with it. Ask them to update: " .. ns.SITE .. "/addon")
+        or "Their profile hasn't arrived yet. It comes through while you're both online.")
+    else
+      who("")
+      char.msg:SetText("Pick someone on the Guild tab.")
+    end
+    char.msg:Show()
+    char.shown = name
+    return
+  end
+  char.shown = name
+  local c = p.char or {}
+  local spec = p.spec and p.spec.n ~= c.class and p.spec.n or nil
+  local level = ns.levelOf(name, c.level)
+  who(classed(name, c.classFile) .. color(T.HEX.muted, "   Level " .. (level or "?") .. " " .. (c.race and (safe(c.race) .. " ") or "")
+    .. (spec and (safe(spec) .. " ") or "") .. safe(c.class or "")))
+  char.gear:SetShown(char.view == "Gear")
+  char.talents:SetShown(char.view == "Talents")
+  if char.view == "Talents" then renderTalents(p, c.classFile) else renderGear(p, rec) end
 end
 
 -- ---------- Hit List tab ----------
@@ -714,17 +864,18 @@ local function buildHitList(page)
   hl.modes = {}
   local x = 2
   for _, v in ipairs(VIEWS) do
-    local b = T.button(page, v[2], 124, function() hl.mode = v[1]; ns.refreshUI(true) end, "seg")
+    local b = T.subTab(page, v[2], function() hl.mode = v[1]; ns.refreshUI(true) end)
     b:SetPoint("TOPLEFT", x, 0)
     hl.modes[v[1]] = b
-    x = x + 124 + T.segGap()
+    x = x + b:GetWidth() + 3
   end
+  -- The site's hit list is one click from the cog's perpetua.gg address; no button here (less on screen).
   hl.site = T.button(page, "Open on the site", 150, function()
     T.copyBox("The hit list on the site", "https://" .. ns.SITE .. "/hit-list" .. (hl.slug and ("/" .. hl.slug) or ""))
   end, "tab")
-  hl.site:SetPoint("TOPRIGHT", -26, 0)
+  hl.site:Hide()
   local area = CreateFrame("Frame", nil, page)
-  area:SetPoint("TOPLEFT", 0, -38); area:SetPoint("BOTTOMRIGHT")
+  area:SetPoint("TOPLEFT", 0, -32); area:SetPoint("BOTTOMRIGHT")
   hl.canvas = Canvas(area)
 end
 
@@ -830,7 +981,7 @@ local function renderHitList()
   local nk, nd = 0, 0
   for _, f in ipairs(list) do nk, nd = nk + (f.h.nk or 0), nd + (f.h.nd or 0) end
   -- Raw counts in the header; no K/D (killing blows over deaths isn't one).
-  ns.setStats({ { nk, duel and "duels won" or "killing blows", "ok" }, { nd, duel and "lost" or "deaths" }, { #list, duel and "duellists" or "fighters" } })
+  ns.setStats({ { nk, duel and "won" or "kills", "ok" }, { nd, duel and "lost" or "deaths" } })
 
   if hl.mode == "wanted" then
     hl.slug = nil
@@ -870,22 +1021,19 @@ local function renderHitList()
 
   -- Left: the ledger, everyone with a record (the leaderboard and the way to anyone's list).
   C:Col(1)
-  C:Heading(duel and "Duel ladder" or "The ledger")
+  C:Line(color(T.HEX.gold, duel and "Duel ladder" or "The ledger"), "heading", nil, nil, color(T.HEX.gold, duel and "Won    Lost" or "Kills    Deaths"))
+  C:Gap(2)
   if #list == 0 then
     C:Line(color(muted, duel and "No duels recorded in the guild yet." or "The ledger is empty. Go kill someone."), "small")
   end
   for i, f in ipairs(list) do
-    -- The one shown on the right: the gold diamond in place of its number (the site's mark for "this one").
-    local mark = pick and f.name == pick.name and "|TInterface\\AddOns\\Perpetua\\Media\\diamond:9:9:0:0:32:32:0:32:0:32:212:175:55|t  "
-      or color(muted, (#list >= 5 and (i .. ".  ") or "   "))
-    -- Survival rate (duels: win rate): killing blows out of killing blows + deaths, beside the name.
-    local fights = (f.h.nk or 0) + (f.h.nd or 0)
-    local rate = fights > 0 and color(T.HEX.warm, "  " .. math.floor(100 * (f.h.nk or 0) / fights + 0.5) .. "%") or ""
-    local l = C:Line(mark .. classed(f.name, f.class) .. rate .. (f.name == ns.selfName and color(gold, "  *") or ""), "small", nil, nil,
-      color(gold, f.h.nk or 0) .. color(muted, " - " .. (f.h.nd or 0)))
+    -- The one shown on the right has its number in gold; kills and deaths in two right-hand columns.
+    local mark = color(pick and f.name == pick.name and gold or muted, i .. ".  ")
+    local l = C:Line(mark .. classed(f.name, f.class), "small", nil, nil,
+      color("ffffff", f.h.nk or 0) .. "    " .. color(muted, string.format("%6s", tostring(f.h.nd or 0))))
     l.onClick = function() hl.who = f.name; ns.refreshUI(true) end
   end
-  if #list > 0 then C:Line(color(muted, (duel and "Won - lost, win rate %" or "Kills - deaths, survival %") .. ". Click anyone for their list."), "muted") end
+  if #list > 0 then C:Gap(4); C:Line(color(muted, "Click anyone for their list."), "muted") end
 
   -- Right: the dossier.
   C:Col(2)
@@ -896,29 +1044,20 @@ local function renderHitList()
   end
   local h = pick.h
   local k, d = h.nk or 0, h.nd or 0
-  C:Heading(pick.name == ns.selfName and "Your hit list" or (firstName(pick.name) .. "'s hit list"))
-  C:Line(classed(pick.name, pick.class), "body")
-  C:Bar(color(gold, k) .. " " .. m.nk, d .. " " .. m.nd, k + d > 0 and k / (k + d) or 0)
+  C:Line(classed(pick.name, pick.class), "name")
+  C:Line(color("ffffff", k) .. color(muted, " " .. m.nk .. "  ·  ") .. color("ffffff", d) .. color(muted, " " .. m.nd), "small")
+  C:Gap(6)
   -- Nemesis (top of killed by), and a feud: the same player on both lists, as a scoreline.
   local killedBy = type(h.d) == "table" and h.d or {}
   local killedList = type(h.k) == "table" and h.k or {}
   if killedBy[1] then C:Line(color(T.HEX.warm, duel and "Bogey" or "Nemesis") .. "   " .. enemyText(killedBy[1]), "small", nil, nil, color(gold, "x" .. (killedBy[1].x or 0))) end
   local mine = {}
   for _, r in ipairs(killedList) do if r.n then mine[r.n] = r.x or 0 end end
-  for _, r in ipairs(killedBy) do
-    if r.n and mine[r.n] then
-      local us, them = mine[r.n], r.x or 0
-      C:Line(color(T.HEX.warm, duel and "Grudge" or "Blood feud") .. "   " .. color(ns.classColor(r.c), safe(r.n)), "small", nil, nil,
-        color(us >= them and T.HEX.ok or T.HEX.danger, us .. " - " .. them))
-      break
-    end
-  end
   for _, part in ipairs({ { killedList, m.k }, { killedBy, m.d } }) do
-    C:Gap(4)
-    C:Line(color(T.HEX.warm, part[2]), "muted")
+    C:Heading(part[2])
     if #part[1] == 0 then C:Line(color(muted, part[1] == killedList and "No blood yet." or "Nobody has managed it yet."), "muted", nil, 8) end
     for i, x in ipairs(part[1]) do
-      C:Line(color(muted, i .. ".  ") .. enemyText(x) .. (x.g and color(muted, "  <" .. safe(x.g) .. ">") or ""), "small", nil, 8, color(gold, "x" .. (x.x or 0)))
+      C:Line(color(muted, i .. ".  ") .. enemyText(x) .. (x.g and color(muted, "  <" .. safe(x.g) .. ">") or ""), "small", nil, nil, color("ffffff", "x" .. (x.x or 0)))
     end
   end
   if pick.name ~= ns.selfName then
@@ -1372,7 +1511,7 @@ local function showNewRaid()
     local function row(label, height)
       local l = T.text(f, "label")
       l:SetPoint("TOPLEFT", 22, y - 7)
-      l:SetText(label:upper())
+      l:SetText(label)
       local at = y
       y = y - (height or 26) - 10
       return at
@@ -1500,7 +1639,7 @@ function ns.openRaid(id) cal.selected = id; cal.roleSet = nil; ns.showTab("Calen
 
 local function buildCalendar(page)
   local left = CreateFrame("Frame", nil, page)
-  left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(384)
+  left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(276)
   -- Officers: the guild calendar bar and "New raid" under the list.
   local tools = CreateFrame("Frame", nil, left)
   tools:SetPoint("BOTTOMLEFT"); tools:SetPoint("BOTTOMRIGHT"); tools:SetHeight(66)
@@ -1525,21 +1664,22 @@ local function buildCalendar(page)
   listHolder:SetPoint("TOPLEFT"); listHolder:SetPoint("RIGHT")
   listHolder:SetPoint("BOTTOM", 0, 0)
   cal.listHolder = listHolder
-  cal.list = List(listHolder, { { "When", 118 }, { "Raid", 146 }, { "Coming", 56, "RIGHT", font = "num" } })
+  cal.list = List(listHolder, { { "When", 56 }, { "Raid", 110 }, { "", 44, "RIGHT", font = "num" } })
 
   local right = CreateFrame("Frame", nil, page)
-  right:SetPoint("TOPLEFT", 398, 0); right:SetPoint("BOTTOMRIGHT")
+  right:SetPoint("TOPLEFT", 288, 0); right:SetPoint("BOTTOMRIGHT")
   T.panel(right)
-  cal.title = T.text(right, "heading"); cal.title:SetPoint("TOPLEFT", 14, -12); cal.title:SetPoint("RIGHT", -14, 0)
-  cal.when = T.text(right, "body"); cal.when:SetPoint("TOPLEFT", cal.title, "BOTTOMLEFT", 0, -6); cal.when:SetPoint("RIGHT", -14, 0)
-  cal.mine = T.text(right, "muted"); cal.mine:SetPoint("TOPLEFT", cal.when, "BOTTOMLEFT", 0, -4); cal.mine:SetPoint("RIGHT", -14, 0)
+  cal.title = T.text(right, "title"); cal.title:SetPoint("TOPLEFT", 14, -12); cal.title:SetPoint("RIGHT", -14, 0)
+  cal.when = T.text(right, "small"); cal.when:SetPoint("TOPLEFT", cal.title, "BOTTOMLEFT", 0, -6); cal.when:SetPoint("RIGHT", -14, 0)
+  cal.notes = T.text(right, "muted"); cal.notes:SetPoint("TOPLEFT", cal.when, "BOTTOMLEFT", 0, -6); cal.notes:SetPoint("RIGHT", -14, 0)
+  cal.mine = T.text(right, "muted"); cal.mine:SetPoint("TOPLEFT", cal.notes, "BOTTOMLEFT", 0, -4); cal.mine:SetPoint("RIGHT", -14, 0)
   cal.status = {}
   local x = 14
   for _, s in ipairs({ "coming", "tentative", "absent" }) do
     local b = T.button(right, STATUS_TEXT[s], s == "absent" and 118 or 100, function()
       if cal.selected then ns.signUp(cal.selected, s, cal.roleSet or { [myRole()] = true }, myRole()); ns.refreshUI(true) end
     end, "seg")
-    b:SetPoint("TOPLEFT", x, -86)
+    b:SetPoint("TOPLEFT", x, -88)
     cal.status[s] = b
     x = x + (s == "absent" and 118 or 100) + T.segGap()
   end
@@ -1559,8 +1699,9 @@ local function buildCalendar(page)
     cal.roles[r] = b
   end
   local area = CreateFrame("Frame", nil, right)
-  area:SetPoint("TOPLEFT", 8, -154); area:SetPoint("BOTTOMRIGHT", -4, 6)
-  cal.canvas = Canvas(area, { width = 350, x = { 6, 6 }, w = 330, single = true }) -- one column, as wide as the panel
+  area:SetPoint("TOPLEFT", 8, -150); area:SetPoint("BOTTOMRIGHT", -4, 6)
+  -- Two columns: tanks and healers on the left, damage on the right (the game's event view).
+  cal.canvas = Canvas(area, { width = 450, x = { 6, 232 }, w = 212 })
   cal.right = right
 end
 
@@ -1582,7 +1723,8 @@ local function renderCalendar()
     local label = safe(shortRaidTitle(e.title) or e.instance or "Raid")
     if e.cancelled == 1 then label = color("7a8298", label .. " (cancelled)") end
     rows[#rows + 1] = {
-      cells = { (e.id == cal.selected and color(T.HEX.pale, whenText(e.t)) or whenText(e.t)), label, coming .. "/" .. (e.size or 40) },
+      cells = { date("%a %d", e.t), color(T.HEX.gold, label), coming .. "/" .. (e.size or 40) },
+      selected = e.id == cal.selected,
       onClick = function() cal.selected = e.id; cal.roleSet = nil; ns.refreshUI(true) end,
     }
   end
@@ -1633,16 +1775,19 @@ local function renderCalendar()
     local b = cal.roles[r]
     local show = e ~= nil and e.cancelled ~= 1 and ns.canTake(myClass(), r)
     b:SetShown(show)
-    if show then b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -118); x = x + 84 end
+    if show then b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -116); x = x + 84 end
   end
   if not e then
-    cal.title:SetText("NO RAIDS SCHEDULED")
+    cal.title:SetText("No raids scheduled")
+    cal.notes:SetText("")
     cal.when:SetText(c and ("Officers schedule raids on " .. ns.SITE .. "/raids" .. (officer and " or with New raid below." or ".")) or "The calendar arrives from an officer's addon.")
     cal.mine:SetText(c and ("Calendar from " .. ns.ago(c.t)) or "")
     return
   end
-  cal.title:SetText(safe(e.title or e.instance):upper())
-  cal.when:SetText(whenText(e.t) .. " – " .. date("%H:%M", e.t + (e.dur or 180) * 60) .. color(T.HEX.muted, "  ·  " .. safe(e.instance) .. ", " .. (e.size or 40)))
+  cal.title:SetText(safe(shortRaidTitle(e.title) or e.instance or e.title))
+  cal.when:SetText(date("%A, %B %d  ·  %H:%M", e.t) .. " – " .. date("%H:%M", e.t + (e.dur or 180) * 60) .. color(T.HEX.muted, "  ·  " .. (e.size or 40) .. "-player"))
+  local firstNote = e.notes and e.notes:match("^%s*([^\n]+)") or ""
+  cal.notes:SetText(color(T.HEX.muted, safe(firstNote)))
   local mine = PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id]
   local list = ns.eventSignups(e)
   local siteMine
@@ -1658,17 +1803,13 @@ local function renderCalendar()
   cal.mine:SetText(status and ("You: " .. T.state(STATUS_STATE[status], STATUS_TEXT[status]) .. (mine and (mine.t or 0) > (ns.calendar().t or 0) and "  (goes to the site with the next guild sync)" or ""))
     or "You haven't signed up. Pick one below.")
 
-  C:Action("Open this raid on the site", function() T.copyBox("Raid on the site", "https://" .. ns.SITE .. "/raids/" .. e.id) end)
-  if e.notes and e.notes ~= "" then
-    for line in (e.notes .. "\n"):gmatch("(.-)\n") do if line ~= "" then C:Para(color(T.HEX.muted, safe(line)), "small") end end
-  end
   -- Everyone under their main role; under the other roles they ticked as flex, dimmed (Off Tank counts for Tanks).
   local groups, flex = { Tank = {}, Healer = {}, DPS = {} }, { Tank = {}, Healer = {}, DPS = {} }
   local col = function(r) return r == "Off Tank" and "Tank" or r end
   local tentative, absent = {}, {}
   for _, s in ipairs(list) do
     local set = ns.roleSet(s.rs, s.r)
-    local who = T.classIcon(s.c) .. classed(s.n, s.c) .. (s.l == "confirmed" and ("  " .. T.state("ok", "In")) or s.l == "bench" and ("  " .. T.state("wait", "Bench")) or "")
+    local who = classed(s.n, s.c) .. (s.l == "confirmed" and ("  " .. T.state("ok", "In")) or s.l == "bench" and ("  " .. T.state("wait", "Bench")) or "")
     if s.s == "coming" then
       local main = groups[col(s.r or "")] and col(s.r) or "DPS"
       local offMain = main == "Tank" and set["Off Tank"] and not set.Tank
@@ -1682,7 +1823,8 @@ local function renderCalendar()
     else absent[#absent + 1] = who end
   end
   for _, r in ipairs({ "Tank", "Healer", "DPS" }) do
-    C:Heading((r == "DPS" and "DPS" or r .. "s") .. "  " .. #groups[r] .. (#flex[r] > 0 and ("  +" .. #flex[r] .. " flex") or ""))
+    C:Col(r == "DPS" and 2 or 1)
+    C:Heading((r == "DPS" and "Damage" or r .. "s") .. "  " .. color("ffffff", #groups[r]) .. (#flex[r] > 0 and color(T.HEX.muted, "  +" .. #flex[r] .. " flex") or ""))
     -- No one yet is the line that matters most on the page: a raid without tanks or healers doesn't go.
     if #groups[r] == 0 and #flex[r] == 0 then
       C:Line(r == "DPS" and color(T.HEX.muted, "None yet") or T.state("need", (r == "Tank" and "No tanks" or "No healers") .. " yet"), "small")
@@ -1690,8 +1832,9 @@ local function renderCalendar()
     for _, w in ipairs(groups[r]) do C:Line(w, "small", nil, 6) end
     for _, w in ipairs(flex[r]) do C:Line(w, "small", nil, 6) end
   end
-  if #tentative > 0 then C:Heading(T.glyph("wait") .. " TENTATIVE  " .. #tentative); for _, w in ipairs(tentative) do C:Line(w, "small", nil, 6) end end
-  if #absent > 0 then C:Heading(T.glyph("out") .. " CAN'T MAKE IT  " .. #absent); for _, w in ipairs(absent) do C:Line(w, "small", nil, 6) end end
+  C:Col(1)
+  if #tentative > 0 then C:Heading("Tentative  " .. color("ffffff", #tentative)); for _, w in ipairs(tentative) do C:Line(w, "small", nil, 6) end end
+  if #absent > 0 then C:Heading("Can't make it  " .. color("ffffff", #absent)); for _, w in ipairs(absent) do C:Line(w, "small", nil, 6) end end
 end
 
 -- ---------- Loot tab ----------
@@ -1734,10 +1877,10 @@ local function buildLoot(page)
   loot.search = T.searchBox(page, 260, "Search items or players…", function(t) loot.filter = t:lower(); ns.refreshUI(true) end)
   loot.search:SetPoint("TOPLEFT", 2, 0)
   loot.rules = T.button(page, "How loot works", 150, showLootRules, "tab")
-  loot.rules:SetPoint("TOPRIGHT", -26, 0)
+  loot.rules:SetPoint("TOPRIGHT", 0, 0)
   local area = CreateFrame("Frame", nil, page)
   area:SetPoint("TOPLEFT", 0, -38); area:SetPoint("BOTTOMRIGHT")
-  loot.history = List(area, { { "When", 84 }, { "Item", 220 }, { "Winner", 130 }, { "How", 130 }, { "Rolls", 196 } })
+  loot.history = List(area, { { "When", 84 }, { "Item", 200 }, { "Winner", 120 }, { "How", 90 }, { "Rolls", 190 } }) -- fits the 800px window
 end
 
 local function renderHistory()
@@ -1813,7 +1956,7 @@ local function stepCard(parent, number, title, height, bottom)
   local bbg = T.fill(badge, "BACKGROUND", T.C.gold, 1); bbg:SetAllPoints()
   local n = T.text(badge, "button", "CENTER"); n:SetPoint("CENTER", 0, 0); n:SetText(number)
   n:SetTextColor(T.C.navy[1], T.C.navy[2], T.C.navy[3]); n:SetShadowColor(0, 0, 0, 0)
-  local h = T.text(card, "heading"); h:SetPoint("LEFT", badge, "RIGHT", 12, 0); h:SetText(title:upper())
+  local h = T.text(card, "heading"); h:SetPoint("LEFT", badge, "RIGHT", 12, 0); h:SetText(title)
   card.body = card:CreateFontString(nil, "OVERLAY")
   card.body:SetFontObject(T.fonts.small)
   card.body:SetJustifyH("LEFT"); card.body:SetJustifyV("TOP"); card.body:SetWordWrap(true); card.body:SetSpacing(2)
@@ -1937,7 +2080,7 @@ local function infoCard(parent, iconName, title, height)
   card:SetHeight(height)
   local icon = T.icon(card, "Interface\\Icons\\" .. iconName, 26)
   icon:SetPoint("TOPLEFT", 14, -14)
-  local h = T.text(card, "heading"); h:SetPoint("LEFT", icon, "RIGHT", 12, 0); h:SetText(title:upper())
+  local h = T.text(card, "heading"); h:SetPoint("LEFT", icon, "RIGHT", 12, 0); h:SetText(title)
   -- Fixed box: the text wraps inside the card instead of the card measuring the text (GetStringHeight reported one
   -- line before the width resolved, so the cards came out too short and the text ran over the next one).
   card.body = card:CreateFontString(nil, "OVERLAY")
@@ -2105,12 +2248,13 @@ end
 local TABS = {
   { "Guild", buildGuild, renderGuild, group = "Guild" },
   { "Hit List", buildHitList, renderHitList, group = "Guild" }, -- second: a PvP server, the fights come first
-  { "Guild Chat", function(page) ns.buildGuildChat(page) end, function() ns.renderGuildChat() end, group = "Guild" }, -- GuildChat.lua
+  -- Guild Chat comes with "Use as the guild window" (the cog), like Guild Info: without it, the game's chat is enough.
+  { "Guild Chat", function(page) ns.buildGuildChat(page) end, function() ns.renderGuildChat() end, group = "Guild", newGuild = true }, -- GuildChat.lua
   { "Guild Info", function(page) ns.buildGuildInfo(page) end, function() ns.renderGuildInfo() end, group = "Guild", newGuild = true }, -- with the New guild window
   { "Calendar", buildCalendar, renderCalendar, group = "Guild" },
   { "Loot", buildLoot, renderLoot, group = "Guild" },
   { "Character", buildCharacter, renderCharacter, group = "You" },
-  { "Export", buildExport, function() ns.renderExport() end, group = "You" },
+  { "Export", buildExport, function() ns.renderExport() end, group = "You", noNav = true }, -- opened from the cog menu
   -- Setup is for linking this character to the site: once the site lists it, it leaves the sidebar (still there on
   -- /ppta setup, and while it's the page you're on).
   { "Setup", buildSetup, renderSetup, group = "You", unlinkedOnly = true },
@@ -2136,58 +2280,41 @@ local NAV = {
   Welcome = { "INV_BannerPVP_02", "" },
 }
 
--- The page's numbers, on the header's line at the right ("106 members  9 online"): the number in Cinzel, its word
--- in italics. A page's renderer calls ns.setStats({ { 42, "members" }, { 12, "online", "ok" } }); pages that don't,
--- show none.
-local PAGE_X = 24
-local BANNER_X, STATS_RIGHT = PAGE_X, 1020 - 26 -- where the header's line starts / the numbers end
--- Section tints (the site's docs/design.md §2): raids and loot are crimson, the rest gold.
-local SECTION = { Calendar = T.C.raids, Loot = T.C.raids, ["Hit List"] = T.C.raids }
+-- The window's top row: the guild's name in gold, the page's line in grey after it, and the page's numbers at the
+-- right in one quiet line ("9 online · 124 members"). A page's renderer calls
+-- ns.setStats({ { 42, "members" }, { 12, "online", "ok" } }); pages that don't, show none.
+local PAGE_X = 14
+local W, H = 800, 600 -- the window; the tabs hang below it
 local function fitBanner(statsWidth)
   local name = main.bannerFor
   if not name then return end
-  -- The tab bar names the page, so the header has no title: the page's line on the left, its numbers on the right.
-  main.banner:Set("", NAV[name][2], SECTION[name], STATS_RIGHT - (statsWidth > 0 and (statsWidth + 24) or 0) - BANNER_X)
-  main.headerUsed = statsWidth > 0 or (NAV[name][2] or "") ~= ""
+  local left = 66 + (main.guild:GetStringWidth() or 0) + 8
+  main.banner:ClearAllPoints(); main.banner:SetPoint("LEFT", main, "TOPLEFT", left, -41)
+  main.banner:Set("", NAV[name][2], nil, W - 20 - left - (statsWidth > 0 and (statsWidth + 16) or 0))
+  main.headerUsed = true
 end
 local function setStats(list)
-  local used = 0 -- width the numbers take, so the header's line stops short of them
-  for i = #main.stats, 1, -1 do main.stats[i].n:Hide(); main.stats[i].l:Hide() end
-  local prev
-  for i = #(list or {}), 1, -1 do
-    local st = main.stats[i]
-    if not st then
-      st = { n = T.text(main, "statNum", "RIGHT"), l = T.text(main, "muted", "RIGHT") }
-      main.stats[i] = st
-    end
-    local item = list[i]
-    st.l:SetText(item[2] or ""); st.n:SetText(tostring(item[1] or ""))
-    local c = item[3] == "ok" and T.C.ok or T.C.pale
-    st.n:SetTextColor(c[1], c[2], c[3])
-    st.l:ClearAllPoints(); st.n:ClearAllPoints()
-    if prev then st.l:SetPoint("BOTTOMRIGHT", prev, "BOTTOMLEFT", -16, 0) else st.l:SetPoint("BOTTOMRIGHT", main.banner.title, "BOTTOMLEFT", STATS_RIGHT - BANNER_X, 1) end
-    st.n:SetPoint("BOTTOMRIGHT", st.l, "BOTTOMLEFT", -5, 0)
-    st.n:Show(); st.l:Show()
-    used = used + (prev and 16 or 0) + (st.n:GetStringWidth() or 0) + 5 + (st.l:GetStringWidth() or 0)
-    prev = st.n
+  local parts = {}
+  for _, item in ipairs(list or {}) do
+    parts[#parts + 1] = color("ffffff", tostring(item[1] or "")) .. " " .. color(T.HEX.muted, item[2] or "")
   end
-  fitBanner(used)
+  main.statsText:SetText(table.concat(parts, color(T.HEX.muted, "  ·  ")))
+  fitBanner(#parts > 0 and (main.statsText:GetStringWidth() or 0) or 0)
   main.statsSet = true
 end
 function ns.setStats(list) if main then setStats(list) end end
 -- Guild Chat's tab count: messages since the page was last open.
 function ns.setChatUnread(n) if tabs["Guild Chat"] then tabs["Guild Chat"]:SetCount(n) end end
 
-local TOP = 44 -- top bar height; the tab bar (T.TAB_H) sits under it
-local HEAD = 40 -- the page header row (line and numbers), when a page has one
+local TOP = 56 -- title bar and the guild's row; pages start under it
 
 local function build()
   main = CreateFrame("Frame", "PerpetuaFrame", UIParent)
   -- Closed: let go of what only the open window needed.
   main:SetScript("OnHide", function() crafters.index, crafters.byPlayer = nil, nil end)
-  main:SetSize(1020, 640)
+  main:SetSize(W, H)
   main:SetScale(T.scale())
-  main:SetPoint("CENTER")
+  main:SetPoint("CENTER", 0, 20)
   -- Ctrl + mouse wheel anywhere on the window (outside the scrolling lists) makes it bigger or smaller.
   main:EnableMouseWheel(true)
   main:SetScript("OnMouseWheel", function(_, delta)
@@ -2203,61 +2330,57 @@ local function build()
   T.window(main)
   tinsert(UISpecialFrames, "PerpetuaFrame") -- Escape closes it
   main:Hide()
-  main.stats = {}
 
-  -- Top bar: crest and wordmark on the left; the guild, the options cog and close on the right. The settings that
-  -- used to sit here as switches (dark mode, the New guild window) are in the cog's menu, where an addon keeps them.
+  -- Title bar: "Perpetua" centred, the cog and the red close button at the right (PortraitFrameTemplate's layout).
   local top = CreateFrame("Frame", nil, main)
-  top:SetPoint("TOPLEFT", 6, -6); top:SetPoint("TOPRIGHT", -6, -6); top:SetHeight(TOP - 6)
-  local tbg = T.gradient(top, "BACKGROUND", "VERTICAL", T.C.ink, 0, T.C.ink, 0.55); tbg:SetAllPoints()
-  local tline = T.fill(top, "BORDER", T.C.gold, 0.22); tline:SetHeight(1); tline:SetPoint("BOTTOMLEFT", -5, 0); tline:SetPoint("BOTTOMRIGHT", 5, 0)
-  local crest = top:CreateTexture(nil, "ARTWORK")
-  crest:SetTexture(T.CREST); crest:SetSize(30, 30); crest:SetPoint("LEFT", 14, 0)
-  local brand = T.text(top, "brand"); brand:SetPoint("LEFT", crest, "RIGHT", 10, 0); brand:SetText("PERPETUA")
+  top:SetPoint("TOPLEFT", 4, -4); top:SetPoint("TOPRIGHT", -4, -4); top:SetHeight(22)
+  local tbg = T.gradient(top, "BACKGROUND", "VERTICAL", { 0.12, 0.11, 0.09 }, 1, { 0.24, 0.22, 0.19 }, 1); tbg:SetAllPoints()
+  local tline = T.fill(top, "BORDER", { 0, 0, 0 }, 1); tline:SetHeight(1); tline:SetPoint("BOTTOMLEFT"); tline:SetPoint("BOTTOMRIGHT")
+  local title = T.text(top, "heading", "CENTER"); title:SetPoint("CENTER", 0, 0); title:SetText("Perpetua")
   local close = T.closeButton(top, function() main:Hide() end)
-  close:SetPoint("RIGHT", -10, 0)
+  close:SetPoint("RIGHT", -2, 0)
   local cog = CreateFrame("Button", nil, top)
-  cog:SetSize(22, 22); cog:SetPoint("RIGHT", close, "LEFT", -12, 0)
-  cog.icon = cog:CreateTexture(nil, "ARTWORK"); cog.icon:SetAllPoints()
+  cog:SetSize(18, 18); cog:SetPoint("RIGHT", close, "LEFT", -4, 0)
+  local cbg = T.gradient(cog, "BACKGROUND", "VERTICAL", { 0.12, 0.11, 0.09 }, 1, { 0.24, 0.22, 0.19 }, 1); cbg:SetAllPoints()
+  T.outline(cog, 0, { 0, 0, 0 }, 1)
+  cog.icon = cog:CreateTexture(nil, "ARTWORK"); cog.icon:SetPoint("TOPLEFT", 2, -2); cog.icon:SetPoint("BOTTOMRIGHT", -2, 2)
   cog.icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01"); cog.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  cog.icon:SetDesaturated(true); cog.icon:SetVertexColor(T.C.pale[1], T.C.pale[2], T.C.pale[3]); cog.icon:SetAlpha(0.7)
+  local chl = cog:CreateTexture(nil, "HIGHLIGHT"); chl:SetAllPoints(); chl:SetTexture("Interface\\Buttons\\WHITE8X8"); chl:SetVertexColor(1, 1, 1, 0.15)
   cog:SetScript("OnEnter", function(self)
-    self.icon:SetAlpha(1)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Options", T.C.gold[1], T.C.gold[2], T.C.gold[3])
-    GameTooltip:AddLine("Dark mode, the guild window, window size, save & reload.", 1, 1, 1, true)
+    GameTooltip:AddLine("Settings", T.C.gold[1], T.C.gold[2], T.C.gold[3])
+    GameTooltip:AddLine("The guild window, window size, export your profile, save & reload.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
-  cog:SetScript("OnLeave", function(self) self.icon:SetAlpha(0.7); GameTooltip:Hide() end)
+  cog:SetScript("OnLeave", function() GameTooltip:Hide() end)
   cog:SetScript("OnClick", function(self) ns.optionsMenu(self) end)
   main.cog = cog
-  main.guild = T.text(top, "muted", "RIGHT"); main.guild:SetPoint("RIGHT", cog, "LEFT", -14, 0)
-  -- Raid night: a crimson pennant after the wordmark with tonight's raid, the pull, the count, what's missing and
-  -- your answer. Click it for the raid. Only on a day with a raid (ns.tonightRaid).
-  local tonight = CreateFrame("Button", nil, top)
-  tonight:SetHeight(24); tonight:SetPoint("LEFT", brand, "RIGHT", 26, 0)
-  tonight.cloth = T.notched(tonight, "BACKGROUND", 10)
-  tonight.label = T.text(tonight, "label"); tonight.label:SetPoint("LEFT", 10, 0); tonight.label:SetText("TONIGHT")
-  tonight.label:SetTextColor(T.C.pale[1], T.C.pale[2], T.C.pale[3])
-  tonight.text = T.text(tonight, "num"); tonight.text:SetPoint("LEFT", tonight.label, "RIGHT", 10, 0)
-  tonight:SetScript("OnClick", function(self) if self.id then ns.openRaid(self.id) end end)
-  tonight:SetScript("OnEnter", function(self) self.cloth:SetFill(T.C.raids, 0.55, T.C.raids, 0.32) end)
-  tonight:SetScript("OnLeave", function(self) self.cloth:SetFill(T.C.raids, 0.42, T.C.raids, 0.22) end)
-  tonight.cloth:SetFill(T.C.raids, 0.42, T.C.raids, 0.22)
-  tonight:Hide()
-  main.tonight = tonight
+  -- An update notice, quiet, at the left of the title bar.
+  main.update = T.text(top, "muted"); main.update:SetPoint("LEFT", 62, 0)
+  main.sync = main.update
 
-  -- Who guild sync has heard from (or an update notice), at the right of the top bar before the guild's name.
-  main.syncDot = T.fill(top, "ARTWORK", T.C.ok, 1); main.syncDot:SetSize(5, 5)
-  main.sync = T.text(top, "muted", "RIGHT"); main.sync:SetPoint("RIGHT", main.guild, "LEFT", -18, 0)
-  main.syncDot:SetPoint("RIGHT", main.sync, "LEFT", -7, 0)
-  main.update = main.sync -- the same spot: an update notice replaces the sync line
+  -- The crest in a round portrait at the top left, over the corner, like the game's portrait frames.
+  local portrait = CreateFrame("Frame", nil, main)
+  portrait:SetSize(58, 58); portrait:SetPoint("TOPLEFT", -8, 10); portrait:SetFrameLevel(top:GetFrameLevel() + 5)
+  local ring = portrait:CreateTexture(nil, "BACKGROUND"); ring:SetTexture(MEDIA_DOT); ring:SetAllPoints(); ring:SetVertexColor(0.43, 0.39, 0.31, 1)
+  local disc = portrait:CreateTexture(nil, "BORDER"); disc:SetTexture(MEDIA_DOT); disc:SetPoint("TOPLEFT", 3, -3); disc:SetPoint("BOTTOMRIGHT", -3, 3)
+  disc:SetVertexColor(0.07, 0.15, 0.31, 1)
+  local crest = portrait:CreateTexture(nil, "ARTWORK"); crest:SetTexture(T.CREST); crest:SetPoint("TOPLEFT", 9, -9); crest:SetPoint("BOTTOMRIGHT", -9, 9)
 
-  -- The tab bar: every page in one row, a thin divider between the groups (Guild, You, Reference).
+  -- The guild's row: <Perpetua> in gold, the page's line after it, the page's numbers at the right.
+  main.guild = T.text(main, "brand"); main.guild:SetPoint("LEFT", main, "TOPLEFT", 66, -41)
+  main.banner = T.banner(main)
+  main.statsText = T.text(main, "small", "RIGHT"); main.statsText:SetPoint("RIGHT", main, "TOPRIGHT", -18, -41)
+  main.status = T.text(main, "muted", "RIGHT"); main.status:SetPoint("BOTTOMRIGHT", -18, 4) -- errors only
+  -- Raid night used to show a pennant in the top bar; the Calendar tab's count and diamond say it now.
+  main.tonight = CreateFrame("Frame", nil, main); main.tonight:Hide()
+  main.tonight.label = T.text(main.tonight, "label"); main.tonight.text = T.text(main.tonight, "small")
+  main.tonight.cloth = { SetFill = function() end }
+  main.syncDot = T.fill(main, "ARTWORK", T.C.ok, 0); main.syncDot:Hide()
+
+  -- The tabs, under the window.
   local bar = CreateFrame("Frame", nil, main)
-  bar:SetPoint("TOPLEFT", 6, -TOP); bar:SetPoint("TOPRIGHT", -6, -TOP); bar:SetHeight(T.TAB_H)
-  local bbg = T.fill(bar, "BACKGROUND", T.C.ink, 0.3); bbg:SetAllPoints()
-  local bline = T.fill(bar, "BORDER", T.C.gold, 0.18); bline:SetHeight(1); bline:SetPoint("BOTTOMLEFT", -5, 0); bline:SetPoint("BOTTOMRIGHT", 5, 0)
+  bar:SetPoint("TOPLEFT", main, "BOTTOMLEFT", 12, 1); bar:SetPoint("TOPRIGHT", main, "BOTTOMRIGHT", -12, 1); bar:SetHeight(T.TAB_H + 4)
   main.tabBar = bar
   main.dividers = {}
   for _, t in ipairs(TABS) do
@@ -2270,34 +2393,25 @@ local function build()
       tabs[t[1]] = b
     end
   end
-  -- Outside the guild the tab bar shows only this in place of the pages.
-  main.lockedNote = T.text(bar, "muted")
-  main.lockedNote:SetPoint("LEFT", 18, 0); main.lockedNote:SetPoint("RIGHT", -14, 0)
+  -- Outside the guild the window shows only this in place of the tabs.
+  main.lockedNote = T.text(main, "muted")
+  main.lockedNote:SetPoint("BOTTOMLEFT", 18, 10); main.lockedNote:SetPoint("RIGHT", -18, 0)
   main.lockedNote:SetText("Guild sync, the calendar, loot and everything else unlock when you join <" .. ns.GUILD .. ">.")
-
-  -- Page header: the page's line and numbers, a hairline under them. Pages without either start higher.
-  local X = PAGE_X
-  local Y = TOP + T.TAB_H
-  main.banner = T.banner(main); main.banner:SetPoint("TOPLEFT", X, -(Y + 6))
-  main.hrule = T.fill(main, "BORDER", T.C.gold, 0.16); main.hrule:SetHeight(1)
-  main.hrule:SetPoint("TOPLEFT", X, -(Y + HEAD - 2)); main.hrule:SetPoint("TOPRIGHT", -24, -(Y + HEAD - 2))
-  main.status = T.text(main, "muted", "RIGHT"); main.status:SetPoint("TOPRIGHT", -26, -(Y + 14)) -- errors only
+  main.hrule = T.fill(main, "BORDER", T.C.gold, 0); main.hrule:Hide()
 
   for _, t in ipairs(TABS) do
     local page = CreateFrame("Frame", nil, main)
-    page:SetPoint("TOPLEFT", X, -(Y + HEAD + 8))
-    page:SetPoint("BOTTOMRIGHT", -24, 18)
+    page:SetPoint("TOPLEFT", PAGE_X, -TOP)
+    page:SetPoint("BOTTOMRIGHT", -PAGE_X, 12)
     page:Hide()
     pages[t[1]] = page
     t[2](page)
   end
 end
 
--- Pages start under the header row when it has something in it, else just under the tab bar.
+-- Pages always start under the guild's row.
 local function placePages()
-  local Y = TOP + T.TAB_H + (main.headerUsed and (HEAD + 8) or 16)
-  main.hrule:SetShown(main.headerUsed and true or false)
-  for _, page in pairs(pages) do page:SetPoint("TOPLEFT", PAGE_X, -Y) end
+  for _, page in pairs(pages) do page:SetPoint("TOPLEFT", PAGE_X, -TOP) end
 end
 
 local renderers = {}
@@ -2332,27 +2446,18 @@ function ns.showTab(name)
   end
   current = name
   for n, page in pairs(pages) do page:SetShown(n == name) end
-  -- The tab bar, left to right, a divider where the group changes; no gaps for hidden pages.
-  local x, lastGroup, nd = 10, nil, 0
-  for _, d in ipairs(main.dividers) do d:Hide() end
+  -- The tabs, left to right, touching like the game's; no gaps for hidden pages.
+  local x = 0
   for _, t in ipairs(TABS) do
     local b = tabs[t[1]]
     if b then
       local shown = not locked and (newGuild or not t.newGuild) and not (t.unlinkedOnly and t[1] ~= name and ns.linkedOnSite())
         and not (t.onlyIf and not t.onlyIf())
       b:SetShown(shown)
-      b:SetSelected(t[1] == name, SECTION[t[1]])
+      b:SetSelected(t[1] == name)
       if shown then
-        if lastGroup and t.group ~= lastGroup then
-          nd = nd + 1
-          local d = main.dividers[nd]
-          if not d then d = T.fill(main.tabBar, "ARTWORK", T.C.gold, 0.25); d:SetSize(1, 14); main.dividers[nd] = d end
-          d:ClearAllPoints(); d:SetPoint("LEFT", main.tabBar, "LEFT", x + 6, 0); d:Show()
-          x = x + 13
-        end
-        lastGroup = t.group
-        b:ClearAllPoints(); b:SetPoint("LEFT", main.tabBar, "LEFT", x, 0)
-        x = x + b:GetWidth()
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT", main.tabBar, "TOPLEFT", x, 0)
+        x = x + b:GetWidth() + 1
       end
     end
   end
@@ -2413,18 +2518,20 @@ function ns.optionsMenu(owner)
   if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
   MenuUtil.CreateContextMenu(owner, function(_, root)
     root:CreateTitle("Perpetua " .. ns.VERSION)
-    root:CreateCheckbox("Dark mode", function() return T.dark() end, function() ns.setDark(not T.dark()) end)
-    local gw = root:CreateCheckbox("Open with the guild key (J)", function() return ns.newGuildWindow() end,
+    local gw = root:CreateCheckbox("Use as the guild window", function() return ns.newGuildWindow() end,
       function() ns.setNewGuildWindow(not ns.newGuildWindow()) end)
     if gw.SetTooltip then
       gw:SetTooltip(function(tooltip)
-        tooltip:AddLine("The guild key and the menu bar's guild button open this window, with the officer tools (ranks, notes, invites, Guild Info). Hold Shift for Blizzard's.", 1, 1, 1, true)
+        tooltip:AddLine("The guild key (J) and the menu bar's guild button open this window, with the officer tools (ranks, notes, invites) and the Guild Chat and Guild Info tabs. Hold Shift for Blizzard's.", 1, 1, 1, true)
       end)
     end
     local size = root:CreateButton("Window size: " .. math.floor(T.scale() * 100 + 0.5) .. "%")
     size:CreateButton("Bigger", function() ns.setScale(T.scale() + 0.05) end)
     size:CreateButton("Smaller", function() ns.setScale(T.scale() - 0.05) end)
     size:CreateButton("100%", function() ns.setScale(1) end)
+    root:CreateDivider()
+    root:CreateButton("Export my profile", function() ns.showTab("Export") end)
+    root:CreateButton("perpetua.gg address", function() T.copyBox("perpetua.gg", "https://" .. ns.SITE) end)
     root:CreateDivider()
     root:CreateButton("Save & reload", function() ns.saveAndReload() end)
   end)
@@ -2465,8 +2572,7 @@ function ns.refreshUI(now)
   -- The site's list arrived (or changed) with the calendar: Setup comes or goes from the sidebar.
   if main.linkedShown ~= ns.linkedOnSite() then main.linkedShown = ns.linkedOnSite(); ns.showTab(current) return end
   main.guild:SetText(current ~= "Welcome" and ns.guildName() and ("<" .. safe(ns.guildName()) .. ">") or "")
-  local tr = not ns.locked() and ns.tonightRaid() or nil
-  main.tonight:SetShown(tr ~= nil)
+  local tr = nil -- the raid-night pennant is gone (the Calendar tab says it)
   if tr then
     local e = tr.e
     local parts = { safe(ns.shortRaidTitle(e.title) or e.instance or "Raid"), date("%H:%M", e.t), tr.coming .. "/" .. (e.size or 40) }
@@ -2480,12 +2586,12 @@ function ns.refreshUI(now)
   local heard = 0
   for _ in pairs(ns.session.heard) do heard = heard + 1 end
   local update = not ns.locked() and ns.updateAvailable()
-  main.sync:SetText(update and color(T.HEX.warm, "Update available: " .. safe(update))
-    or heard == 0 and "Listening for guildmates" or ("Synced with " .. heard .. (heard == 1 and " guildmate" or " guildmates")))
+  main.sync:SetText(update and color(T.HEX.warm, "Update available: " .. safe(update)) or "")
   main.sync:SetShown(not ns.locked()); main.syncDot:SetShown(not ns.locked() and not update)
   main.syncDot:SetVertexColor(heard > 0 and 0.561 or 0.639, heard > 0 and 0.820 or 0.675, heard > 0 and 0.541 or 0.788, 1)
   updateCalendarNav(tabs.Calendar)
   main.statsSet = false
+  fitBanner(0)
   local ok, err = pcall(renderers[current])
   if not main.statsSet then setStats(nil) end
   placePages()

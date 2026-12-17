@@ -13,19 +13,19 @@ Type **/ppta** (or **/perpetua**) or click the crest on your minimap.
 ## What you get
 
 **Guild**
-Everyone in the guild, with or without the addon, under a bar showing how many of each class you have (click a class to show only them): level, rank, spec, item level, professions, note and when they were last online. Hover a name for their zone, notes, raid attunements and alts; search, show offline members (hidden at first), see alts separately, and sort any column.
+Everyone in the guild, with or without the addon: a green dot for who's online, level, name, rank and spec. Hover a name for their zone, professions, notes, raid attunements and alts; search, pick a class, show offline members (hidden at first), see alts separately, and sort any column.
 
-**Guild window** *(optional: the cog menu at the top of the window, or `/ppta guildui`)*
+**Guild window** *(optional: "Use as the guild window" in the cog menu, or `/ppta guildui`)*
 Makes the guild key (J) and the guild button open Perpetua instead of Blizzard's guild window (hold Shift for Blizzard's). Click a member for their panel: whisper, invite, promote and demote one rank at a time, view their profile, make leader, remove. Notes, the message of the day and guild info open Blizzard's guild window, and **Guild Control** opens Blizzard's rank and permission settings: the game only lets its own UI change those, so the addon hands you straight to it. Guild actions work out of combat.
 
-**Guild Chat**
+**Guild Chat** *(with the guild window)*
 The guild chat log from Blizzard's guild window, history included, with an Officer tab for officers. Click a name to whisper, right-click for the member menu, and type below to send.
 
-**Guild Info**
+**Guild Info** *(with the guild window)*
 The message of the day, the guild information and the guild event log.
 
 **Character**
-Any guildmate's full profile: equipped gear with item icons, talents and spec, professions and skill levels, attunements and reputations.
+Any guildmate's profile in two views. **Gear**: a paper doll with every item (hover for its tooltip), stats, resistances and professions. **Talents**: all three trees side by side on the game's tree art, every talent with its icon and rank, and its tooltip.
 
 **Hit list**
 Its own page for the guild's open-world PvP: a ledger of everyone's killing blows and deaths, anyone's hit list a click away (who they kill most, who kills them most, their nemesis and blood feuds), the guild's Most wanted (the enemies who keep killing us, and whether anyone's answered) and favourite targets. Duels are counted separately: wins, losses, who you beat and lose to most. Battlegrounds don't count. The same at perpetua.gg/hit-list.
@@ -59,7 +59,7 @@ With two or more recipes tracked, the objective tracker gets one more block addi
 - **Hit list updates** ride along with your profile at most every 15 minutes, never mid-battleground.
 - **Hit lists are passed along** by every guildmate, so the whole guild (and perpetua.gg) sees the same ledger, even for members who were never online together.
 - **Required updates**: when the guild needs a newer version, a popup at login says so until you update.
-- **Dark mode**: a shadowier charcoal-and-brass look for the window, from the cog menu at the top.
+- **Looks like the game**: the game's font, red buttons, inset lists and tabs under the window, so it sits with Blizzard's own windows. Settings and Export are in the cog menu next to the close button.
 - **Never shared:** gold, bags and bank contents, chat and whispers, or anything about your Battle.net account.
 
 ---
@@ -85,7 +85,6 @@ With two or more recipes tracked, the objective tracker gets one more block addi
 | `/ppta sync` | Save for the Perpetua app (reloads your UI) |
 | `/ppta minimap` | Hide or show the minimap button |
 | `/ppta scale 90` | Window size in percent, 70 to 150 (Ctrl + mouse wheel on the window, or Options > AddOns > Perpetua) |
-| `/ppta dark` | Dark mode on or off (`on` / `off`; also in the cog menu at the top of the window). Reloads your UI |
 | `/ppta help` | List all commands |
 
 `/perpetua` and `/perp` work too.

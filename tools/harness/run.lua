@@ -168,7 +168,7 @@ local shown = {}
 for _, r in ipairs(L.rows) do if r:IsShown() then shown[#shown + 1] = r.index end end
 check("first rows shown are 1..n", shown[1] == 1, table.concat(shown, ","))
 check("row text matches its data", L.rows[1].cells[1]._text == "row 1")
-L.scroll:SetVerticalScroll(24 * 100 + 5)
+L.scroll:SetVerticalScroll(20 * 100 + 5) -- ROW_H is 20
 local seen = {}
 for _, r in ipairs(L.rows) do if r:IsShown() then seen[#seen + 1] = r.index .. "=" .. r.cells[1]._text:match("%d+") end end
 check("scrolled to row 101: rows show 101.. with their own text", seen[1] == "101=101", table.concat(seen, ","))
@@ -241,9 +241,56 @@ check("Character renders", strip(PerpetuaFrame.status._text) == "", strip(Perpet
 local me = ns.me()
 me.profile.gear = { { s = 1, id = 123, n = "Bloodsoaked Pauldrons of the Eternal Eagle Lord", q = 4, il = 63 } }
 ns.refreshUI(true)
-local line
-for _, l in ipairs(ns.uiForTest.char.canvas.lines) do if l:IsShown() and strip(l.fs._text):find("Bloodsoaked") then line = l end end
-check("gear line: name on the left, ilvl in its own right-hand text", line and strip(line.right._text) == "63" and not strip(line.fs._text):find("63"), line and strip(line.fs._text))
+local CH = ns.uiForTest.char
+check("gear: the paper doll shows the head slot's item and its slot, no item level",
+  strip(CH.slots[1].name._text) == "Bloodsoaked Pauldrons of the Eternal Eagle Lord" and strip(CH.slots[1].slot._text) == "Head"
+  and not strip(CH.slots[1].name._text):find("63"), strip(CH.slots[1].name._text))
+check("gear: an empty slot says so", strip(CH.slots[2].name._text) == "Empty")
+check("gear: hovering an item gives its link", CH.slots[1].link and CH.slots[1].link:find("^item:123:") ~= nil, CH.slots[1].link)
+
+-- ---------- Character talents: the trees from TalentData.lua, ranks from the profile ----------
+do
+  local savedChar, savedTalents = me.profile.char, me.profile.talents
+  local mage = ns.TALENT_DATA.MAGE
+  check("talents: data for all nine classes, three trees each", (function()
+    for _, cf in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
+      local d = ns.TALENT_DATA[cf]
+      if not d or #d ~= 3 or #d[1].t < 10 then return false end
+    end
+    return true
+  end)())
+  local frost = mage[3]
+  local withReq
+  for k, t in ipairs(frost.t) do if t.req and not withReq then withReq = k end end
+  local first = frost.t[1]
+  me.profile.char = { classFile = "MAGE", class = "Mage", level = 60, race = "Human" }
+  me.profile.talents = { list = { { n = first.n, r = first.m, m = first.m, tr = 3 }, { n = mage[1].t[1].n, r = 1, m = mage[1].t[1].m, tr = 1 } } }
+  CH.view = "Talents"
+  ns.refreshUI(true)
+  check("talents: page renders", strip(PerpetuaFrame.status._text) == "", strip(PerpetuaFrame.status._text))
+  local trees = CH.trees
+  check("talents: three trees named in order", trees[1].n == "Arcane" and trees[2].n == "Fire" and trees[3].n == "Frost")
+  check("talents: points per tree", trees[3].points == first.m and trees[1].points == 1 and trees[2].points == 0, trees[3].points .. "/" .. trees[1].points)
+  local b1 = trees[3].buttons[1]
+  check("talents: a maxed talent shows its rank", strip(b1.rankText._text) == tostring(first.m) and not b1.icon._desaturated)
+  local lines = {}
+  local tip = GameTooltip
+  local oldAdd, oldShow = tip.AddLine, tip.Show
+  tip.AddLine = function(_, t) lines[#lines + 1] = t end
+  tip.Show = function() end
+  b1:GetScript("OnEnter")(b1)
+  check("talents: tooltip has name, rank and the rank's text", lines[1] == first.n and lines[2] == ("Rank " .. first.m .. "/" .. first.m) and lines[3] == first.d[first.m], table.concat(lines, " | "))
+  if withReq then
+    lines = {}
+    local b = trees[3].buttons[withReq]
+    b:GetScript("OnEnter")(b)
+    check("talents: an unmet prerequisite is named in the tooltip", table.concat(lines, "\n"):find("Requires", 1, true) ~= nil, table.concat(lines, " | "))
+  end
+  tip.AddLine, tip.Show = oldAdd, oldShow
+  CH.view = "Gear"
+  me.profile.char, me.profile.talents = savedChar, savedTalents
+  ns.refreshUI(true)
+end
 
 -- ---------- calendar Add ----------
 C_Calendar = C_Calendar or {}
@@ -335,7 +382,10 @@ check("Setup in the sidebar while this character isn't on the site", exportBtn:I
 ns.adoptCalendar({ t = ns.now() - 10, events = {}, roster = { ns.selfName } })
 ns.refreshUI(true)
 check("Setup leaves the sidebar once the site lists this character", not exportBtn:IsShown())
-check("Export stays in the sidebar for linked characters", ns.uiForTest.tabs.Export:IsShown())
+check("Export is no longer a tab (it's in the cog menu)", ns.uiForTest.tabs.Export == nil)
+ns.showTab("Export")
+check("Export still opens as a page", ns.currentTabForTest() == "Export")
+ns.showTab("Guild")
 SlashCmdList.PERPETUA("setup")
 check("/ppta setup still opens it (and it shows while you're on it)", ns.currentTabForTest() == "Setup" and exportBtn:IsShown())
 ns.showTab("Guild")
@@ -478,16 +528,9 @@ do
   PerpetuaCharDB.hits.sent = nil -- saved by 2.20, which kept no snapshot
   check("hits: an older save starts its snapshot from now", ns.hitsForSend() and ns.hitsForSend().w.nk == 5)
   PerpetuaCharDB.hits.sent = saved
-  ns.selected = ns.selfName
-  ns.showTab("Character")
-  local found, link = false, false
-  for _, l in ipairs(ns.uiForTest.char.canvas.lines) do
-    if l:IsShown() and strip(l.fs._text):find("HIT LIST") then found = true end
-    if l:IsShown() and strip(l.fs._text):find("See your hit list", 1, true) then link = l end
-  end
-  check("hits: Character page shows the totals and a link, not the lists", found and link and strip(PerpetuaFrame.status._text) == "")
-  link.onClick()
-  check("hits: the link opens the Hit List tab", ns.currentTabForTest() == "Hit List")
+  -- The Character page no longer shows hit list totals (the Hit List tab has them).
+  ns.showHitList(ns.selfName)
+  check("hits: showHitList opens the Hit List tab", ns.currentTabForTest() == "Hit List")
   PRINTED = {}
   SlashCmdList.PERPETUA("hits")
   check("hits: /ppta hits prints the totals and the last death", (PRINTED[1] or ""):find("Open world 5 killing blows, 2 deaths", 1, true) and table.concat(PRINTED, " "):find("last death", 1, true), PRINTED[1])
@@ -527,18 +570,19 @@ do
     return table.concat(out, "\n")
   end
   local t = hlText()
-  check("hits: Hit List ledger ranks guildmates by killing blows, you get your own list", t:find("Aldric Vane  90% | 9 - 1\n  Damndionic Dipndots  71%", 1, true) and t:find("YOUR HIT LIST", 1, true) and strip(PerpetuaFrame.status._text) == "", t)
+  local ia, id = t:find("1.  Aldric Vane | 9", 1, true), t:find("2.  Damndionic Dipndots | 5", 1, true)
+  check("hits: Hit List ledger ranks guildmates by kills, you get your own list", ia and id and ia < id and t:find("Killed most", 1, true) and strip(PerpetuaFrame.status._text) == "", t)
   local aldric
   for _, l in ipairs(ns.uiForTest.hl.canvas.lines) do if l:IsShown() and strip(l.fs._text):find("Aldric Vane", 1, true) and l.onClick then aldric = l end end
   aldric.onClick()
   t = hlText()
-  check("hits: clicking a guildmate shows their hit list, with nemesis and feud", t:find("ALDRIC'S HIT LIST", 1, true) and t:find("Nemesis", 1, true) and t:find("Blood feud", 1, true), t)
+  check("hits: clicking a guildmate shows their hit list, with nemesis and feud", t:find("\nAldric Vane | \n9 killing blows", 1, true) and t:find("Nemesis", 1, true), t)
   ns.uiForTest.hl.modes.wanted:GetScript("OnClick")()
   t = hlText()
-  check("hits: Most wanted adds up everyone's killed-by lists", t:find("MOST WANTED", 1, true) and t:find("Gankz Bloodfang", 1, true) and t:find("Answered", 1, true), t)
+  check("hits: Most wanted adds up everyone's killed-by lists", t:find("Most wanted", 1, true) and t:find("Gankz Bloodfang", 1, true) and t:find("Answered", 1, true), t)
   ns.uiForTest.hl.modes.du:GetScript("OnClick")()
   t = hlText()
-  check("hits: Duels view shows the duel ladder", t:find("DUEL LADDER", 1, true) and strip(PerpetuaFrame.status._text) == "", t)
+  check("hits: Duels view shows the duel ladder", t:find("Duel ladder", 1, true) and strip(PerpetuaFrame.status._text) == "", t)
   ns.uiForTest.hl.mode, ns.uiForTest.hl.who = "w", nil
   ns.players()["Aldric Vane"] = nil
   PRINTED = {}
@@ -782,29 +826,15 @@ do
   end
 end
 
--- Dark mode: the palette swaps in place, the setting saves, the slash command toggles it.
+-- Dark mode is retired with the Blizzard-native look (it's already dark): /ppta dark only says so.
 do
   local T = ns.T
-  local navy = T.C.navy
-  local before = navy[1]
-  PerpetuaDB.dark = nil
-  T.applyDark()
-  check("dark: off leaves navy alone", T.C.navy[1] == before)
+  PerpetuaDB.dark = true
+  check("dark: never on, even with an old saved setting", not T.dark())
+  PRINTED = {}
   SlashCmdList.PERPETUA("dark")
-  check("dark: /ppta dark turns it on", PerpetuaDB.dark == true and T.dark())
-  T.applyDark()
-  check("dark: applyDark swaps navy in the same table", T.C.navy == navy and navy[1] == T.DARK.navy[1] and T.C.midnight[1] == T.DARK.midnight[1])
-  check("dark: gold turns brass, hex follows", T.C.gold[1] == T.DARK.gold[1] and T.HEX.gold == "9e8233" and T.HEX.danger == T.DARK_HEX.danger, T.HEX.gold)
-  local savedRCC = RAID_CLASS_COLORS
-  RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43, colorStr = "ffc69b6d" } }
-  check("dark: class colours dimmed", ns.classColor("SHAMAN") == "408cdb" and ns.classColor("WARRIOR") == "aa855e"
-    and math.abs(ns.classRGB("WARRIOR")[1] - 0.78 * T.CLASS_DIM) < 1e-6, ns.classColor("SHAMAN") .. " " .. ns.classColor("WARRIOR"))
-  RAID_CLASS_COLORS = savedRCC
-  local sw = PerpetuaFrame and PerpetuaFrame.darkSwitch
-  check("dark: header switch follows the setting", sw == nil or sw.on == true, tostring(sw and sw.on))
-  SlashCmdList.PERPETUA("dark off")
-  check("dark: /ppta dark off saves off", PerpetuaDB.dark == nil and not T.dark())
-  check("dark: header switch turns off", sw == nil or sw.on == false)
+  check("dark: /ppta dark explains", table.concat(PRINTED, "\n"):find("already dark", 1, true) ~= nil, table.concat(PRINTED, "|"))
+  PerpetuaDB.dark = nil
   PRINTED = {}
 end
 

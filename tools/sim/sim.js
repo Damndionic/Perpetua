@@ -233,6 +233,8 @@ function textureURL(path) {
   if (p.startsWith("sim:") || p.startsWith("atlas:")) return null;
   p = p.replace(/\//g, "\\");
   const lower = p.toLowerCase();
+  const tf = p.match(/^Interface\\TalentFrame\\([A-Za-z]+)-(TopLeft|TopRight|BottomLeft|BottomRight)/i);
+  if (tf) return "/talentbg/" + tf[1] + "/" + tf[2];
   if (lower.startsWith("interface\\icons\\")) return "/icon/name/" + lower.slice(16).replace(/\.(blp|tga|png|jpg)$/, "");
   const m = p.match(/^Interface\\AddOns\\Perpetua\\(.*)$/i);
   if (m) {
@@ -242,11 +244,27 @@ function textureURL(path) {
   }
   return null;
 }
+// A talent tree piece: cut from the tree's whole picture (300 x 331) the way the game's four files split it
+// (256 + 64 wide, 256 + 128 tall), so the addon's texture coordinates land where they would in game.
+const TALENT_PIECES = { TopLeft: [0, 0, 256, 256], TopRight: [256, 0, 64, 256], BottomLeft: [0, 256, 256, 128], BottomRight: [256, 256, 64, 128] };
+function talentPiece(url, e) {
+  const [, name, piece] = url.match(/^\/talentbg\/([A-Za-z]+)\/(\w+)$/);
+  const [x, y, w, h] = TALENT_PIECES[piece];
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
+    e.img = c; e.ok = true; redrawSoon = true;
+  };
+  img.onerror = () => { e.failed = true; };
+  img.src = "/talentbg/" + name + ".jpg";
+}
 function getImage(url) {
   let e = images.get(url);
   if (e) return e.ok ? e.img : null;
   e = { ok: false, img: null };
   images.set(url, e);
+  if (url.startsWith("/talentbg/")) { talentPiece(url, e); return null; }
   if (/\.tga$/i.test(url)) {
     fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => { e.img = decodeTGA(b); e.ok = true; redrawSoon = true; }).catch(() => { e.failed = true; });
   } else {

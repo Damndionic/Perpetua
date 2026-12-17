@@ -189,7 +189,7 @@ end
 ns.guildActions = A
 
 -- Sorted by the last column (online first, then most recently seen) until a header is clicked.
-local R = { showOffline = false, alts = false, filter = "", sort = 8, desc = false, selected = nil }
+local R = { showOffline = false, alts = false, filter = "", sort = 3, desc = false, selected = nil }
 
 -- ---------- right-click menu ----------
 
@@ -483,10 +483,13 @@ ns.renderMixForTest = renderMix
 function ns.buildRoster(page)
   local bar = CreateFrame("Frame", nil, page)
   bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(28)
-  R.mix = buildMix(page)
-  R.mix:SetPoint("TOPLEFT", 0, -36); R.mix:SetPoint("TOPRIGHT", 0, -36)
+  -- The class bar is replaced by the "All classes" menu (less on screen); it's still built, hidden, because its
+  -- counts drive that menu and the tests.
+  local mixHolder = CreateFrame("Frame", nil, page); mixHolder:Hide()
+  R.mix = buildMix(mixHolder)
+  R.mix:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -36); R.mix:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -36)
   local area = CreateFrame("Frame", nil, page)
-  area:SetPoint("TOPLEFT", 0, -74); area:SetPoint("BOTTOMRIGHT")
+  area:SetPoint("TOPLEFT", 0, -32); area:SetPoint("BOTTOMRIGHT")
   R.area = area
   local holder = CreateFrame("Frame", nil, area)
   holder:SetPoint("TOPLEFT"); holder:SetPoint("BOTTOMRIGHT")
@@ -494,10 +497,11 @@ function ns.buildRoster(page)
   R.list = ns.List(holder, {
     -- Widths are a budget, not leftovers: professions are two icons with their skill (both always fit, names in
     -- the tooltip), the rank is plain text, and the note gets what that frees. Numbers are set in Cinzel ("num").
-    { "Name", 180 }, { "Lvl", 26, "RIGHT", font = "num" }, { "Rank", 110 }, { "Spec", 130 }, { "iLvl", 32, "RIGHT", font = "num" },
-    { "Professions", 110, font = "num" }, { "Note", 230 }, { "Last on", 60, "RIGHT", font = "num" },
+    -- Less is more: who's on, level, name, rank, spec. Last online, item level, professions and notes are gone
+    -- (the Professions page has who makes what; notes are in the tooltip and the member's panel).
+    { "", 12 }, { "Lvl", 28, "RIGHT", font = "num" }, { "Name", 240 }, { "Rank", 160 }, { "Spec", 200 },
   }, function(i)
-    if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2 or i == 5) end
+    if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2) end
     ns.refreshUI(true)
   end)
   R.list.header:SetClipsChildren(true)
@@ -508,18 +512,16 @@ function ns.buildRoster(page)
   narrow:Hide()
   R.narrowHolder = narrow
   R.narrow = ns.List(narrow, {
-    { "Name", 160, from = 1 }, { "Lvl", 24, "RIGHT", font = "num", from = 2 }, { "Rank", 96, from = 3 },
-    { "Spec", 110, from = 4 }, { "iLvl", 28, "RIGHT", font = "num", from = 5 },
-    { "Professions", 100, font = "num", from = 6 }, { "Last on", 50, "RIGHT", font = "num", from = 8 },
+    { "", 12, from = 1 }, { "Lvl", 28, "RIGHT", font = "num", from = 2 }, { "Name", 200, from = 3 }, { "Rank", 150, from = 4 },
   }, function(i)
-    local full = ({ 1, 2, 3, 4, 5, 6, 8 })[i]
+    local full = i
     if R.sort == full then R.desc = not R.desc else R.sort, R.desc = full, (full == 2) end
     ns.refreshUI(true)
   end)
   R.narrow.header:SetClipsChildren(true)
   R.panel = buildPanel(area)
 
-  R.search = T.searchBox(bar, 170, "Search the guild…", function(t) R.filter = t:lower(); ns.refreshUI() end)
+  R.search = T.searchBox(bar, 180, "Search the guild…", function(t) R.filter = t:lower(); ns.refreshUI() end)
   R.search:SetPoint("TOPLEFT", 2, 0)
   local function toggle(label, key)
     local check = CreateFrame("CheckButton", nil, bar, "UICheckButtonTemplate")
@@ -530,17 +532,44 @@ function ns.buildRoster(page)
       try(C_GuildInfo.GuildRoster)
       ns.refreshUI(true)
     end)
-    local text = T.text(bar, "muted"); text:SetText(label)
+    local text = T.text(bar, "label"); text:SetText(label)
     return check, text
   end
   local c1, t1 = toggle("Show offline", "showOffline")
   local c2, t2 = toggle("Alts separately", "alts")
-  c1:SetPoint("LEFT", R.search, "RIGHT", 12, 0); t1:SetPoint("LEFT", c1, "RIGHT", 2, 0)
+  -- "All classes": a menu in place of the class bar.
+  local drop = CreateFrame("Button", nil, bar)
+  drop:SetSize(130, 22); drop:SetPoint("LEFT", R.search, "RIGHT", 10, 0)
+  local dbg = T.gradient(drop, "BACKGROUND", "VERTICAL", { 0.09, 0.08, 0.06 }, 1, { 0.17, 0.16, 0.14 }, 1); dbg:SetAllPoints()
+  T.outline(drop, 0, { 0.36, 0.33, 0.27 }, 1)
+  drop.text = T.text(drop, "small"); drop.text:SetPoint("LEFT", 8, 0); drop.text:SetPoint("RIGHT", -18, 0)
+  local arrow = T.text(drop, "label", "RIGHT"); arrow:SetPoint("RIGHT", -6, 0); arrow:SetText("v")
+  local dhl = drop:CreateTexture(nil, "HIGHLIGHT"); dhl:SetAllPoints(); dhl:SetTexture("Interface\\Buttons\\WHITE8X8"); dhl:SetVertexColor(1, 1, 1, 0.08)
+  drop:SetScript("OnClick", function(self)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      root:CreateRadio("All classes", function() return R.cls == nil end, function() R.cls = nil; ns.refreshUI(true) end)
+      for _, cf in ipairs(CLASSES) do
+        local c = R.counts and R.counts[cf]
+        if c and c[1] > 0 then
+          root:CreateRadio(color(ns.classColor(cf), className(cf)) .. color(T.HEX.muted, "  " .. c[1]),
+            function() return R.cls == cf end, function() R.cls = cf; ns.refreshUI(true) end)
+        end
+      end
+    end)
+  end)
+  R.classDrop = drop
+  c1:SetPoint("LEFT", drop, "RIGHT", 12, 0); t1:SetPoint("LEFT", c1, "RIGHT", 2, 0)
   c2:SetPoint("LEFT", t1, "RIGHT", 12, 0); t2:SetPoint("LEFT", c2, "RIGHT", 2, 0)
-  R.invite = T.button(bar, "+ Invite", 100, function() A.invite() end)
-  R.invite:SetPoint("TOPRIGHT", -26, -1)
-  R.control = T.button(bar, "Guild Control", 118, function() A.guildControl() end, "tab")
-  R.blizzard = T.button(bar, "Blizzard UI", 100, function() end, "tab")
+  -- The officer buttons sit under the list (the Communities window keeps its Add Member there), only with
+  -- "Use as the guild window".
+  local foot = CreateFrame("Frame", nil, page)
+  foot:SetPoint("BOTTOMLEFT"); foot:SetPoint("BOTTOMRIGHT"); foot:SetHeight(24)
+  R.foot = foot
+  R.invite = T.button(foot, "Invite", 100, function() A.invite() end)
+  R.invite:SetPoint("BOTTOMRIGHT", 0, 0)
+  R.control = T.button(foot, "Guild Control", 118, function() A.guildControl() end, "tab")
+  R.blizzard = T.button(foot, "Blizzard UI", 100, function() end, "tab")
   ns.opensBlizzardGuild(R.blizzard, "Blizzard's guild window", "For what only Blizzard's window can do here: notes, the message of the day and guild info.")
   page:SetScript("OnShow", function() try(C_GuildInfo.GuildRoster) end)
 end
@@ -548,6 +577,7 @@ end
 -- Guild sync's knowledge of a player, for the list and the tooltip. Worked out once per profile: a new profile
 -- is a new table (Comm.lua accept, refreshSelf), so the cache is checked by identity.
 local infoCache = {}
+local ONLINE_DOT = "|TInterface\\AddOns\\Perpetua\\Media\\online:10:10|t"
 local OFFICER_MARK = "|TInterface\\AddOns\\Perpetua\\Media\\diamond:9:9:0:0:32:32:0:32:0:32:212:175:55|t "
 local function syncInfo(name)
   local rec = ns.players()[name]
@@ -662,6 +692,7 @@ function ns.renderRoster()
       counts[cf] = c
     end
   end
+  R.counts = counts
   if R.cls and not counts[R.cls] then R.cls = nil end -- the last of that class left (or the list hasn't loaded)
   renderMix(R.mix, counts)
 
@@ -680,16 +711,16 @@ function ns.renderRoster()
       local dim = not m.online
       local extra = #others > 0 and color(T.HEX.muted, "  +" .. #others) or ""
       rows[#rows + 1] = {
-        key = { m.name:lower(), m.level or 0, m.rankOrder, info.spec:lower(), info.ilvl or 0, info.profs:lower(), m.note:lower(), m.away },
+        key = { anyOnline and 0 or 1, m.level or 0, m.name:lower(), m.rankOrder, info.spec:lower() },
         cells = {
+          -- A green dot for who's on (mobile chat counts as away: no dot).
+          (m.online or (#others > 0 and anyOnline and not m.mobile)) and ONLINE_DOT or "",
+          m.level and color("ffffff", m.level) or "",
           color(ns.classColor(m.classFile), safe(m.name)) .. extra,
-          -- Level 60 is quiet, anyone still levelling stands out.
-          m.level and color(m.level >= (ns.MAX_LEVEL or 60) and T.HEX.muted or T.HEX.pale, m.level) or "",
-          -- The Guild Master and officers get the gold diamond; every other rank is just its name.
-          m.rank ~= "" and (m.rankOrder <= 2 and (OFFICER_MARK .. color(T.HEX.pale, safe(m.rank))) or color(T.HEX.muted, safe(m.rank))) or "",
-          info.spec, info.ilvl and color(T.HEX.pale, info.ilvl) or "", info.profIcons, color(T.HEX.muted, safe(m.note)), lastOnlineShort(m),
+          m.rank ~= "" and color(m.rankOrder <= 2 and "ffffff" or T.HEX.muted, safe(m.rank)) or "",
+          color(T.HEX.muted, info.spec),
         },
-        bar = ns.classRGB(m.classFile), selected = ns.newGuildWindow() and R.selected ~= nil and m.guid == R.selected,
+        selected = ns.newGuildWindow() and R.selected ~= nil and m.guid == R.selected,
         member = m, info = info, others = others, officer = officer,
         onClick = function(d, button, r)
           -- Without the New guild window the list is just the list: a click opens their profile, as it always did.
@@ -714,18 +745,20 @@ function ns.renderRoster()
   end)
   local withAddon = 0
   for _, rec in pairs(ns.players()) do if type(rec) == "table" and rec.profile then withAddon = withAddon + 1 end end
-  ns.setStats({ { #all, "members" }, { online, "online", "ok" }, { withAddon, "on the addon" } })
+  ns.setStats({ { online, "online", "ok" }, { #all, "members" } })
   R.list:SetSort(R.sort, R.desc); R.narrow:SetSort(R.sort, R.desc)
   -- Right end of the top bar, right to left: + Invite, Guild Control, Blizzard UI, with the New guild window. A
   -- rank that can't invite or open Guild Control sees them greyed out, with the reason.
   local on = ns.newGuildWindow()
   R.invite:SetUsable(try(CanGuildInvite), "Your rank can't invite to the guild.")
   R.control:SetUsable(A.canGuildControl(), "Guild Control (rank names and permissions) is for the Guild Master and ranks that can promote.")
-  local x = -26
+  local x = 0
   for _, b in ipairs({ R.invite, R.control, R.blizzard }) do
     b:SetShown(on)
-    if on then b:ClearAllPoints(); b:SetPoint("TOPRIGHT", x, -1); x = x - b:GetWidth() - 8 end
+    if on then b:ClearAllPoints(); b:SetPoint("BOTTOMRIGHT", x, 0); x = x - b:GetWidth() - 6 end
   end
+  R.area:SetPoint("BOTTOMRIGHT", 0, on and 30 or 0)
+  R.classDrop.text:SetText(R.cls and color(ns.classColor(R.cls), className(R.cls)) or "All classes")
   if not ns.newGuildWindow() then selected = nil end
   R.holder:SetShown(not selected); R.narrowHolder:SetShown(selected ~= nil)
   local list = selected and R.narrow or R.list

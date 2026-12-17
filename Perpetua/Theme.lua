@@ -1,7 +1,8 @@
--- The site's look in game: gold linework on deep royal navy, Cinzel for headings and buttons, Cormorant
--- Garamond for text (both SIL Open Font License, in Media/Fonts; the Cormorant files are cut down to Latin, Cyrillic
--- and common symbols to keep the download small, with lining figures as the default digits), the crest and the corner brackets from
--- perpetua.css. Everything is drawn with plain textures, so it doesn't depend on Blizzard's frame art.
+-- The look: like a frame Blizzard shipped (the "Blizzard-native" direction, 2026-12; mock-up in
+-- tools/mockups/blizzard-native). The game's own font (Friz Quadrata), gold labels and white data, a dark panel with a
+-- metal trim, red panel buttons, inset lists, blue for the selected row like the quest log, tabs under the window.
+-- Everything is drawn with plain textures (WHITE8X8 fills), so it looks the same in the simulator and doesn't depend
+-- on Blizzard's frame templates. Cinzel and Cormorant are no longer used (still in Media/Fonts for now).
 local _, ns = ...
 local T = {}
 ns.T = T
@@ -11,13 +12,18 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 T.CREST = MEDIA .. "crest"
 
 -- perpetua.css :root
+-- The game's colours: gold is NORMAL_FONT_COLOR, text is HIGHLIGHT_FONT_COLOR, the greys are the disabled/secondary
+-- ones. The "navy" names are kept from the old theme so every caller still works; they are the panel's dark browns now.
 local C = {
-  gold = { 0.831, 0.686, 0.216 }, pale = { 0.949, 0.843, 0.549 }, warm = { 0.910, 0.784, 0.455 },
-  navy = { 0.055, 0.102, 0.251 }, midnight = { 0.047, 0.090, 0.188 }, royal = { 0.082, 0.165, 0.369 },
-  royalLight = { 0.110, 0.184, 0.431 }, ink = { 0.027, 0.051, 0.118 }, dim = { 0.498, 0.533, 0.659 },
-  text = { 0.937, 0.902, 0.784 }, muted = { 0.639, 0.675, 0.788 },
-  ok = { 0.561, 0.820, 0.541 },
-  raids = { 0.753, 0.314, 0.247 }, -- the site's section tint for raids and loot (docs/design.md §2)
+  gold = { 1, 0.82, 0 }, pale = { 1, 1, 1 }, warm = { 1, 0.82, 0 },
+  navy = { 0.086, 0.078, 0.067 }, midnight = { 0.055, 0.050, 0.043 }, royal = { 0.141, 0.129, 0.114 },
+  royalLight = { 0.165, 0.150, 0.130 }, ink = { 0.020, 0.018, 0.016 }, dim = { 0.50, 0.50, 0.50 },
+  text = { 1, 1, 1 }, muted = { 0.62, 0.62, 0.62 },
+  ok = { 0.10, 1, 0.10 },
+  raids = { 0.85, 0.13, 0.08 }, -- red: the game's button red, for what needs attention
+  sel = { 0.31, 0.55, 1 }, -- the quest log's selection blue
+  trimLight = { 0.54, 0.50, 0.42 }, trimDark = { 0.16, 0.14, 0.12 },
+  btnTop = { 0.61, 0.11, 0.06 }, btnBottom = { 0.31, 0.04, 0.02 },
 }
 T.C = C
 
@@ -43,7 +49,8 @@ function T.dimHex(hex, k)
   return string.format("%02x%02x%02x", math.floor(tonumber(hex:sub(1, 2), 16) * k + 0.5),
     math.floor(tonumber(hex:sub(3, 4), 16) * k + 0.5), math.floor(tonumber(hex:sub(5, 6), 16) * k + 0.5))
 end
-function T.dark() return PerpetuaDB and PerpetuaDB.dark == true end
+-- Dark mode belonged to the navy look; the Blizzard-native look is already dark, so it's off for good.
+function T.dark() return false end
 function T.applyDark()
   if not T.dark() then return end
   for k, v in pairs(T.DARK) do
@@ -60,12 +67,13 @@ function T.applyDark()
     if c then f:SetTextColor(c[1], c[2], c[3]) end
   end
 end
-T.HEX = { gold = "d4af37", pale = "f2d78c", warm = "e8c874", text = "efe6c8", muted = "a3acc9", ok = "8fd18a", danger = "ff8a7a", dim = "7f88a8", raids = "c0503f",
+T.HEX = { gold = "ffd100", pale = "ffffff", warm = "ffd100", text = "ffffff", muted = "9d9d9d", ok = "19ff19", danger = "ff4040", dim = "808080", raids = "ff2020",
   fire = "ff7a45", nature = "7fd46a", frost = "6fc8ff", shadow = "b28cff", arcane = "f0d8ff" } -- resistances
 
+local FRIZ = "Fonts\\FRIZQT__.TTF"
 local function font(name, file, size, color, fallback)
   local f = CreateFont(name)
-  if f:SetFont(MEDIA .. "Fonts\\" .. file, size, "") == false and fallback then f:CopyFontObject(fallback) end
+  if f:SetFont(file or FRIZ, size, "") == false and fallback then f:CopyFontObject(fallback) end
   f:SetTextColor(color[1], color[2], color[3])
   f.perpetuaColor = color -- a C entry: dark mode recolours from it (T.applyDark)
   f:SetShadowColor(0, 0, 0, 0.85)
@@ -73,33 +81,32 @@ local function font(name, file, size, color, fallback)
   return f
 end
 
+-- Everything in the game's font, Friz Quadrata (nil file = FRIZ), at the sizes Blizzard's frames use: gold for labels
+-- and headings, white for data, grey for what's secondary.
 T.fonts = {
-  title   = font("PerpetuaFontTitle", "Cinzel-Bold.ttf", 24, C.gold, GameFontNormalLarge),
-  heading = font("PerpetuaFontHeading", "Cinzel-Bold.ttf", 12, C.gold, GameFontNormal),
-  label   = font("PerpetuaFontLabel", "Cinzel-SemiBold.ttf", 10, C.gold, GameFontNormalSmall),
-  button  = font("PerpetuaFontButton", "Cinzel-Bold.ttf", 11, C.gold, GameFontNormal),
-  name    = font("PerpetuaFontName", "Cinzel-Bold.ttf", 22, C.text, GameFontNormalLarge),
-  body    = font("PerpetuaFontBody", "CormorantGaramond-SemiBold.ttf", 16, C.text, GameFontHighlight),
-  small   = font("PerpetuaFontSmall", "CormorantGaramond-SemiBold.ttf", 15, C.text, GameFontHighlightSmall),
-  muted   = font("PerpetuaFontMuted", "CormorantGaramond-SemiBoldItalic.ttf", 14, C.muted, GameFontDisableSmall),
-  tagline = font("PerpetuaFontTagline", "CormorantGaramond-SemiBoldItalic.ttf", 14, C.warm, GameFontNormalSmall),
-  close   = font("PerpetuaFontClose", "CormorantGaramond-SemiBold.ttf", 30, C.warm, GameFontNormalLarge),
-  brand   = font("PerpetuaFontBrand", "Cinzel-Bold.ttf", 17, C.gold, GameFontNormalLarge),
-  page    = font("PerpetuaFontPage", "Cinzel-Bold.ttf", 18, C.gold, GameFontNormalLarge),
-  nav     = font("PerpetuaFontNav", "Cinzel-SemiBold.ttf", 11, C.text, GameFontNormal),
-  group   = font("PerpetuaFontGroup", "Cinzel-SemiBold.ttf", 10, C.dim, GameFontNormalSmall),
-  stat    = font("PerpetuaFontStat", "Cinzel-Bold.ttf", 26, C.pale, GameFontNormalLarge),
-  hero    = font("PerpetuaFontHero", "Cinzel-Bold.ttf", 28, C.text, GameFontNormalLarge),
-  badge   = font("PerpetuaFontBadge", "Cinzel-SemiBold.ttf", 10, C.muted, GameFontNormalSmall),
-  badgeValue = font("PerpetuaFontBadgeValue", "CormorantGaramond-SemiBold.ttf", 15, C.pale, GameFontNormalSmall), -- a number
-  lvl     = font("PerpetuaFontLevel", "Cinzel-SemiBold.ttf", 11, C.pale, GameFontNormalSmall),
-  btnText = font("PerpetuaFontBtnText", "CormorantGaramond-SemiBold.ttf", 16, C.text, GameFontHighlight), -- sentence-case buttons
-  surname = font("PerpetuaFontSurname", "CormorantGaramond-SemiBoldItalic.ttf", 17, C.muted, GameFontDisable),
-  -- Numbers: the same Cormorant. Its default figures were old-style (they sink and shrink, "1" read as "I", "0"
-  -- as "o", and columns didn't line up), so the files in Media/Fonts are cut with the tabular lining figures made
-  -- the default (fontTools, from the OFL originals). num is for columns of numbers, statNum for the page header's.
-  num     = font("PerpetuaFontNum", "CormorantGaramond-SemiBold.ttf", 15, C.text, GameFontHighlightSmall),
-  statNum = font("PerpetuaFontStatNum", "CormorantGaramond-SemiBold.ttf", 20, C.pale, GameFontNormal),
+  title   = font("PerpetuaFontTitle", nil, 16, C.gold, GameFontNormalLarge),
+  heading = font("PerpetuaFontHeading", nil, 13, C.gold, GameFontNormal),
+  label   = font("PerpetuaFontLabel", nil, 11, C.gold, GameFontNormalSmall),
+  button  = font("PerpetuaFontButton", nil, 12, C.gold, GameFontNormal),
+  name    = font("PerpetuaFontName", nil, 16, C.text, GameFontNormalLarge),
+  body    = font("PerpetuaFontBody", nil, 12, C.text, GameFontHighlight),
+  small   = font("PerpetuaFontSmall", nil, 12, C.text, GameFontHighlightSmall),
+  muted   = font("PerpetuaFontMuted", nil, 12, C.muted, GameFontDisableSmall),
+  tagline = font("PerpetuaFontTagline", nil, 12, C.gold, GameFontNormalSmall),
+  close   = font("PerpetuaFontClose", nil, 14, C.text, GameFontNormalLarge),
+  brand   = font("PerpetuaFontBrand", nil, 14, C.gold, GameFontNormalLarge),
+  page    = font("PerpetuaFontPage", nil, 14, C.gold, GameFontNormalLarge),
+  nav     = font("PerpetuaFontNav", nil, 12, C.gold, GameFontNormal),
+  group   = font("PerpetuaFontGroup", nil, 10, C.dim, GameFontNormalSmall),
+  stat    = font("PerpetuaFontStat", nil, 18, C.pale, GameFontNormalLarge),
+  hero    = font("PerpetuaFontHero", nil, 20, C.text, GameFontNormalLarge),
+  badge   = font("PerpetuaFontBadge", nil, 11, C.muted, GameFontNormalSmall),
+  badgeValue = font("PerpetuaFontBadgeValue", nil, 12, C.pale, GameFontNormalSmall),
+  lvl     = font("PerpetuaFontLevel", nil, 11, C.pale, GameFontNormalSmall),
+  btnText = font("PerpetuaFontBtnText", nil, 12, C.gold, GameFontNormal),
+  surname = font("PerpetuaFontSurname", nil, 13, C.muted, GameFontDisable),
+  num     = font("PerpetuaFontNum", nil, 12, C.text, GameFontHighlightSmall),
+  statNum = font("PerpetuaFontStatNum", nil, 12, C.pale, GameFontNormal),
 }
 
 function T.hex(key, s) return "|cff" .. (T.HEX[key] or key) .. s .. "|r" end
@@ -155,58 +162,66 @@ function T.outline(frame, inset, color, alpha, layer)
   }
 end
 
--- The window, like the site's .card: royal-navy field with a glow along the top, a gold border, a faint
--- hairline 5px inside and the corner brackets.
+-- A bevelled edge `w` px wide: light along the top and left, dark along the bottom and right, like the metal trim
+-- on Blizzard's frames.
+local function bevel(frame, w, light, dark, layer)
+  local sides = {}
+  local function side(c, a) local t = T.fill(frame, layer or "BORDER", c, a or 1); sides[#sides + 1] = t; return t end
+  local top, left, bottom, right = side(light), side(light), side(dark), side(dark)
+  top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(w)
+  left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(w)
+  bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight(w)
+  right:SetPoint("TOPRIGHT"); right:SetPoint("BOTTOMRIGHT"); right:SetWidth(w)
+  return sides
+end
+T.bevel = bevel
+
+-- The window: a dark panel with a 3px metal trim and a black line inside it.
 function T.window(frame)
-  local base = T.gradient(frame, "BACKGROUND", "VERTICAL", C.midnight, 0.98, C.navy, 0.98)
+  local base = T.gradient(frame, "BACKGROUND", "VERTICAL", C.midnight, 0.97, C.royal, 0.97)
   base:SetAllPoints()
-  local glow = T.gradient(frame, "BACKGROUND", "VERTICAL", C.royalLight, 0, C.royalLight, 0.85)
-  glow:SetPoint("TOPLEFT"); glow:SetPoint("TOPRIGHT"); glow:SetHeight(260)
-  T.outline(frame, 0, C.gold, 0.9)
-  T.outline(frame, 5, C.gold, 0.2)
-  local coords = { TOPLEFT = { 0, 1, 0, 1 }, TOPRIGHT = { 1, 0, 0, 1 }, BOTTOMLEFT = { 0, 1, 1, 0 }, BOTTOMRIGHT = { 1, 0, 1, 0 } }
-  for point, tc in pairs(coords) do
-    local t = frame:CreateTexture(nil, "OVERLAY")
-    t:SetTexture(MEDIA .. "bracket")
-    t:SetSize(30, 30)
-    t:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
-    t:SetPoint(point, point:find("LEFT") and 2 or -2, point:find("TOP") and -2 or 2)
-  end
+  bevel(frame, 3, C.trimLight, C.trimDark)
+  T.outline(frame, 3, { 0, 0, 0 }, 1)
+  T.outline(frame, -1, { 0, 0, 0 }, 1)
 end
 
--- A small framed label and value, like the site's .badge ("LEVEL 20"). b:Set(label, value, gold) sizes it.
+-- An inset (InsetFrameTemplate): a darker well for lists and panels, its edge shaded the other way round.
+function T.inset(frame)
+  local bg = T.fill(frame, "BACKGROUND", { 0, 0, 0 }, 0.5); bg:SetAllPoints()
+  bevel(frame, 1, { 0, 0, 0 }, { 0.30, 0.28, 0.24 })
+end
+
+-- A label and a value ("Level 20"): grey word, white value, no box. b:Set(label, value, gold) sizes it.
 function T.badge(parent)
   local b = CreateFrame("Frame", nil, parent)
-  b:SetHeight(22)
-  local bg = T.fill(b, "BACKGROUND", C.midnight, 0.6); bg:SetAllPoints()
-  b.edge = T.outline(b, 0, C.gold, 0.32)
-  b.label = T.text(b, "badge"); b.label:SetPoint("LEFT", 9, 0)
-  b.value = T.text(b, "badgeValue"); b.value:SetPoint("LEFT", b.label, "RIGHT", 6, 0)
+  b:SetHeight(18)
+  b.label = T.text(b, "badge"); b.label:SetPoint("LEFT", 0, 0)
+  b.value = T.text(b, "badgeValue"); b.value:SetPoint("LEFT", b.label, "RIGHT", 4, 0)
+  b.edge = { SetColor = function() end, SetAlpha = function() end }
   function b:Set(label, value, gold)
-    self.label:SetText(label and label:upper() or "")
+    self.label:SetText(label or "")
     self.value:SetText(value and tostring(value) or "")
     self.value:ClearAllPoints()
-    if label and label ~= "" then self.value:SetPoint("LEFT", self.label, "RIGHT", 6, 0) else self.value:SetPoint("LEFT", 9, 0) end
-    local w = (label and label ~= "" and (self.label:GetStringWidth() + 6) or 0) + (self.value:GetStringWidth() or 0) + 18
-    self:SetWidth(math.max(28, w))
-    self.edge:SetColor(C.gold, gold and 1 or 0.32)
+    if label and label ~= "" then self.value:SetPoint("LEFT", self.label, "RIGHT", 4, 0) else self.value:SetPoint("LEFT", 0, 0) end
+    local c = gold and C.gold or C.pale
+    self.value:SetTextColor(c[1], c[2], c[3])
+    local w = (label and label ~= "" and (self.label:GetStringWidth() + 4) or 0) + (self.value:GetStringWidth() or 0) + 4
+    self:SetWidth(math.max(12, w))
   end
   return b
 end
 
--- A small outlined tag (rank in the guild list): gold for officers, quiet otherwise.
--- maxWidth (the column's width) caps it: a longer rank name ends in "…" rather than running into the next column.
+-- A rank in the guild list: plain text, white for officers, grey otherwise.
 function T.pill(parent, maxWidth)
   local p = CreateFrame("Frame", nil, parent)
   p:SetHeight(17)
-  p.edge = T.outline(p, 0, C.gold, 0.32)
-  p.text = T.text(p, "badge", "CENTER"); p.text:SetPoint("LEFT", 7, 0); p.text:SetPoint("RIGHT", -7, 0)
+  p.edge = { SetColor = function() end, SetAlpha = function() end }
+  p.text = T.text(p, "small"); p.text:SetPoint("LEFT", 0, 0); p.text:SetPoint("RIGHT", 0, 0)
   function p:Set(text, gold)
-    self.text:SetText((text or ""):upper())
+    self.text:SetText(text or "")
     local c = gold and C.pale or C.muted
     self.text:SetTextColor(c[1], c[2], c[3])
-    self.edge:SetColor(C.gold, gold and 1 or 0.32)
-    local w = math.max(20, (self.text:GetStringWidth() or 0) + 14)
+    local w = math.max(20, (self.text:GetStringWidth() or 0) + 4)
     if maxWidth then w = math.min(w, maxWidth) end
     self:SetWidth(w)
   end
@@ -217,8 +232,8 @@ end
 function T.meter(parent)
   local m = CreateFrame("Frame", nil, parent)
   m:SetHeight(6)
-  local track = T.fill(m, "BACKGROUND", C.muted, 0.12); track:SetAllPoints()
-  m.fill = T.gradient(m, "ARTWORK", "HORIZONTAL", C.gold, 1, C.pale, 1)
+  local track = T.fill(m, "BACKGROUND", { 0, 0, 0 }, 0.6); track:SetAllPoints()
+  m.fill = T.gradient(m, "ARTWORK", "VERTICAL", { 0.55, 0.40, 0 }, 1, C.gold, 1)
   m.fill:SetPoint("TOPLEFT"); m.fill:SetPoint("BOTTOMLEFT")
   function m:SetValue(f)
     f = math.max(0, math.min(1, f or 0))
@@ -238,22 +253,16 @@ function T.icon(parent, path, size)
   tex:SetPoint("TOPLEFT", 1, -1); tex:SetPoint("BOTTOMRIGHT", -1, 1)
   tex:SetTexture(path)
   tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  holder.edge = T.outline(holder, 0, C.gold, 0.35, "OVERLAY")
+  holder.edge = T.outline(holder, 0, { 0, 0, 0 }, 1, "OVERLAY")
   holder.tex = tex
   return holder
 end
 
 
--- The site's corner brackets, small: an L at each corner of frame, `len` px a side. The mark for "this one" (the
--- selected row). Returns an object with :SetShown(on).
-function T.corners(frame, len, color, alpha)
-  local parts = {}
-  for _, pt in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
-    local h = T.fill(frame, "ARTWORK", color, alpha); h:SetSize(len, 1); h:SetPoint(pt)
-    local v = T.fill(frame, "ARTWORK", color, alpha); v:SetSize(1, len); v:SetPoint(pt)
-    parts[#parts + 1] = h; parts[#parts + 1] = v
-  end
-  return { parts = parts, SetShown = function(_, on) for _, t in ipairs(parts) do t:SetShown(on) end end }
+-- Corner marks belonged to the old look; the selected row is the blue bar now (List in UI.lua). Kept as a no-op so
+-- callers don't change.
+function T.corners()
+  return { parts = {}, SetShown = function() end }
 end
 
 -- The site's pennant cut (The Standard, docs/design.md §3) for horizontal shapes: a flat fill whose right edge has
@@ -293,31 +302,32 @@ function T.notched(frame, layer, depth, area)
   }
 end
 
--- A page tab in the window's tab bar: the name in Cinzel, a gold underline under the page you're on (crimson for
--- raids and loot: b:SetSelected(on, tint)), a faint wash on hover. Same API as the old sidebar entry: SetCount,
--- SetNeed, SetSelected.
-T.TAB_H = 34
+-- A page tab under the window (CharacterFrameTabTemplate): dark with lit edges, the page you're on taller, lighter
+-- and with a white name. A red bubble counts things (raids this week); a small red diamond means something waits
+-- for you. Same API as before: SetCount, SetNeed, SetSelected.
+T.TAB_H = 30
 function T.tabButton(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(T.TAB_H)
+  b.body = T.gradient(b, "BACKGROUND", "VERTICAL", C.ink, 1, C.royal, 1); b.body:SetAllPoints()
+  b.trim = bevel(b, 1, C.trimLight, C.trimDark)
+  T.outline(b, -1, { 0, 0, 0 }, 1)
   b.label = T.text(b, "nav", "CENTER")
-  b.label:SetPoint("LEFT", 10, 0)
-  b.label:SetText(label:upper())
-  local wash = T.fill(b, "BACKGROUND", C.gold, 0.06); wash:SetAllPoints(); wash:Hide()
-  b.under = T.fill(b, "ARTWORK", C.gold, 1); b.under:SetHeight(2)
-  b.under:SetPoint("BOTTOMLEFT", 6, 0); b.under:SetPoint("BOTTOMRIGHT", -6, 0); b.under:Hide()
+  b.label:SetPoint("LEFT", 12, 1)
+  b.label:SetText(label)
+  local wash = T.fill(b, "BORDER", C.gold, 0.08); wash:SetAllPoints(); wash:Hide()
+  b.under = T.fill(b, "ARTWORK", C.gold, 0); b.under:SetHeight(1); b.under:SetPoint("BOTTOMLEFT"); b.under:SetPoint("BOTTOMRIGHT"); b.under:Hide()
   b.count = CreateFrame("Frame", nil, b)
-  b.count:SetSize(16, 14); b.count:SetPoint("LEFT", b.label, "RIGHT", 6, 0)
-  b.count.bg = T.fill(b.count, "BACKGROUND", C.gold, 0.9); b.count.bg:SetAllPoints()
+  b.count:SetSize(16, 14); b.count:SetPoint("LEFT", b.label, "RIGHT", 5, 0)
+  b.count.bg = T.fill(b.count, "BACKGROUND", { 0.71, 0.11, 0.05 }, 1); b.count.bg:SetAllPoints()
   b.count.text = T.text(b.count, "num", "CENTER"); b.count.text:SetPoint("CENTER", 0, 0)
-  b.count.text:SetTextColor(C.navy[1], C.navy[2], C.navy[3]); b.count.text:SetShadowColor(0, 0, 0, 0)
   b.count:Hide()
   b.need = b:CreateTexture(nil, "OVERLAY"); b.need:SetTexture(MEDIA .. "diamond"); b.need:SetSize(8, 8)
   b.need:SetVertexColor(C.raids[1], C.raids[2], C.raids[3], 1); b.need:Hide()
   local function size(self)
-    local w = (self.label:GetStringWidth() or 0) + 20
+    local w = (self.label:GetStringWidth() or 0) + 24
     self.need:ClearAllPoints()
-    if self.count:IsShown() then w = w + 6 + self.count:GetWidth() end
+    if self.count:IsShown() then w = w + 5 + self.count:GetWidth() end
     if self.need:IsShown() then
       self.need:SetPoint("LEFT", self.count:IsShown() and self.count or self.label, "RIGHT", 5, 0)
       w = w + 13
@@ -331,55 +341,71 @@ function T.tabButton(parent, label, onClick)
     size(self)
   end
   function b:SetNeed(text) self.needText = text; self.need:SetShown(text ~= nil); size(self) end
-  function b:SetSelected(on, tint)
-    self.selected, self.tint = on, tint
-    tint = tint or C.gold
-    self.under:SetShown(on); self.under:SetVertexColor(tint[1], tint[2], tint[3], 1)
-    local c = on and C.pale or C.text
-    self.label:SetTextColor(c[1], c[2], c[3], on and 1 or 0.66)
+  function b:SetSelected(on)
+    self.selected = on
+    self:SetHeight(on and T.TAB_H + 3 or T.TAB_H)
+    local top = on and C.royalLight or C.royal
+    pcall(self.body.SetGradient, self.body, "VERTICAL", CreateColor(C.ink[1], C.ink[2], C.ink[3], 1), CreateColor(top[1], top[2], top[3], 1))
+    local c = on and C.pale or C.gold
+    self.label:SetTextColor(c[1], c[2], c[3], 1)
   end
   b:SetScript("OnEnter", function(self)
-    if not self.selected then wash:Show(); self.label:SetTextColor(C.text[1], C.text[2], C.text[3], 1) end
+    if not self.selected then wash:Show() end
     if self.needText then
       GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
       GameTooltip:AddLine(self.needText, 1, 1, 1, true)
       GameTooltip:Show()
     end
   end)
-  b:SetScript("OnLeave", function(self) wash:Hide(); self:SetSelected(self.selected, self.tint); GameTooltip:Hide() end)
+  b:SetScript("OnLeave", function() wash:Hide(); GameTooltip:Hide() end)
   b:SetSelected(false)
   size(b)
   b:SetScript("OnClick", onClick)
   return b
 end
 
--- The page header: the title in Cinzel with a short underline in the section's tint (crimson for raids and loot),
--- and, when it says something the title doesn't, one italic line after it on the same baseline. Flat: the
--- pennant is kept for the sidebar's current page, so it means "you are here" and nothing else.
--- banner:Set(title, line, tint, maxWidth).
+-- A small tab on top of a page's content (PanelTopTabButtonTemplate): for views inside a page (Open world / Duels,
+-- Gear / Talents). b:SetSelected(on).
+function T.subTab(parent, label, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(24)
+  b.body = T.gradient(b, "BACKGROUND", "VERTICAL", C.ink, 1, C.royal, 1); b.body:SetAllPoints()
+  bevel(b, 1, C.trimLight, C.trimDark)
+  T.outline(b, -1, { 0, 0, 0 }, 1)
+  b.label = T.text(b, "button", "CENTER"); b.label:SetPoint("CENTER", 0, 0); b.label:SetText(label)
+  b:SetWidth(math.max(60, (b.label:GetStringWidth() or 40) + 28))
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetTexture(WHITE); hl:SetVertexColor(1, 0.82, 0, 0.08)
+  function b:SetSelected(on)
+    self.selected = on
+    local top = on and C.royalLight or C.royal
+    pcall(self.body.SetGradient, self.body, "VERTICAL", CreateColor(C.ink[1], C.ink[2], C.ink[3], 1), CreateColor(top[1], top[2], top[3], 1))
+    local c = on and C.pale or C.gold
+    self.label:SetTextColor(c[1], c[2], c[3])
+  end
+  b:SetSelected(false)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+-- The page header line (grey, after the guild's name in the window's top row). banner:Set(title, line, tint,
+-- maxWidth): title is shown in gold before the line when given.
 function T.banner(parent)
   local f = CreateFrame("Frame", nil, parent)
-  f:SetHeight(30)
-  f.title = T.text(f, "page"); f.title:SetPoint("BOTTOMLEFT", 0, 6)
-  f.edge = T.fill(f, "BORDER", C.gold, 1); f.edge:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4); f.edge:SetHeight(2)
-  f.line = T.text(f, "muted"); f.line:SetPoint("BOTTOMLEFT", f.title, "BOTTOMRIGHT", 14, 1)
-  f.line:SetWordWrap(false)
+  f:SetHeight(18)
+  f.title = T.text(f, "heading"); f.title:SetPoint("LEFT", 0, 0)
+  f.edge = T.fill(f, "BORDER", C.gold, 0); f.edge:Hide()
+  f.line = T.text(f, "muted"); f.line:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
   function f:Set(title, line, tint, maxWidth)
-    tint = tint or C.gold
-    self.edge:SetVertexColor(tint[1], tint[2], tint[3], 1)
     self.title:SetText(title or "")
-    -- No title (the tab bar names the page): the line starts at the left, without the underline.
     local none = (title or "") == ""
-    self.edge:SetShown(not none)
     self.line:ClearAllPoints()
-    if none then self.line:SetPoint("BOTTOMLEFT", 0, 7) else self.line:SetPoint("BOTTOMLEFT", self.title, "BOTTOMRIGHT", 14, 1) end
-    self.edge:SetWidth(math.min(36, math.max(12, self.title:GetStringWidth() or 0)))
+    if none then self.line:SetPoint("LEFT", 0, 0) else self.line:SetPoint("LEFT", self.title, "RIGHT", 8, 0) end
     self.line:SetText(line or "")
     self.line:SetWidth(0)
-    local tw = none and 0 or ((self.title:GetStringWidth() or 0) + 14)
+    local tw = none and 0 or ((self.title:GetStringWidth() or 0) + 8)
     local w = tw + (self.line:GetStringWidth() or 0) + 1
     if maxWidth and w > maxWidth then w = maxWidth; self.line:SetWidth(math.max(1, maxWidth - tw)) end
-    self:SetWidth(math.max(120, w))
+    self:SetWidth(math.max(60, w))
   end
   return f
 end
@@ -414,38 +440,15 @@ function T.itemIcon(itemID, size)
   return string.format("|T%s:%d:%d:0:0:64:64:5:59:5:59|t ", tostring(icon), size, size)
 end
 
--- The site's .card: navy gradient, gold line, a fainter line inside, and the four corner brackets.
-function T.card(frame)
-  local bg = T.fill(frame, "BACKGROUND", C.midnight, 0.97)
-  bg:SetAllPoints()
-  pcall(bg.SetGradient, bg, "VERTICAL", CreateColor(C.midnight[1], C.midnight[2], C.midnight[3], 0.98),
-    CreateColor(C.royal[1], C.royal[2], C.royal[3], 0.97))
-  T.outline(frame, 0, C.gold, 1)
-  T.outline(frame, 5, C.gold, 0.22)
-  T.outline(frame, 10, C.gold, 0.38)
-  local coords = { TOPLEFT = { 0, 1, 0, 1 }, TOPRIGHT = { 1, 0, 0, 1 }, BOTTOMLEFT = { 0, 1, 1, 0 }, BOTTOMRIGHT = { 1, 0, 1, 0 } }
-  local offsets = { TOPLEFT = { -7, 7 }, TOPRIGHT = { 7, 7 }, BOTTOMLEFT = { -7, -7 }, BOTTOMRIGHT = { 7, -7 } }
-  for point, tc in pairs(coords) do
-    local t = frame:CreateTexture(nil, "OVERLAY")
-    t:SetTexture(MEDIA .. "bracket")
-    t:SetSize(42, 42)
-    t:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
-    t:SetPoint(point, offsets[point][1], offsets[point][2])
-  end
-end
+-- A card: an inset well (the old gold-bracketed card).
+function T.card(frame) T.inset(frame) end
 
--- The gold rule with a diamond in the middle (.rule on the site).
+-- A plain divider line.
 function T.rule(parent)
   local f = CreateFrame("Frame", nil, parent)
   f:SetHeight(10)
-  local left, right = T.fill(f, "ARTWORK", C.gold, 0.6), T.fill(f, "ARTWORK", C.gold, 0.6)
-  left:SetHeight(1); right:SetHeight(1)
-  left:SetPoint("LEFT"); left:SetPoint("RIGHT", f, "CENTER", -9, 0)
-  right:SetPoint("RIGHT"); right:SetPoint("LEFT", f, "CENTER", 9, 0)
-  local diamond = T.fill(f, "ARTWORK", C.gold, 1)
-  diamond:SetSize(7, 7)
-  diamond:SetPoint("CENTER")
-  pcall(diamond.SetRotation, diamond, math.rad(45))
+  local line = T.fill(f, "ARTWORK", { 1, 0.92, 0.78 }, 0.12)
+  line:SetHeight(1); line:SetPoint("LEFT"); line:SetPoint("RIGHT")
   return f
 end
 
@@ -461,38 +464,34 @@ end
 function T.segGap() return 2 end
 
 function T.button(parent, label, width, onClick, kind)
+  -- Every kind is the game's red panel button now (UIPanelButtonTemplate): gold label, darker and gold-edged when
+  -- pressed/selected. "danger" keeps the same button: the words say what it does.
   local b = CreateFrame("Button", nil, parent)
   b.kind = kind
-  b:SetSize(width or 120, 26)
-  b.bg = T.fill(b, "BACKGROUND", C.gold, 1)
+  b:SetSize(width or 120, 22)
+  b.bg = T.gradient(b, "BACKGROUND", "VERTICAL", C.btnBottom, 1, C.btnTop, 1)
   b.bg:SetAllPoints()
-  b.edge = T.outline(b, 0, C.gold, 0)
-  local words = #label > 1 -- "<" and ">" stay in the heading font
-  b.label = T.text(b, words and "btnText" or "button", "CENTER")
-  b.label:SetPoint("CENTER", 0, words and 1 or 0)
+  b.shine = T.fill(b, "BORDER", { 1, 0.75, 0.6 }, 0.30); b.shine:SetHeight(1)
+  b.shine:SetPoint("TOPLEFT", 1, -1); b.shine:SetPoint("TOPRIGHT", -1, -1)
+  T.outline(b, 0, { 0.16, 0.02, 0.01 }, 1)
+  b.edge = T.outline(b, -1, C.gold, 0, "BACKGROUND")
+  b.label = T.text(b, "btnText", "CENTER")
+  b.label:SetPoint("CENTER", 0, 0)
   b.label:SetText(label)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetTexture(WHITE)
+  hl:SetVertexColor(1, 0.6, 0.4, 0.15)
   b.hl = hl
-  local function paint(bg, bgA, edgeA, text, shadow, hlC, hlA)
-    b.bg:SetVertexColor(bg[1], bg[2], bg[3], 1); b.bg:SetAlpha(bgA)
-    b.edge:SetColor(C.gold, edgeA)
-    b.label:SetTextColor(text[1], text[2], text[3])
-    b.label:SetShadowColor(0, 0, 0, shadow and 0.85 or 0)
-    hl:SetVertexColor(hlC[1], hlC[2], hlC[3], hlA)
-  end
   function b:SetSelected(on)
     self.selected = on
-    if kind == nil or on then
-      paint(C.gold, 1, 0, C.navy, false, C.pale, 0.25)
-    elseif kind == "danger" then
-      paint(C.raids, 0, 0, { 0.88, 0.45, 0.40 }, true, C.raids, 0.22)
-    elseif kind == "seg" then
-      paint(C.midnight, 0.75, 0.18, C.muted, true, C.gold, 0.12)
-    else
-      paint(C.gold, 0, 0, C.warm, true, C.gold, 0.12)
-    end
+    local top, bottom = C.btnTop, C.btnBottom
+    if on then top, bottom = { 0.31, 0.04, 0.02 }, { 0.43, 0.06, 0.03 } end
+    pcall(self.bg.SetGradient, self.bg, "VERTICAL", CreateColor(bottom[1], bottom[2], bottom[3], 1), CreateColor(top[1], top[2], top[3], 1))
+    self.shine:SetShown(not on)
+    self.edge:SetColor(C.gold, on and 0.6 or 0)
+    local c = on and C.pale or C.gold
+    self.label:SetTextColor(c[1], c[2], c[3])
   end
   b:SetSelected(false)
   function b:SetLabel(text) self.label:SetText(text) end
@@ -514,74 +513,68 @@ function T.button(parent, label, width, onClick, kind)
   return b
 end
 
--- On/off switch: an outlined track with a square knob, filled gold with the knob on the right when on.
--- onChange(on) gets the state a click asks for; the caller saves it and calls SetOn.
+-- On/off: a Blizzard-style checkbox (a dark box with a gold mark when on). onChange(on) gets the state a click asks
+-- for; the caller saves it and calls SetOn.
 function T.switch(parent, onChange)
   local b = CreateFrame("Button", nil, parent)
-  b:SetSize(36, 18)
-  b.track = T.fill(b, "BACKGROUND", C.midnight, 1)
+  b:SetSize(16, 16)
+  b.track = T.gradient(b, "BACKGROUND", "VERTICAL", { 0, 0, 0 }, 1, { 0.09, 0.08, 0.06 }, 1)
   b.track:SetAllPoints()
-  b.edge = T.outline(b, 0, C.gold, 0.55)
-  b.knob = T.fill(b, "ARTWORK", C.muted, 1)
-  b.knob:SetSize(12, 12)
+  b.edge = T.outline(b, 0, { 0.43, 0.39, 0.31 }, 1)
+  b.knob = T.fill(b, "ARTWORK", C.gold, 1)
+  b.knob:SetPoint("TOPLEFT", 4, -4); b.knob:SetPoint("BOTTOMRIGHT", -4, 4)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetAllPoints(); hl:SetTexture(WHITE); hl:SetVertexColor(C.pale[1], C.pale[2], C.pale[3], 0.15)
+  hl:SetAllPoints(); hl:SetTexture(WHITE); hl:SetVertexColor(1, 1, 1, 0.12)
   function b:SetOn(on)
     self.on = on and true or false
-    local track, knob = on and C.gold or C.midnight, on and C.navy or C.muted
-    self.track:SetVertexColor(track[1], track[2], track[3], 1)
-    self.knob:SetVertexColor(knob[1], knob[2], knob[3], 1)
-    self.knob:ClearAllPoints()
-    self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -3 or 3, 0)
-    self.edge:SetColor(on and C.pale or C.gold, on and 1 or 0.55)
+    self.knob:SetShown(self.on)
   end
   b:SetOn(false)
   b:SetScript("OnClick", function(self) onChange(not self.on) end)
   return b
 end
 
--- Search box: midnight field with a gold hairline, placeholder text while empty.
+-- Search box: a dark rounded-looking field with a grey edge, grey placeholder while empty.
 function T.searchBox(parent, width, placeholder, onChange)
   local e = CreateFrame("EditBox", nil, parent)
-  e:SetSize(width, 26)
+  e:SetSize(width, 22)
   e:SetAutoFocus(false)
   e:SetFontObject(T.fonts.small)
-  e:SetTextInsets(10, 10, 0, 0)
-  local bg = T.fill(e, "BACKGROUND", C.midnight, 1)
+  e:SetTextInsets(8, 8, 0, 0)
+  local bg = T.fill(e, "BACKGROUND", { 0.04, 0.035, 0.03 }, 1)
   bg:SetAllPoints()
-  local edge = T.outline(e, 0, C.gold, 0.4)
+  local edge = T.outline(e, 0, { 0.35, 0.32, 0.27 }, 1)
   local hint = T.text(e, "muted")
-  hint:SetPoint("LEFT", 10, 0)
-  hint:SetPoint("RIGHT", -10, 0) -- a placeholder longer than the box ends in "…" instead of running past it
+  hint:SetPoint("LEFT", 8, 0)
+  hint:SetPoint("RIGHT", -8, 0) -- a placeholder longer than the box ends in "…" instead of running past it
   hint:SetText(placeholder or "")
   local function sync() hint:SetShown((e:GetText() or "") == "" and not e:HasFocus()) end
   e:SetScript("OnTextChanged", function(self) sync(); onChange(self:GetText() or "") end)
-  e:SetScript("OnEditFocusGained", function() edge:SetAlpha(1); sync() end)
-  e:SetScript("OnEditFocusLost", function() edge:SetAlpha(0.4); sync() end)
+  e:SetScript("OnEditFocusGained", function() edge:SetColor(C.gold, 0.8); sync() end)
+  e:SetScript("OnEditFocusLost", function() edge:SetColor({ 0.35, 0.32, 0.27 }, 1); sync() end)
   e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   function e:SetPlaceholder(text) hint:SetText(text or "") end
   return e
 end
 
+-- The red close button with an X (UIPanelCloseButton's look).
 function T.closeButton(parent, onClick)
   local b = CreateFrame("Button", nil, parent)
-  b:SetSize(28, 28)
+  b:SetSize(18, 18)
+  local bg = T.gradient(b, "BACKGROUND", "VERTICAL", { 0.42, 0.05, 0.03 }, 1, { 0.70, 0.13, 0.09 }, 1); bg:SetAllPoints()
+  T.outline(b, 0, { 0.10, 0.02, 0.01 }, 1)
   local x = T.text(b, "close", "CENTER")
-  x:SetPoint("CENTER", 0, 1)
-  x:SetText("×")
-  b:SetScript("OnEnter", function() x:SetTextColor(C.pale[1], C.pale[2], C.pale[3]) end)
-  b:SetScript("OnLeave", function() x:SetTextColor(C.warm[1], C.warm[2], C.warm[3]) end)
+  x:SetPoint("CENTER", 0, 0)
+  x:SetText("x")
+  x:SetTextColor(0.96, 0.84, 0.76)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetTexture(WHITE); hl:SetVertexColor(1, 1, 1, 0.15)
   b:SetScript("OnClick", onClick)
   return b
 end
 
--- A plain panel (.panel): faint navy fill and a gold hairline.
-function T.panel(frame)
-  local bg = T.fill(frame, "BACKGROUND", C.midnight, 0.55)
-  bg:SetAllPoints()
-  T.outline(frame, 0, C.gold, 0.32)
-end
+-- A plain panel: the inset well.
+function T.panel(frame) T.inset(frame) end
 
 -- Escape closes this frame only. (Frames in UISpecialFrames all close together, so a dialog listed there took the
 -- whole Perpetua window with it.) In combat the key can't be kept from the game, so there it just closes.
@@ -642,7 +635,7 @@ function T.copyBox(title, url)
   end
   copyBox.url = url
   copyBox:SetScale(T.scale())
-  copyBox.title:SetText((title or "Open on the site"):upper())
+  copyBox.title:SetText(title or "Open on the site")
   copyBox.field:SetText(url)
   copyBox:Show()
   copyBox.field:SetFocus()
@@ -730,7 +723,7 @@ function T.dialog(opts)
   f.hint:SetText("")
   local confirmable = opts.onAccept ~= nil or opts.command ~= nil
   f.ok:SetShown(confirmable)
-  f.cancel.label:SetText(confirmable and "CANCEL" or "OK")
+  f.cancel.label:SetText(confirmable and "Cancel" or "OK")
   f.ok:SetUsable(true)
   if f.command and not f.secured and ns.secureGuildCommand then
     f.secured = true
@@ -738,7 +731,7 @@ function T.dialog(opts)
       return f:IsShown() and f.command and f.command(f.holder:IsShown() and (f.edit:GetText() or "") or nil) or nil
     end, nil, nil, function() f:Hide(); if C_GuildInfo and C_GuildInfo.GuildRoster then C_Timer.After(0.6, function() pcall(C_GuildInfo.GuildRoster) end) end end)
   end
-  f.title:SetText((opts.title or ""):upper())
+  f.title:SetText(opts.title or "")
   -- The width first: the body's height is measured at the width it will have (a stale width gave long text one line).
   f:SetWidth(opts.width or 440)
   f:ClearAllPoints()

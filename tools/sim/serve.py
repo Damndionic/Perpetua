@@ -96,6 +96,34 @@ def icon_bytes(name: str):
     return data or None
 
 
+# The game's talent tree art (Interface\\TalentFrame\\<name>-TopLeft and friends) isn't on disk: the sim shows
+# Wowhead's copy of each tree's picture (Forever's own, by tree id), cut into the four pieces in the browser (sim.js).
+TALENT_BG = {
+    "MageFire": 41, "MageFrost": 61, "MageArcane": 81, "WarriorArms": 161, "WarriorProtection": 163, "WarriorFury": 164,
+    "RogueCombat": 181, "RogueAssassination": 182, "RogueSubtlety": 183, "PriestDiscipline": 201, "PriestHoly": 202,
+    "PriestShadow": 203, "ShamanElementalCombat": 261, "ShamanRestoration": 262, "ShamanEnhancement": 263,
+    "DruidFeralCombat": 281, "DruidRestoration": 282, "DruidBalance": 283, "WarlockDestruction": 301, "WarlockCurses": 302,
+    "WarlockSummoning": 303, "HunterBeastMastery": 361, "HunterSurvival": 362, "HunterMarksmanship": 363,
+    "PaladinCombat": 381, "PaladinHoly": 382, "PaladinProtection": 383,
+}
+
+
+def talent_bg_bytes(name: str):
+    tid = TALENT_BG.get(name)
+    if not tid:
+        return None
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / f"talentbg-{tid}.jpg"
+    if path.exists():
+        return path.read_bytes() or None
+    try:
+        data = fetch(f"https://wow.zamimg.com/images/wow/talents/backgrounds/classicplus/{tid}.jpg")
+    except Exception:
+        data = b""
+    path.write_bytes(data)
+    return data or None
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     addon: Path = DEFAULT_ADDON
     wow: Path = DEFAULT_WOW
@@ -158,6 +186,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if m:
             name = item_icon(int(m.group(1)))
             data = icon_bytes(name) if name else None
+            return self.send_bytes(data, "image/jpeg", cache=True) if data else self.not_found()
+        m = re.match(r"^/talentbg/([A-Za-z]+)\.jpg$", path)
+        if m:
+            data = talent_bg_bytes(m.group(1))
             return self.send_bytes(data, "image/jpeg", cache=True) if data else self.not_found()
         m = re.match(r"^/icon/name/([A-Za-z0-9_\-]+)$", path)
         if m:

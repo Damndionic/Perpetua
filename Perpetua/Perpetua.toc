@@ -12,6 +12,7 @@
 
 Util.lua
 Data.lua
+TalentData.lua
 SiteData.lua
 Theme.lua
 Collect.lua

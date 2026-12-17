@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+- **A new look, like a window Blizzard made**: the game's own font, gold labels and white text, a dark panel with a metal trim and the guild crest in a round portrait, red buttons, lists in dark wells, blue for the selected row, and the tabs under the window. The window is smaller (800 x 600). Dark mode is gone: the new look is already dark.
+- **Settings menu** (the cog next to the close button): Use as the guild window, window size, Export my profile, the perpetua.gg address, Save & reload. Export is no longer a tab.
+- **Guild Chat** is a tab only when Perpetua is your guild window (like Guild Info).
+- **Guild**: five columns: a green dot for who's online, level, name, rank and spec. Last online, item level, professions and notes are gone from the list (notes are still in the tooltip and the member's panel). Show offline now starts off. Classes are picked from an "All classes" menu instead of the colour bar. Invite, Guild Control and Blizzard UI sit under the list.
+- **Hit List**: small tabs for Open world, Duels, Most wanted and the Shit List. The ledger is name, kills and deaths; the selected player shows their totals, their nemesis, who they killed most and who killed them most.
+- **Calendar**: one short line per raid. The selected raid shows the time, the raid leader's note and your answer at the top, then tanks and healers beside damage.
+- **Character**: two views. **Gear** is a paper doll: your items down the sides and weapons along the bottom (hover for the tooltip), with stats, resistances and professions in the middle. **Talents** shows all three trees side by side on the game's tree art, every talent with its icon and rank, arrows for what needs what, and the talent's tooltip with the next rank. Works for guildmates too, from their profile.
 - **Pre-raid lists removed**: the Pre-raid page, the gear list tooltips and the loot roll line are gone.
-- **Guild**: Show offline now starts off, so the list opens on who's online.
-
 ## 2.32.0
 
 - **Gear lists**: refreshed list data, and a spec switch on lists that cover two specs.
