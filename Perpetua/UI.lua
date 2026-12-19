@@ -1228,7 +1228,7 @@ local function buildProfessions(page)
   right:SetPoint("TOPLEFT", left, "TOPRIGHT", 14, 0); right:SetPoint("BOTTOMRIGHT")
   -- The book's top line: whose recipes these are, and the game's window for them when they've shared the link.
   crafters.bookTitle = T.text(right, "heading")
-  crafters.bookTitle:SetPoint("TOPLEFT", 2, -4); crafters.bookTitle:SetPoint("RIGHT", -128, 0)
+  crafters.bookTitle:SetPoint("TOPLEFT", 2, -4); crafters.bookTitle:SetPoint("RIGHT", -160, 0)
   crafters.bookTitle:SetWordWrap(false); crafters.bookTitle:SetJustifyH("LEFT")
   crafters.openGame = T.button(right, "Open in game", 120, function()
     local who = crafters.who and crafters.lastIndex and crafters.lastIndex.people[crafters.who]
@@ -1242,6 +1242,31 @@ local function buildProfessions(page)
     GameTooltip:Show()
   end)
   crafters.openGame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  -- The speech bubble from the top right of the game's profession window: puts the crafter's profession link in the
+  -- chat box, the same link they'd make themselves ("[Soulphia's Blacksmithing]"), to send to anyone.
+  local bubble = CreateFrame("Button", nil, right)
+  bubble:SetSize(24, 24)
+  bubble:SetPoint("RIGHT", crafters.openGame, "LEFT", -6, 0)
+  bubble:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIcon-Chat-Up")
+  bubble:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIcon-Chat-Down")
+  bubble:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+  bubble:SetScript("OnClick", function()
+    local who = crafters.who and crafters.lastIndex and crafters.lastIndex.people[crafters.who]
+    if who and tradeLink(who.lk) then insertChatLink(tradeLink(who.lk)) end
+  end)
+  bubble:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local who = crafters.who and crafters.lastIndex and crafters.lastIndex.people[crafters.who]
+    if who and tradeLink(who.lk) then
+      GameTooltip:SetText("Link " .. safe(crafters.who) .. "'s " .. (crafters.prof or "profession") .. " in chat", 1, 1, 1)
+      GameTooltip:AddLine("Whoever clicks it sees their recipes in the game's profession window.", 0.64, 0.67, 0.79, true)
+    else
+      GameTooltip:SetText("Their profession link arrives once they open their " .. (crafters.prof or "profession") .. " window with this addon version or newer.", 1, 1, 1, 1, true)
+    end
+    GameTooltip:Show()
+  end)
+  bubble:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  crafters.linkButton = bubble
   local search = T.searchBox(right, 200, "Search recipes…", function(t)
     crafters.filter = t:lower(); crafters.jump = true; ns.refreshUI(true)
   end)
@@ -1397,6 +1422,27 @@ reagentWait:SetScript("OnEvent", function(self)
   if w and GameTooltip:IsOwned(w.row) then w.redraw(w.row) else self:UnregisterEvent("GET_ITEM_INFO_RECEIVED"); self.waiting = nil end
 end)
 
+-- A recipe's name in its item's quality colour (green, blue, purple), like the game's recipe list. An item the
+-- client hasn't loaded yet is white until it arrives (GET_ITEM_INFO_RECEIVED redraws the page).
+local qualityWait = CreateFrame("Frame")
+qualityWait:SetScript("OnEvent", function(self)
+  self:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+  if ns.currentTabForTest and ns.currentTabForTest() == "Professions" then ns.scheduleRefresh(0.3) end
+end)
+local function qualityName(item, name)
+  if not item then return safe(name) end
+  local q = ns.try(C_Item and C_Item.GetItemQualityByID, item)
+  if not q then
+    q = select(3, ns.try(C_Item and C_Item.GetItemInfo or GetItemInfo, item))
+    if not q then
+      ns.try(C_Item and C_Item.RequestLoadItemDataByID, item)
+      qualityWait:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+      return safe(name)
+    end
+  end
+  return color(ns.QUALITY[q] or "ffffff", safe(name))
+end
+
 local function renderRecipeDetail(e, online)
   local C = crafters.detail
   C:Reset()
@@ -1437,9 +1483,15 @@ local function renderRecipeDetail(e, online)
   if #people > 14 then C:Line(color(T.HEX.muted, "and " .. (#people - 14) .. " more"), "small", nil, 4) end
   C:Gap(8)
   local target = crafters.who or (function() for _, n in ipairs(people) do if online[n] then return n end end end)() or people[1]
-  if target then C:Action("Whisper " .. firstName(target), function() whisper(target) end) end
+  if target then C:Action("Whisper " .. safe(target), function() whisper(target) end) end
+  -- The crafter's profession link first (what the game's speech bubble makes), then the item itself.
+  local who = crafters.who and e.people[crafters.who]
+  local profLink = who and tradeLink(who.lk)
+  if profLink then
+    C:Action("Link " .. safe(crafters.who) .. "'s " .. safe(crafters.prof), function() insertChatLink(profLink) end)
+  end
   local chatLink = name or (x.spell and ns.try(C_Spell and C_Spell.GetSpellLink, x.spell))
-  if chatLink then C:Action("Link it in chat", function() insertChatLink(chatLink) end) end
+  if chatLink then C:Action("Link the item in chat", function() insertChatLink(chatLink) end) end
 end
 
 local function renderProfessions()
@@ -1495,7 +1547,7 @@ local function renderProfessions()
   if not e then
     crafters.whoList:SetRows({}); crafters.list:SetRows({})
     crafters.bookTitle:SetText("")
-    crafters.openGame:Hide()
+    crafters.openGame:Hide(); crafters.linkButton:Hide()
     crafters.detail:Reset()
     crafters.hint:SetText("No professions yet: they arrive as guildmates' profiles do.")
     ns.setStats(nil)
@@ -1552,12 +1604,15 @@ local function renderProfessions()
   local picked = crafters.who and e.people[crafters.who]
   if picked then
     local rec = ns.players()[crafters.who]
-    crafters.bookTitle:SetText(classed(firstName(crafters.who), rec and rec.class) .. color(T.HEX.gold, "'s " .. safe(crafters.prof))
+    crafters.bookTitle:SetText(classed(crafters.who, rec and rec.class) .. color(T.HEX.gold, "'s " .. safe(crafters.prof))
       .. (picked.r and color(T.HEX.muted, "  " .. picked.r .. (picked.m and ("/" .. picked.m) or "")) or ""))
     crafters.openGame:Show()
     crafters.openGame:SetUsable(tradeLink(picked.lk) ~= nil, "Their profession link arrives once they open their " .. safe(crafters.prof)
       .. " window with this addon version or newer.")
+    crafters.linkButton:Show()
+    crafters.linkButton:SetAlpha(tradeLink(picked.lk) and 1 or T.DISABLED_ALPHA)
   else
+    crafters.linkButton:Hide()
     crafters.bookTitle:SetText(profIcon(crafters.prof) .. safe(crafters.prof) .. color(T.HEX.muted, "  ·  everyone in the guild"))
     crafters.openGame:Hide()
   end
@@ -1607,7 +1662,7 @@ local function renderProfessions()
         end
         rows[#rows + 1] = {
           selected = recipe == crafters.pick,
-          cells = { "   " .. T.itemIcon(x.item) .. safe(recipe) },
+          cells = { "   " .. T.itemIcon(x.item) .. qualityName(x.item, recipe) },
           onEnter = enter,
           onClick = function(_, button)
             if button == "RightButton" then

@@ -591,7 +591,8 @@ C_Item = {
   GetItemInfoInstant = function(x)
     local id = idOf(x)
     local it = SIM.item(id)
-    local name = (it and it.name or ""):lower()
+    if not it then return id end -- unknown to the sim: the addon falls back to the recipe's name
+    local name = (it.name or ""):lower()
     for _, w in ipairs(SIM_SLOT_WORDS) do
       if name:find(w[1]) then return id, w[3] or "Armor", "Miscellaneous", w[2], "sim/item/" .. tostring(id), w[4] or 4, 0 end
     end
