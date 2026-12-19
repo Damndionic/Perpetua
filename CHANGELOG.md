@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.33.0
 
 - **A new look, like a window Blizzard made**: the game's own font, gold labels and white text, a dark panel with a metal trim and the guild crest in a round portrait, red buttons, lists in dark wells, blue for the selected row, and the tabs under the window. The window is smaller (800 x 600). Dark mode is gone: the new look is already dark.
 - **Perpetua is the guild window by default**: the guild key (J) and the guild button open Perpetua. Hold Shift for Blizzard's, or untick "Use as the guild window" in the cog menu (or Options > AddOns > Perpetua) to go back to Blizzard's for good. If you turned it off before, it stays off.

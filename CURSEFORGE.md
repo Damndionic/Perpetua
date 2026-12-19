@@ -13,7 +13,7 @@ Type **/ppta** (or **/perpetua**) or click the crest on your minimap.
 ## What you get
 
 **Guild**
-Everyone in the guild, with or without the addon: a green dot for who's online, level, name, rank and spec. Hover a name for their zone, professions, notes, raid attunements and alts; search, pick a class, show offline members (hidden at first), see alts separately, and sort any column.
+Everyone in the guild, with or without the addon: a green dot for who's online, level, name, rank and spec, highest level first, with a crown beside the Guild Master (filled) and officers (outlined). Hover a name for their zone, professions, notes, raid attunements and alts; search, pick a class, show offline members (hidden at first) and see alts separately.
 
 **Guild window** *(on by default; untick "Use as the guild window" in the cog menu or Options > AddOns > Perpetua, or `/ppta guildui off`, for Blizzard's)*
 Makes the guild key (J) and the guild button open Perpetua instead of Blizzard's guild window (hold Shift for Blizzard's). Click a member for their panel: whisper, invite, promote and demote one rank at a time, view their profile, make leader, remove. Notes, the message of the day and guild info open Blizzard's guild window, and **Guild Control** opens Blizzard's rank and permission settings: the game only lets its own UI change those, so the addon hands you straight to it. Guild actions work out of combat.
@@ -33,17 +33,17 @@ Its own page for the guild's open-world PvP: a ledger of everyone's killing blow
 **Shit List**
 Anyone in the guild can mark enemy players from the right-click menu, with a reason. Everyone in the guild then sees them flagged in red: a banner in their tooltip and a red border, and a red mark on any group in the group finder they're in. You can take off names you added; officers can take off anyone. The list is shared through guild sync and shows on the Hit List page and perpetua.gg.
 
-**Attunements**
+**Attunements** *(officers and up)*
 A guild-wide checklist for Onyxia, Molten Core, Blackwing Lair and Naxxramas. It also covers the dungeon keys: UBRS, Scholomance, Stratholme, Blackrock Depths and Dire Maul, plus Molten Core runes.
 
 **Professions**
-Who can make what, one profession at a time. Open your profession window once and your recipes are shared. Pick a profession to see its recipes and the guildmates who have it, by skill and with who's online; hover a recipe for the item and the reagents it takes (with how many you have), click a crafter for only their recipes, or a recipe to whisper someone who can make it.
+Who can make what, one profession at a time. Open your profession window once and your recipes are shared. Each profession is a recipe book grouped by slot like the game's window, names in their item's quality colour; pick a recipe for its reagents (with how many you have) and who can make it, and whisper them. Click a crafter for their recipes, and to open their profession in the game's window as if they'd linked it.
 
 **Loot**
-Epic and better drops in raids, the /rolls for them and how each was decided, recorded by everyone with the addon and merged into one history. **How loot works** has the guild's loot rules. The loot master gets a small window for each epic: post the main-spec / off-spec roll and award it, or send a high-value item to the officers' loot council.
+Guild members' epic and better drops in raids, grouped by raid night, raid and boss, with the /rolls for them and how each was decided, recorded by everyone with the addon and merged into one history. Officers can right-click a drop to correct how it went. **How loot works** has the guild's loot rules. The loot master gets a small window for each epic: post the main-spec / off-spec roll and award it, send a high-value item to the officers' loot council, or just hand it out.
 
 **Calendar** *(raids from perpetua.gg)*
-Upcoming raids with in-game sign-ups (coming, tentative, can't make it, and every role you can take: tank, off tank, healer, DPS). Officers can schedule a raid from the addon with **New raid**, and put the site's raids into Blizzard's in-game calendar as guild events with one click each, so everyone sees them, addon or not. On raid nights the top of the window shows tonight's raid: the pull time, how many are coming, any missing tanks or healers, and your own answer. A diamond on the Calendar tab means a raid this week is still waiting for your answer.
+A month calendar with every raid in its day, and in-game sign-ups (coming, tentative, can't make it, and every role you can take: tank, off tank, healer, DPS). Officers can schedule a raid from the addon with **New raid**, and put the site's raids into Blizzard's in-game calendar as guild events with one click each, so everyone sees them, addon or not. On raid nights the top of the window shows tonight's raid: the pull time, how many are coming, any missing tanks or healers, and your own answer. A diamond on the Calendar tab means a raid this week is still waiting for your answer.
 
 **Recipe totals**
 With two or more recipes tracked, the objective tracker gets one more block adding up the reagents they need between them.
@@ -101,4 +101,4 @@ Link your characters to your Discord account on [perpetua.gg](https://perpetua.g
 
 - Made for WoW Classic: Forever (Interface 16001). It uses Forever's First + Surname character names.
 - Keep it up to date: very old versions may not be able to share with newer ones. When a guildmate has a newer version, the addon tells you once.
-- Fonts: Cinzel and Cormorant Garamond, under the SIL Open Font License (license files included).
+- Fonts: the game's own. Cinzel and Cormorant Garamond (SIL Open Font License, license files included) are still in the folder but no longer used.
