@@ -570,6 +570,15 @@ local function idOf(x)
   if type(x) == "number" then return x end
   if type(x) == "string" then return tonumber(x:match("item:(%d+)") or x) end
 end
+SIM_SLOT_WORDS = {
+  { "boots", "INVTYPE_FEET" }, { "slippers", "INVTYPE_FEET" }, { "gloves", "INVTYPE_HAND" }, { "gauntlets", "INVTYPE_HAND" },
+  { "belt", "INVTYPE_WAIST" }, { "cloak", "INVTYPE_CLOAK" }, { "cape", "INVTYPE_CLOAK" }, { "robe", "INVTYPE_ROBE" },
+  { "vest", "INVTYPE_CHEST" }, { "tunic", "INVTYPE_CHEST" }, { "breastplate", "INVTYPE_CHEST" }, { "shirt", "INVTYPE_BODY" },
+  { "shoulders", "INVTYPE_SHOULDER" }, { "pauldrons", "INVTYPE_SHOULDER" }, { "leggings", "INVTYPE_LEGS" }, { "pants", "INVTYPE_LEGS" },
+  { "hood", "INVTYPE_HEAD" }, { "helm", "INVTYPE_HEAD" }, { "headband", "INVTYPE_HEAD" }, { "bracers", "INVTYPE_WRIST" },
+  { "wristguards", "INVTYPE_WRIST" }, { "bag", "INVTYPE_BAG", "Container", 1 }, { "pack", "INVTYPE_BAG", "Container", 1 },
+  { "sword", "INVTYPE_WEAPON", "Weapon", 2 }, { "axe", "INVTYPE_WEAPON", "Weapon", 2 }, { "mace", "INVTYPE_WEAPON", "Weapon", 2 },
+}
 local function getItemInfo(x)
   local id = idOf(x)
   local it = SIM.item(id)
@@ -578,7 +587,17 @@ local function getItemInfo(x)
 end
 C_Item = {
   GetItemInfo = getItemInfo,
-  GetItemInfoInstant = function(x) local id = idOf(x) return id, "Armor", "Miscellaneous", "", "sim/item/" .. tostring(id), 4, 0 end,
+  -- The slot from the item's name (the sim has names, not item data), so the Professions book groups as in game.
+  GetItemInfoInstant = function(x)
+    local id = idOf(x)
+    local it = SIM.item(id)
+    local name = (it and it.name or ""):lower()
+    for _, w in ipairs(SIM_SLOT_WORDS) do
+      if name:find(w[1]) then return id, w[3] or "Armor", "Miscellaneous", w[2], "sim/item/" .. tostring(id), w[4] or 4, 0 end
+    end
+    if name:find("potion") or name:find("elixir") or name:find("flask") then return id, "Consumable", name:find("potion") and "Potion" or name:find("elixir") and "Elixir" or "Flask", "", "sim/item/" .. tostring(id), 0, 1 end
+    return id, "Trade Goods", "Miscellaneous", "", "sim/item/" .. tostring(id), 7, 0
+  end,
   GetItemNameByID = function(x) local it = SIM.item(idOf(x)) return it and it.name end,
   GetItemQualityByID = function(x) local it = SIM.item(idOf(x)) return it and it.q end,
   GetItemIconByID = function(x) local id = idOf(x) return id and ("sim/item/" .. id) end,

@@ -447,15 +447,19 @@ local function sameList(a, b)
   return true
 end
 
-local function saveRecipes(name, list, rank, max)
+-- link: the profession's own chat link (C_TradeSkillUI.GetTradeSkillListLink), the one shift-clicking the
+-- profession window's link button puts in chat. Guildmates' Professions page opens it the way clicking it in chat
+-- does: the game's profession window, with this character's recipes.
+local function saveRecipes(name, list, rank, max, link)
   name = text(name)
   if not name or #list == 0 then return end
   PerpetuaCharDB.recipes = PerpetuaCharDB.recipes or {}
   local old = PerpetuaCharDB.recipes[name]
+  link = text(link) and link:find("|Htrade:", 1, true) and link or (old and old.lk) or nil
   -- Nothing new learned and the same skill: leave it (crafting fires these events after every craft). The time
   -- stamp still moves on once a day, so the site sees the list is current.
-  if old and old.r == num(rank) and old.m == num(max) and sameList(old.list, list) and ns.now() - (old.t or 0) < 86400 then return end
-  PerpetuaCharDB.recipes[name] = { list = list, t = ns.now(), r = num(rank), m = num(max) }
+  if old and old.r == num(rank) and old.m == num(max) and old.lk == link and sameList(old.list, list) and ns.now() - (old.t or 0) < 86400 then return end
+  PerpetuaCharDB.recipes[name] = { list = list, t = ns.now(), r = num(rank), m = num(max), lk = link }
   if ns.onRecipesChanged then ns.onRecipesChanged() end
 end
 
@@ -490,7 +494,7 @@ function ns.scanTradeSkill()
         list[#list + 1] = { id = id, n = text(r.name), it = it or nil }
       end
     end
-    return saveRecipes(name, list, rank, max)
+    return saveRecipes(name, list, rank, max, try(T.GetTradeSkillListLink))
   end
   if GetNumTradeSkills and GetTradeSkillLine then
     local name, rank, max = try(GetTradeSkillLine)

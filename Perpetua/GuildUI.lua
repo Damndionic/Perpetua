@@ -188,8 +188,8 @@ function A.disband()
 end
 ns.guildActions = A
 
--- Sorted by the last column (online first, then most recently seen) until a header is clicked.
-local R = { showOffline = false, alts = false, filter = "", sort = 3, desc = false, selected = nil }
+-- Sorted by level, highest first (then name), until a header is clicked.
+local R = { showOffline = false, alts = false, filter = "", sort = 2, desc = true, selected = nil }
 
 -- ---------- right-click menu ----------
 

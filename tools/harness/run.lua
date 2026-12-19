@@ -336,14 +336,36 @@ do
   for _, x in ipairs(ns.mySignups()) do if x.e == 901 then mine = x end end
   check("the profile carries rs to the site", mine and mine.rs == "Off Tank")
   ns.signUp(901, "coming", { DPS = true, ["Off Tank"] = true }, "DPS")
+  ns.uiForTest.cal.y = nil -- the page's OnHide does this in game (the mock doesn't fire it); the clock moved since
   ns.showTab("Calendar")
   local cal = ns.uiForTest.cal
+  -- The tab opens on the month: the raid sits in its day, and a click opens its page.
+  check("calendar opens on the month view", cal.monthView:IsShown() and not cal.raidView:IsShown())
+  local btn
+  for _, cell in ipairs(cal.cells) do for _, b in ipairs(cell.events) do if b:IsShown() and b.e and b.e.id == 901 then btn = b end end end
+  check("the raid is in its day on the month grid", btn ~= nil)
+  if btn then btn:Click() else ns.openRaid(901) end
+  check("clicking it opens the raid's page", cal.raidView:IsShown() and not cal.monthView:IsShown() and cal.selected == 901)
   check("warrior sees Tank, Off Tank, DPS toggles (no Healer)", cal.roles.Tank:IsShown() and cal.roles["Off Tank"]:IsShown() and cal.roles.DPS:IsShown() and not cal.roles.Healer:IsShown())
   check("ticked roles show selected", cal.roleSet.DPS and cal.roleSet["Off Tank"] and not cal.roleSet.Tank)
   cal.roles.Tank:Click()
   check("clicking a role adds it to the saved sign-up", PerpetuaCharDB.signups[901].rs == "Tank,Off Tank,DPS", PerpetuaCharDB.signups[901].rs)
   cal.roles.Tank:Click(); cal.roles["Off Tank"]:Click(); cal.roles.DPS:Click()
   check("the last role can't be unticked", PerpetuaCharDB.signups[901].rs == "DPS", PerpetuaCharDB.signups[901].rs)
+  -- Two raids on the same day and time both show, each with its time.
+  ns.adoptCalendar({ t = ns.now() - 4, events = {
+    { id = 901, title = "MC", instance = "Molten Core", t = ns.now() + 86400, dur = 180, size = 40, signups = {} },
+    { id = 902, title = "Ony", instance = "Onyxia's Lair", t = ns.now() + 86400, dur = 60, size = 40, signups = {} },
+    { id = 903, title = "BWL", instance = "Blackwing Lair", t = ns.now() + 86400 + 3600, dur = 60, size = 40, signups = {} },
+    { id = 904, title = "ZG", instance = "Zul'Gurub", t = ns.now() + 86400 + 7200, dur = 60, size = 20, signups = {} } } })
+  cal.view = "month"; ns.refreshUI(true)
+  local day
+  for _, cell in ipairs(cal.cells) do
+    local n = 0
+    for _, b in ipairs(cell.events) do if b:IsShown() then n = n + 1 end end
+    if n > 0 then day = { n = n, more = cell.more:IsShown() and cell.more.text:GetText() } end
+  end
+  check("a day with four raids shows two and \"+2 more\" (or three and +1)", day and ((day.n == 2 and day.more == "+2 more") or (day.n == 3 and day.more == "+1 more")), day and (day.n .. " / " .. tostring(day.more)))
   PerpetuaCharDB.signups[901] = nil
   ns.calendar().t = 1 -- let the later tests' calendars in (they're stamped earlier than this one)
   UnitClass = realClass
@@ -836,6 +858,57 @@ do
   check("dark: /ppta dark explains", table.concat(PRINTED, "\n"):find("already dark", 1, true) ~= nil, table.concat(PRINTED, "|"))
   PerpetuaDB.dark = nil
   PRINTED = {}
+end
+
+-- Professions: the book grouped by slot, and a crafter's click opening their shared profession link (2.33).
+do
+  local g = ns.recipeGroupForTest
+  check("professions: enchants group by the slot in their name", g("Enchant Boots - Minor Speed") == "Feet" and g("Enchant 2H Weapon - Lesser Intellect") == "Two-Hand")
+  local savedItem, savedGIII = C_Item, GetItemInfoInstant
+  C_Item = setmetatable({ GetItemInfoInstant = function(id)
+    if id == 1 then return 1, "Armor", "Cloth", "INVTYPE_ROBE", 0, 4, 1 end
+    if id == 2 then return 2, "Consumable", "Potion", "", 0, 0, 1 end
+    if id == 3 then return 3, "Armor", "Cloth", "", 0, 4, 1 end
+  end }, { __index = savedItem })
+  check("professions: a robe goes under Chest", g("Black Mageweave Robe", 1) == "Chest")
+  check("professions: potions under Potion", g("Major Healing Potion", 2) == "Potion")
+  check("professions: an item with no slot yet goes by its name", g("Azure Silk Gloves", 3) == "Hands")
+  check("professions: no item and no slot word is Other", g("Smelt Iron") == "Other")
+  local LINK = "|cffffd000|Htrade:Player-1-0A1B2C:3908:197|h[Tailoring]|h|r"
+  local players = ns.players()
+  players["Tay Lor"] = { class = "MAGE", recipes = { Tailoring = { r = 250, m = 300, t = ns.now(), lk = LINK,
+    list = { { n = "Black Mageweave Robe", it = 1, id = 12050 }, { n = "Azure Silk Gloves", it = 3, id = 3854 } } } } }
+  players["Sew Ing"] = { class = "PRIEST", recipes = { Tailoring = { r = 200, m = 225, t = ns.now(),
+    list = { { n = "Azure Silk Gloves", it = 3, id = 3854 } } } } }
+  ns.recipesChanged = (ns.recipesChanged or 0) + 1
+  local crafters = ns.uiForTest.crafters
+  crafters.prof, crafters.who, crafters.filter = "Tailoring", nil, ""
+  ns.showTab("Professions")
+  local labels = {}
+  for _, r in ipairs(crafters.list.data or {}) do labels[#labels + 1] = (r.cells[1]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
+  local joined = table.concat(labels, ",")
+  check("professions: the book has group headings in slot order (Chest before Hands)", joined:find("- Chest", 1, true) and joined:find("- Hands", 1, true)
+    and joined:find("- Chest", 1, true) < joined:find("- Hands", 1, true), joined)
+  local refs = {}
+  local savedRef = SetItemRef
+  SetItemRef = function(link, text) refs[#refs + 1] = link end
+  local function clickCrafter(name)
+    for _, r in ipairs(crafters.whoList.data or {}) do if r.cells[1]:find(name, 1, true) then r.onClick(r, "LeftButton") return true end end
+  end
+  clickCrafter("Tay Lor")
+  check("professions: clicking a crafter with a shared link opens it like a chat link", refs[1] == "trade:Player-1-0A1B2C:3908:197", tostring(refs[1]))
+  check("professions: and narrows the book to them, with Open in game usable", crafters.who == "Tay Lor" and crafters.openGame:IsShown() and crafters.openGame:IsEnabled())
+  clickCrafter("Sew Ing")
+  check("professions: a crafter without a link opens only the book", #refs == 1 and crafters.who == "Sew Ing" and not crafters.openGame:IsEnabled())
+  local one = 0
+  for _, r in ipairs(crafters.list.data or {}) do if r.selected ~= nil or r.onEnter then one = one + 1 end end
+  check("professions: their book has only their recipe", one == 1, one)
+  check("professions: a received link that isn't a trade link is ignored", ns.openTradeLinkForTest("|Hitem:1|h[x]|h") == false)
+  SetItemRef = savedRef
+  C_Item = savedItem
+  players["Tay Lor"], players["Sew Ing"] = nil, nil
+  crafters.who, crafters.prof = nil, nil
+  ns.recipesChanged = ns.recipesChanged + 1
 end
 
 -- Recipe reagents in the Professions page's tooltips (2.26).

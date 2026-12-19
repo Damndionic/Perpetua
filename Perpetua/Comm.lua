@@ -62,7 +62,7 @@ end
 local function recipesForHash()
   local out = {}
   for name, saved in pairs(PerpetuaCharDB.recipes or {}) do
-    out[name] = { list = saved.list, r = saved.r, m = saved.m }
+    out[name] = { list = saved.list, r = saved.r, m = saved.m, lk = saved.lk } -- a new profession link goes out too
   end
   return out
 end

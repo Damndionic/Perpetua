@@ -1082,8 +1082,10 @@ end
 local att = {}
 
 local function buildAttunements(page)
-  local cols = { { "Name", 170 }, { "Lvl", 30, "RIGHT", font = "num" } }
-  for _, a in ipairs(ns.ATTUNEMENTS) do cols[#cols + 1] = { a.short, 46, "CENTER" } end
+  -- Budgeted to the header's 746px (the scrollbar keeps the last 26): 12 + 168 + 36 + 10 x (44 + 8) = 736, so
+  -- the last column (Runes) clears the scrollbar. 46-wide columns ran 22px under it.
+  local cols = { { "Name", 160 }, { "Lvl", 28, "RIGHT", font = "num" } }
+  for _, a in ipairs(ns.ATTUNEMENTS) do cols[#cols + 1] = { a.short, 44, "CENTER" } end
   att.list = List(page, cols)
   att.cols = cols
   -- The short names are only room-savers: the full name and how many are attuned are on hover.
@@ -1115,13 +1117,16 @@ local function renderAttunements()
   end
   table.sort(rows, function(a, b) return a.level > b.level or (a.level == b.level and a.name < b.name) end)
   att.counts, att.total = counts, #rows
-  for i, a in ipairs(ns.ATTUNEMENTS) do att.cols[i + 2].header.label:SetText(a.short:upper()) end
+  -- Headings as written ("Scholo", "Runes"), like the Guild page's "Lvl" and "Name": capitals crowded the narrow columns.
+  for i, a in ipairs(ns.ATTUNEMENTS) do att.cols[i + 2].header.label:SetText(a.short) end
   att.list:SetRows(rows)
 end
 
 -- ---------- Professions tab ----------
--- One profession at a time: the professions down the left with who has each (skill, online) under them, that
--- profession's recipes on the right. Click a crafter to see only what they can make; click them again for all.
+-- One profession at a time: the professions down the left with who has each (skill, online) under them; on the
+-- right that profession's recipe book, grouped by slot like the game's window, and the picked recipe's reagents and
+-- crafters. Clicking a crafter opens their profession as if they'd linked it in chat (the game's window, when their
+-- addon has shared the link) and narrows the book to their recipes; clicking them again shows everyone's.
 
 local crafters = { filter = "" }
 
@@ -1134,28 +1139,125 @@ local function whisper(name)
   if tell and name then pcall(tell, name) end
 end
 
+-- Recipes grouped the way the game's profession window groups them, by what they make: armour by slot (Head,
+-- Chest, Feet...), weapons by hand, the rest by kind (Potion, Elixir, Bag...). Enchants by the slot in their name.
+local SLOT_OF_INVTYPE = {
+  INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_CLOAK = "Back",
+  INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest", INVTYPE_BODY = "Shirt", INVTYPE_TABARD = "Tabard",
+  INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs",
+  INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Finger", INVTYPE_TRINKET = "Trinket",
+  INVTYPE_WEAPON = "One-Hand", INVTYPE_WEAPONMAINHAND = "Main Hand", INVTYPE_WEAPONOFFHAND = "Off Hand",
+  INVTYPE_2HWEAPON = "Two-Hand", INVTYPE_SHIELD = "Shield", INVTYPE_HOLDABLE = "Off Hand",
+  INVTYPE_RANGED = "Ranged", INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged", INVTYPE_AMMO = "Ammo",
+  INVTYPE_BAG = "Bags", INVTYPE_QUIVER = "Bags", INVTYPE_RELIC = "Relic",
+}
+local SLOT_ORDER = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs",
+  "Feet", "Finger", "Trinket", "Weapon", "One-Hand", "Main Hand", "Two-Hand", "Off Hand", "Shield", "Ranged", "Ammo",
+  "Relic", "Bags" }
+local SLOT_RANK = {}
+for i, n in ipairs(SLOT_ORDER) do SLOT_RANK[n] = i end
+-- "Enchant Boots - Minor Speed" -> Feet. Also the name's last word for items the client hasn't described yet.
+local SLOT_WORD = {
+  boots = "Feet", bracer = "Wrist", bracers = "Wrist", gloves = "Hands", chest = "Chest", cloak = "Back", shield = "Shield",
+  weapon = "Weapon", ["2h weapon"] = "Two-Hand", helm = "Head", hood = "Head", cap = "Head", headband = "Head",
+  circlet = "Head", shoulders = "Shoulder", mantle = "Shoulder", pauldrons = "Shoulder", spaulders = "Shoulder",
+  cape = "Back", vest = "Chest", robe = "Chest", tunic = "Chest", breastplate = "Chest", shirt = "Shirt",
+  wristguards = "Wrist", cuffs = "Wrist", gauntlets = "Hands", handwraps = "Hands", belt = "Waist", girdle = "Waist",
+  sash = "Waist", leggings = "Legs", pants = "Legs", trousers = "Legs", greaves = "Feet", slippers = "Feet",
+  shoes = "Feet", sandals = "Feet", ring = "Finger", band = "Finger", bag = "Bags", pack = "Bags", pouch = "Bags",
+}
+local function recipeGroup(name, item)
+  local enchant = name:match("^Enchant (.-) %- ")
+  if enchant then return SLOT_WORD[enchant:lower()] or enchant end
+  if item then
+    local _, itemType, subType, equipLoc, _, classID = ns.try(C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant, item)
+    if equipLoc and SLOT_OF_INVTYPE[equipLoc] then return SLOT_OF_INVTYPE[equipLoc] end
+    if equipLoc == nil or equipLoc == "" then
+      local word = SLOT_WORD[(name:match("(%S+)$") or ""):lower()]
+      if word and (classID == nil or classID == 4 or classID == 1) then return word end -- armour, bags
+    end
+    -- Consumables by kind (Potion, Elixir, Flask, Food & Drink, Bandage), everything else by its item class.
+    if classID == 0 and subType and subType ~= "" and subType ~= "Consumable" and subType ~= "Other" then return subType end
+    if itemType and itemType ~= "" then return itemType end
+  end
+  return "Other"
+end
+ns.recipeGroupForTest = recipeGroup
+
+local function groupOrder(a, b)
+  local ra, rb = SLOT_RANK[a] or (a == "Other" and 999 or 500), SLOT_RANK[b] or (b == "Other" and 999 or 500)
+  if ra ~= rb then return ra < rb end
+  return a < b
+end
+
+-- A profession chat link, only if it is one (it came from a guildmate's addon).
+local function tradeLink(lk)
+  return type(lk) == "string" and lk:match("|H(trade:[%w%-:]+)|h") and lk or nil
+end
+
+-- Opens a crafter's profession the way clicking their link in chat does: the game's profession window with their
+-- recipes. True if there was a link to open.
+local function openTradeLink(lk)
+  lk = tradeLink(lk)
+  if not lk then return false end
+  local inner = lk:match("|H(trade:[%w%-:]+)|h")
+  local ok = pcall(SetItemRef, inner, lk, "LeftButton")
+  return ok
+end
+ns.openTradeLinkForTest = openTradeLink
+
+local function insertChatLink(link)
+  if not link then return end
+  local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+  if insert and insert(link) then return end
+  local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+  if open then pcall(open, link) end
+end
+
 local function buildProfessions(page)
   local left = CreateFrame("Frame", nil, page)
-  left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(232)
+  left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(220)
   crafters.profArea = CreateFrame("Frame", nil, left)
   crafters.profArea:SetPoint("TOPLEFT"); crafters.profArea:SetPoint("RIGHT"); crafters.profArea:SetHeight(24 + 7 * 26)
-  crafters.profList = List(crafters.profArea, { { "Profession", 150 }, { "#", 36, "RIGHT" } })
+  crafters.profList = List(crafters.profArea, { { "Profession", 138 }, { "#", 36, "RIGHT" } })
   local who = CreateFrame("Frame", nil, left)
   who:SetPoint("TOPLEFT", crafters.profArea, "BOTTOMLEFT", 0, -14); who:SetPoint("BOTTOMRIGHT")
-  crafters.whoList = List(who, { { "Crafters", 150 }, { "Skill", 36, "RIGHT" } })
+  crafters.whoList = List(who, { { "Crafters", 138 }, { "Skill", 36, "RIGHT" } })
 
   local right = CreateFrame("Frame", nil, page)
-  right:SetPoint("TOPLEFT", left, "TOPRIGHT", 16, 0); right:SetPoint("BOTTOMRIGHT")
-  local search = T.searchBox(right, 240, "Search recipes…", function(t)
+  right:SetPoint("TOPLEFT", left, "TOPRIGHT", 14, 0); right:SetPoint("BOTTOMRIGHT")
+  -- The book's top line: whose recipes these are, and the game's window for them when they've shared the link.
+  crafters.bookTitle = T.text(right, "heading")
+  crafters.bookTitle:SetPoint("TOPLEFT", 2, -4); crafters.bookTitle:SetPoint("RIGHT", -128, 0)
+  crafters.bookTitle:SetWordWrap(false); crafters.bookTitle:SetJustifyH("LEFT")
+  crafters.openGame = T.button(right, "Open in game", 120, function()
+    local who = crafters.who and crafters.lastIndex and crafters.lastIndex.people[crafters.who]
+    if who then openTradeLink(who.lk) end
+  end, "tab")
+  crafters.openGame:SetPoint("TOPRIGHT", 0, 0)
+  crafters.openGame:HookScript("OnEnter", function(self)
+    if self.why then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Opens their " .. (crafters.prof or "profession") .. " in the game's profession window, as if they'd linked it in chat.", 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  crafters.openGame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  local search = T.searchBox(right, 200, "Search recipes…", function(t)
     crafters.filter = t:lower(); crafters.jump = true; ns.refreshUI(true)
   end)
-  search:SetPoint("TOPLEFT", 2, 0)
+  search:SetPoint("TOPLEFT", 2, -30)
   crafters.hint = T.text(right, "muted")
-  crafters.hint:SetPoint("LEFT", search, "RIGHT", 14, 0); crafters.hint:SetPoint("RIGHT", right, "RIGHT", -26, 0)
+  crafters.hint:SetPoint("LEFT", search, "RIGHT", 12, 0); crafters.hint:SetPoint("RIGHT", right, "RIGHT", -4, 0)
   crafters.hint:SetWordWrap(false); crafters.hint:SetJustifyH("LEFT")
+  -- The recipe list (grouped by slot) and, beside it, the picked recipe: what it makes, its reagents, who makes it.
   local area = CreateFrame("Frame", nil, right)
-  area:SetPoint("TOPLEFT", 0, -38); area:SetPoint("BOTTOMRIGHT")
-  crafters.list = List(area, { { "Recipe", 254 }, { "Who can make it", 218 } })
+  area:SetPoint("TOPLEFT", 0, -62); area:SetPoint("BOTTOM"); area:SetWidth(272)
+  crafters.list = List(area, { { "Recipe", 226 } })
+  local detail = CreateFrame("Frame", nil, right)
+  detail:SetPoint("TOPLEFT", area, "TOPRIGHT", 10, 0); detail:SetPoint("BOTTOMRIGHT")
+  T.inset(detail)
+  crafters.detail = Canvas(detail, { single = true })
+  crafters.collapsed = {}
 end
 
 -- One player's recipes as a flat list { n, prof, it, id }, unpacked once per recipes version (rec.rv): when
@@ -1169,7 +1271,7 @@ local function playerRecipes(name, rec)
   local recipes = ns.recipesOf(rec)
   for prof, saved in pairs(type(recipes) == "table" and recipes or {}) do
     if type(saved) == "table" then
-      skill[prof] = { r = tonumber(saved.r), m = tonumber(saved.m) }
+      skill[prof] = { r = tonumber(saved.r), m = tonumber(saved.m), lk = saved.lk }
       for _, r in ipairs(type(saved.list) == "table" and saved.list or {}) do
         if r.n then list[#list + 1] = { n = r.n, prof = prof, it = r.it, id = r.id } end
       end
@@ -1205,7 +1307,7 @@ local function professionsIndex()
       end
       for p, sk in pairs(skill) do
         local who = prof(p).people[name] or { n = 0 }
-        who.r, who.m = sk.r, sk.m
+        who.r, who.m, who.lk = sk.r, sk.m, sk.lk
         prof(p).people[name] = who
       end
       for _, x in ipairs(rec.profile and rec.profile.profs or {}) do
@@ -1295,6 +1397,51 @@ reagentWait:SetScript("OnEvent", function(self)
   if w and GameTooltip:IsOwned(w.row) then w.redraw(w.row) else self:UnregisterEvent("GET_ITEM_INFO_RECEIVED"); self.waiting = nil end
 end)
 
+local function renderRecipeDetail(e, online)
+  local C = crafters.detail
+  C:Reset()
+  local x = crafters.pick and e.recipes[crafters.pick]
+  if not x then
+    C:Para(color(T.HEX.muted, "Pick a recipe to see its reagents and who can make it."), "small")
+    return
+  end
+  local recipe = crafters.pick
+  local link = x.item and ("item:" .. x.item) or x.spell and ("spell:" .. x.spell)
+  local name = x.item and select(2, ns.try(C_Item and C_Item.GetItemInfo or GetItemInfo, x.item))
+  C:Line((x.item and (T.itemIcon(x.item, 18) .. " ") or "") .. (name and name:gsub("[%[%]]", "") or safe(recipe)), "heading", link)
+  C:Gap(4)
+  local reagents = x.spell and ns.recipeReagents(x.spell)
+  if reagents then
+    C:Line("Reagents", "label")
+    for _, r in ipairs(reagents) do
+      local met = r.have >= r.need
+      C:Line(T.itemIcon(r.itemID, 14) .. " " .. (r.name and safe(r.name) or "…"), "small", "item:" .. r.itemID, 4,
+        color(met and T.HEX.ok or T.HEX.muted, r.have .. "/" .. r.need))
+    end
+  elseif x.spell then
+    local line = reagentsFromSpellTooltip(x.spell)
+    if line then C:Para(line, "small") end
+  end
+  -- Who makes it: online first, then by name. A click whispers them.
+  local people = {}
+  for _, n in ipairs(x.people) do people[#people + 1] = n end
+  table.sort(people, function(a, b) if (online[a] and 1 or 0) ~= (online[b] and 1 or 0) then return online[a] ~= nil end return a < b end)
+  C:Gap(8)
+  C:Line((#people == 1 and "Made by" or (#people .. " can make it")), "label")
+  for i = 1, math.min(#people, 14) do
+    local n = people[i]
+    local rec = ns.players()[n]
+    local l = C:Line((online[n] and ONLINE_DOT or "") .. classed(n, rec and rec.class), "small", nil, 4)
+    l.onClick = function() whisper(n) end
+  end
+  if #people > 14 then C:Line(color(T.HEX.muted, "and " .. (#people - 14) .. " more"), "small", nil, 4) end
+  C:Gap(8)
+  local target = crafters.who or (function() for _, n in ipairs(people) do if online[n] then return n end end end)() or people[1]
+  if target then C:Action("Whisper " .. firstName(target), function() whisper(target) end) end
+  local chatLink = name or (x.spell and ns.try(C_Spell and C_Spell.GetSpellLink, x.spell))
+  if chatLink then C:Action("Link it in chat", function() insertChatLink(chatLink) end) end
+end
+
 local function renderProfessions()
   local index, total = professionsIndex()
   local online = onlineNow()
@@ -1337,21 +1484,26 @@ local function renderProfessions()
       selected = p == crafters.prof,
       cells = { profIcon(p) .. (p == crafters.prof and color(T.HEX.pale, safe(p)) or safe(p)),
         n > 0 and color(T.HEX.gold, n) or color(T.HEX.dim, crafters.filter ~= "" and "0" or "–") },
-      onClick = function() crafters.prof, crafters.who = p, nil; ns.refreshUI(true) end, -- now, not the sync throttle
+      onClick = function() crafters.prof, crafters.who, crafters.pick = p, nil, nil; ns.refreshUI(true) end, -- now, not the sync throttle
     }
   end
   crafters.profArea:SetHeight(24 + math.max(3, math.min(#profRows, 11)) * ROW_H)
   crafters.profList:SetRows(profRows)
 
   local e = crafters.prof and index[crafters.prof]
+  crafters.lastIndex = e
   if not e then
     crafters.whoList:SetRows({}); crafters.list:SetRows({})
+    crafters.bookTitle:SetText("")
+    crafters.openGame:Hide()
+    crafters.detail:Reset()
     crafters.hint:SetText("No professions yet: they arrive as guildmates' profiles do.")
     ns.setStats(nil)
     return
   end
 
-  -- Crafters: highest skill first, then name.
+  -- Crafters: highest skill first, then name. A click opens their book (and the game's window, if they've shared
+  -- their profession link); a second click goes back to everyone's recipes.
   local people, onlineCount = {}, 0
   for name, who in pairs(e.people) do people[#people + 1] = { name = name, who = who } end
   table.sort(people, function(a, b)
@@ -1373,7 +1525,12 @@ local function renderProfessions()
         who.r and color(who.m and who.r >= who.m and T.HEX.ok or T.HEX.text, who.r) or color(T.HEX.dim, "?") },
       onClick = function(_, button)
         if button == "RightButton" then whisper(name) return end
-        crafters.who = crafters.who ~= name and name or nil
+        if crafters.who == name then
+          crafters.who = nil
+        else
+          crafters.who, crafters.pick = name, nil
+          openTradeLink(who.lk)
+        end
         ns.refreshUI(true)
       end,
       onEnter = function(row)
@@ -1382,71 +1539,99 @@ local function renderProfessions()
         GameTooltip:AddLine(crafters.prof .. (who.r and ("  " .. who.r .. (who.m and ("/" .. who.m) or "")) or ""), 1, 1, 1)
         GameTooltip:AddLine(who.n > 0 and (who.n .. " recipes shared") or "No recipes shared yet: they open their profession window once.", 0.64, 0.67, 0.79, true)
         GameTooltip:AddLine(online[name] and "Online" or "Offline", online[name] and 0.56 or 0.5, online[name] and 0.82 or 0.53, online[name] and 0.54 or 0.6)
-        GameTooltip:AddLine((name == crafters.who and "Click to show everyone's recipes." or "Click to show only their recipes.") .. "  Right-click to whisper.", T.C.gold[1], T.C.gold[2], T.C.gold[3], true)
+        GameTooltip:AddLine(name == crafters.who and "Click to show everyone's recipes." or
+          (tradeLink(who.lk) and "Click to open their " .. crafters.prof .. ", as if they'd linked it." or "Click to see their recipes."), T.C.gold[1], T.C.gold[2], T.C.gold[3], true)
+        GameTooltip:AddLine("Right-click to whisper.", T.C.gold[1], T.C.gold[2], T.C.gold[3])
         GameTooltip:Show()
       end,
     }
   end
   crafters.whoList:SetRows(whoRows)
 
-  -- Recipes in this profession (only the picked crafter's, if one is picked).
-  local rows, shown = {}, 0
+  -- The book's title and the game-window button.
+  local picked = crafters.who and e.people[crafters.who]
+  if picked then
+    local rec = ns.players()[crafters.who]
+    crafters.bookTitle:SetText(classed(firstName(crafters.who), rec and rec.class) .. color(T.HEX.gold, "'s " .. safe(crafters.prof))
+      .. (picked.r and color(T.HEX.muted, "  " .. picked.r .. (picked.m and ("/" .. picked.m) or "")) or ""))
+    crafters.openGame:Show()
+    crafters.openGame:SetUsable(tradeLink(picked.lk) ~= nil, "Their profession link arrives once they open their " .. safe(crafters.prof)
+      .. " window with this addon version or newer.")
+  else
+    crafters.bookTitle:SetText(profIcon(crafters.prof) .. safe(crafters.prof) .. color(T.HEX.muted, "  ·  everyone in the guild"))
+    crafters.openGame:Hide()
+  end
+
+  -- Recipes in this profession (only the picked crafter's, if one is picked), grouped by slot.
+  local groups, shown = {}, 0
   for recipe, x in pairs(e.recipes) do
     local mine = not crafters.who
     if crafters.who then for _, n in ipairs(x.people) do if n == crafters.who then mine = true break end end end
     if mine and matches(recipe) then
       shown = shown + 1
-      -- One name in the cell (someone online if anyone is) and "+3" for the rest; all of them in the tooltip,
-      -- online first. A list of names cut off after the first comma told no one anything.
-      local who, first = {}, nil
-      local people = {}
-      for _, n in ipairs(x.people) do people[#people + 1] = n end
-      table.sort(people, function(a, b) if (online[a] and 1 or 0) ~= (online[b] and 1 or 0) then return online[a] ~= nil end return a < b end)
-      for _, n in ipairs(people) do
-        local rec = ns.players()[n]
-        who[#who + 1] = (online[n] and ONLINE_DOT or "") .. classed(n, rec and rec.class)
-        if online[n] and not first then first = n end
-      end
-      local cell = (who[1] or "") .. (#who > 1 and color(T.HEX.muted, "  +" .. (#who - 1)) or "")
-      -- Whisper the picked crafter, else someone online, else the first who knows it.
-      local target = crafters.who or first or x.people[1]
-      local function enter(row)
-        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        local link = x.item and ("item:" .. x.item) or x.spell and ("spell:" .. x.spell)
-        if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) else GameTooltip:AddLine(recipe, 1, 1, 1) end
-        -- Spell tooltips (Enchanting) list their reagents already; item tooltips get them added.
-        local loading = x.item and x.spell and ns.addReagentLines(GameTooltip, x.spell)
-        reagentWait.waiting = loading and { row = row, redraw = enter } or nil
-        if loading then reagentWait:RegisterEvent("GET_ITEM_INFO_RECEIVED") end
-        if #who > 1 then
-          GameTooltip:AddLine(" ")
-          GameTooltip:AddLine(#who .. " guildmates can make it", T.C.gold[1], T.C.gold[2], T.C.gold[3])
-          for i = 1, math.min(#who, 12) do GameTooltip:AddLine(who[i], 1, 1, 1) end
-          if #who > 12 then GameTooltip:AddLine("and " .. (#who - 12) .. " more", 0.64, 0.67, 0.79) end
-        end
-        GameTooltip:AddLine("Click to whisper " .. target, T.C.gold[1], T.C.gold[2], T.C.gold[3])
-        GameTooltip:Show()
-      end
-      rows[#rows + 1] = {
-        sortKey = recipe:lower(),
-        cells = { T.itemIcon(x.item) .. safe(recipe), cell },
-        onEnter = enter,
-        onClick = function() whisper(target) end,
-      }
+      local g = recipeGroup(recipe, x.item)
+      groups[g] = groups[g] or {}
+      table.insert(groups[g], recipe)
     end
   end
-  table.sort(rows, function(a, b) return a.sortKey < b.sortKey end)
+  local order = {}
+  for g in pairs(groups) do order[#order + 1] = g end
+  table.sort(order, groupOrder)
+  -- The picked recipe stays picked while it's in view; otherwise the first one.
+  local pickInView = false
+  for _, g in ipairs(order) do for _, r in ipairs(groups[g]) do if r == crafters.pick then pickInView = true end end end
+  if not pickInView then crafters.pick = nil end
+  local rows = {}
+  for _, g in ipairs(order) do
+    local list = groups[g]
+    table.sort(list, function(a, b) return a:lower() < b:lower() end)
+    local key = crafters.prof .. ":" .. g
+    local closed = crafters.collapsed[key] and crafters.filter == ""
+    rows[#rows + 1] = {
+      cells = { color(T.HEX.gold, (closed and "+ " or "- ") .. safe(g)) .. color(T.HEX.muted, "  " .. #list) },
+      onClick = function() crafters.collapsed[key] = not crafters.collapsed[key] or nil; ns.refreshUI(true) end,
+    }
+    if not closed then
+      for _, recipe in ipairs(list) do
+        local x = e.recipes[recipe]
+        crafters.pick = crafters.pick or recipe
+        local function enter(row)
+          GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+          local link = x.item and ("item:" .. x.item) or x.spell and ("spell:" .. x.spell)
+          if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) else GameTooltip:AddLine(recipe, 1, 1, 1) end
+          -- Spell tooltips (Enchanting) list their reagents already; item tooltips get them added.
+          local loading = x.item and x.spell and ns.addReagentLines(GameTooltip, x.spell)
+          reagentWait.waiting = loading and { row = row, redraw = enter } or nil
+          if loading then reagentWait:RegisterEvent("GET_ITEM_INFO_RECEIVED") end
+          GameTooltip:Show()
+        end
+        rows[#rows + 1] = {
+          selected = recipe == crafters.pick,
+          cells = { "   " .. T.itemIcon(x.item) .. safe(recipe) },
+          onEnter = enter,
+          onClick = function(_, button)
+            if button == "RightButton" then
+              local target = crafters.who or x.people[1]
+              for _, n in ipairs(x.people) do if online[n] and not crafters.who then target = n break end end
+              whisper(target)
+              return
+            end
+            crafters.pick = recipe; ns.refreshUI(true)
+          end,
+        }
+      end
+    end
+  end
   crafters.list:SetRows(rows)
+  renderRecipeDetail(e, online)
 
   local hint
   if e.count == 0 then
-    hint = "Nobody has shared " .. safe(crafters.prof) .. " recipes yet: they open their profession window once."
-  elseif crafters.who then
-    hint = string.format("%d of %s's recipes%s", shown, safe(crafters.who), crafters.filter ~= "" and " match" or "")
+    hint = "Nobody has shared " .. safe(crafters.prof) .. " recipes yet."
   elseif crafters.filter ~= "" then
-    hint = string.format("%d of %d match", shown, e.count)
+    hint = string.format("%d match", shown)
   else
-    hint = "Click a recipe to whisper a crafter."
+    hint = shown .. " recipes"
   end
   crafters.hint:SetText(hint)
   ns.setStats({ { #people, "crafters" }, { onlineCount, "online", "ok" }, { total, "recipes in the guild" } })
@@ -1635,20 +1820,96 @@ function ns.tonightRaid()
   if mine and mine.s then out.mine = mine.s end
   return out
 end
-function ns.openRaid(id) cal.selected = id; cal.roleSet = nil; ns.showTab("Calendar") end
+function ns.openRaid(id) cal.selected = id; cal.roleSet = nil; cal.view = "raid"; cal.jump = true; ns.showTab("Calendar") end
+
+-- The tab is a month, like the game's calendar: a grid of days with each day's raids in it, as many as share a day
+-- (two raids at 20:30 sit one above the other, each with its time). Click a raid for its page (sign up, who's
+-- coming); "Back to the month" returns. Days outside the month are dimmed but still show their raids.
+local CAL_ROWS, CAL_PER_DAY = 6, 3
+local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
+
+-- Midday, so a clock change never moves a day into the next or the one before.
+local function dayStart(y, m, d) return time({ year = y, month = m, day = d, hour = 12 }) end
+local function dayKey(t) return date("%Y%m%d", t) end
+
+local function raidTooltip(owner, e)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(safe(shortRaidTitle(e.title) or e.instance or "Raid"), T.C.gold[1], T.C.gold[2], T.C.gold[3])
+  GameTooltip:AddLine(date("%A, %B %d  %H:%M", e.t) .. " – " .. date("%H:%M", e.t + (e.dur or 180) * 60), 1, 1, 1)
+  if e.pending then
+    GameTooltip:AddLine("On its way to the site with the next guild sync.", 0.64, 0.67, 0.79, true)
+  elseif e.cancelled == 1 then
+    GameTooltip:AddLine("Cancelled", 1, 0.25, 0.25)
+  else
+    local n = { coming = 0, Tank = 0, Healer = 0 }
+    local mine
+    for _, s in ipairs(ns.eventSignups(e)) do
+      if s.s == "coming" then
+        n.coming = n.coming + 1
+        local r = s.r == "Off Tank" and "Tank" or s.r
+        if n[r] then n[r] = n[r] + 1 end
+      end
+      if s.n == ns.selfName then mine = s.s end
+    end
+    local saved = PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id]
+    mine = saved and saved.s or mine
+    GameTooltip:AddLine(n.coming .. " of " .. (e.size or 40) .. " coming  ·  " .. n.Tank .. " tanks, " .. n.Healer .. " healers", 1, 1, 1)
+    GameTooltip:AddLine(mine and ("You: " .. T.state(STATUS_STATE[mine], STATUS_TEXT[mine])) or "You haven't answered.", 0.64, 0.67, 0.79)
+  end
+  GameTooltip:Show()
+end
+
+-- One raid's line in a day: the time and the raid's name, in the small level font (a day is ~105px wide), and a bar
+-- at its left in the colour of your answer (green coming, pale tentative, grey can't, red not answered yet). The
+-- answer in words is in the tooltip.
+local ANSWER_EDGE = { coming = { 0.1, 1, 0.1 }, tentative = { 1, 0.82, 0 }, absent = { 0.5, 0.5, 0.5 } }
+local function calEventButton(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(17)
+  b.bg = T.fill(b, "BACKGROUND", T.C.sel, 0.25); b.bg:SetAllPoints()
+  b.edge = T.fill(b, "BORDER", { 1, 1, 1 }, 1); b.edge:SetPoint("TOPLEFT"); b.edge:SetPoint("BOTTOMLEFT"); b.edge:SetWidth(3)
+  b.sel = T.outline(b, 0, T.C.gold, 0, "ARTWORK")
+  b.text = T.text(b, "lvl")
+  b.text:SetPoint("LEFT", 6, 0); b.text:SetPoint("RIGHT", -2, 0)
+  b.text:SetWordWrap(false); b.text:SetJustifyH("LEFT")
+  b:RegisterForClicks("LeftButtonUp")
+  b:SetScript("OnEnter", function(self) if self.e then raidTooltip(self, self.e) end end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", function(self) if self.onClick then self.onClick() end end)
+  return b
+end
 
 local function buildCalendar(page)
-  local left = CreateFrame("Frame", nil, page)
-  left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(276)
-  -- Officers: the guild calendar bar and "New raid" under the list.
-  local tools = CreateFrame("Frame", nil, left)
-  tools:SetPoint("BOTTOMLEFT"); tools:SetPoint("BOTTOMRIGHT"); tools:SetHeight(66)
-  T.panel(tools)
+  -- Leaving the tab: next time it opens on this month's grid.
+  page:HookScript("OnHide", function() cal.y, cal.m, cal.view = nil, nil, "month" end)
+  -- ---- the month ----
+  local month = CreateFrame("Frame", nil, page)
+  month:SetAllPoints()
+  cal.monthView = month
+  local bar = CreateFrame("Frame", nil, month)
+  bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(24)
+  local function step(n)
+    local y, m = cal.y, cal.m + n
+    if m < 1 then y, m = y - 1, 12 elseif m > 12 then y, m = y + 1, 1 end
+    cal.y, cal.m = y, m
+    ns.refreshUI(true)
+  end
+  local prev = T.button(bar, "<", 26, function() step(-1) end, "tab"); prev:SetPoint("LEFT", 0, 0)
+  cal.monthTitle = T.text(bar, "title", "CENTER"); cal.monthTitle:SetPoint("LEFT", prev, "RIGHT", 4, 0); cal.monthTitle:SetWidth(170)
+  local nextB = T.button(bar, ">", 26, function() step(1) end, "tab"); nextB:SetPoint("LEFT", cal.monthTitle, "RIGHT", 4, 0)
+  local today = T.button(bar, "Today", 70, function() cal.y, cal.m = nil, nil; ns.refreshUI(true) end, "tab")
+  today:SetPoint("LEFT", nextB, "RIGHT", 10, 0)
+  cal.newButton = T.button(bar, "New raid", 110, showNewRaid, "tab")
+  cal.newButton:SetPoint("RIGHT", 0, 0)
+
+  -- Officers: the guild calendar line under the grid.
+  local tools = CreateFrame("Frame", nil, month)
+  tools:SetPoint("BOTTOMLEFT"); tools:SetPoint("BOTTOMRIGHT"); tools:SetHeight(26)
   cal.gcText = T.text(tools, "muted")
-  cal.gcText:SetPoint("TOPLEFT", 10, -8); cal.gcText:SetPoint("RIGHT", -96, 0)
-  cal.gcText:SetJustifyH("LEFT"); cal.gcText:SetWordWrap(true)
-  cal.gcButton = T.button(tools, "Add", 80, function() ns.gameCalStep() end)
-  cal.gcButton:SetPoint("TOPRIGHT", -8, -6)
+  cal.gcText:SetPoint("LEFT", 4, 0); cal.gcText:SetPoint("RIGHT", -96, 0)
+  cal.gcText:SetJustifyH("LEFT"); cal.gcText:SetWordWrap(false)
+  cal.gcButton = T.button(tools, "Add", 86, function() ns.gameCalStep() end)
+  cal.gcButton:SetPoint("RIGHT", 0, 0)
   cal.gcButton:SetScript("OnEnter", function(self)
     local tip = self.why or self.tip -- greyed out: why; otherwise what a click does
     if not tip then return end
@@ -1657,26 +1918,82 @@ local function buildCalendar(page)
     GameTooltip:Show()
   end)
   cal.gcButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  cal.newButton = T.button(tools, "New raid", 110, showNewRaid, "tab")
-  cal.newButton:SetPoint("BOTTOMLEFT", 8, 6)
   cal.tools = tools
-  local listHolder = CreateFrame("Frame", nil, left)
-  listHolder:SetPoint("TOPLEFT"); listHolder:SetPoint("RIGHT")
-  listHolder:SetPoint("BOTTOM", 0, 0)
-  cal.listHolder = listHolder
-  cal.list = List(listHolder, { { "When", 56 }, { "Raid", 110 }, { "", 44, "RIGHT", font = "num" } })
 
+  local grid = CreateFrame("Frame", nil, month)
+  grid:SetPoint("TOPLEFT", 0, -30); grid:SetPoint("RIGHT")
+  grid:SetPoint("BOTTOM", 0, 0)
+  T.inset(grid)
+  cal.grid = grid
+  cal.weekdays = {}
+  for i = 1, 7 do
+    local fs = T.text(grid, "label", "CENTER")
+    cal.weekdays[i] = fs
+  end
+  cal.cells = {}
+  for i = 1, 7 * CAL_ROWS do
+    local cell = CreateFrame("Frame", nil, grid)
+    cell.bg = T.fill(cell, "BACKGROUND", { 1, 1, 1 }, 0.05); cell.bg:SetAllPoints()
+    cell.today = T.outline(cell, 0, T.C.gold, 0, "BORDER")
+    cell.num = T.text(cell, "num", "RIGHT"); cell.num:SetPoint("TOPRIGHT", -5, -3)
+    cell.events = {}
+    for k = 1, CAL_PER_DAY do cell.events[k] = calEventButton(cell) end
+    cell.more = CreateFrame("Button", nil, cell)
+    cell.more:SetHeight(15)
+    cell.more.text = T.text(cell.more, "muted"); cell.more.text:SetAllPoints(); cell.more.text:SetJustifyH("LEFT")
+    cell.more:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(date("%A, %B %d", self.day), T.C.gold[1], T.C.gold[2], T.C.gold[3])
+      for _, e in ipairs(self.list or {}) do GameTooltip:AddLine(date("%H:%M", e.t) .. "  " .. safe(shortRaidTitle(e.title) or e.instance or "Raid"), 1, 1, 1) end
+      GameTooltip:AddLine("Click for the next one.", 0.64, 0.67, 0.79)
+      GameTooltip:Show()
+    end)
+    cell.more:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    cell.more:SetScript("OnClick", function(self) if self.onClick then self.onClick() end end)
+    cal.cells[i] = cell
+  end
+  -- Cells sized from the grid's own size (known once the window is laid out, and again after ctrl+wheel).
+  local function place()
+    local w, h = grid:GetWidth() or 0, grid:GetHeight() or 0
+    if w < 100 or h < 100 then return end
+    local cw, top = math.floor((w - 8) / 7), 20
+    local ch = math.floor((h - top - 6) / CAL_ROWS)
+    for i = 1, 7 do
+      local fs = cal.weekdays[i]
+      fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", 4 + (i - 1) * cw, -4); fs:SetWidth(cw)
+    end
+    for i, cell in ipairs(cal.cells) do
+      local col, row = (i - 1) % 7, math.floor((i - 1) / 7)
+      cell:ClearAllPoints()
+      cell:SetPoint("TOPLEFT", 4 + col * cw, -(top + row * ch))
+      cell:SetSize(cw - 2, ch - 2)
+      for k, b in ipairs(cell.events) do
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT", 3, -(17 + (k - 1) * 18)); b:SetPoint("RIGHT", -3, 0)
+      end
+    end
+    cal.perDay = math.max(1, math.min(CAL_PER_DAY, math.floor((ch - 2 - 18) / 18)))
+  end
+  grid:SetScript("OnSizeChanged", function() place(); if cal.lastRender then cal.lastRender() end end)
+  cal.place = place
+
+  -- ---- one raid ----
   local right = CreateFrame("Frame", nil, page)
-  right:SetPoint("TOPLEFT", 288, 0); right:SetPoint("BOTTOMRIGHT")
-  T.panel(right)
-  cal.title = T.text(right, "title"); cal.title:SetPoint("TOPLEFT", 14, -12); cal.title:SetPoint("RIGHT", -14, 0)
-  cal.when = T.text(right, "small"); cal.when:SetPoint("TOPLEFT", cal.title, "BOTTOMLEFT", 0, -6); cal.when:SetPoint("RIGHT", -14, 0)
-  cal.notes = T.text(right, "muted"); cal.notes:SetPoint("TOPLEFT", cal.when, "BOTTOMLEFT", 0, -6); cal.notes:SetPoint("RIGHT", -14, 0)
-  cal.mine = T.text(right, "muted"); cal.mine:SetPoint("TOPLEFT", cal.notes, "BOTTOMLEFT", 0, -4); cal.mine:SetPoint("RIGHT", -14, 0)
+  right:SetAllPoints()
+  right:Hide()
+  cal.raidView = right
+  local back = T.button(right, "< Back to the month", 160, function() cal.view = "month"; ns.refreshUI(true) end, "tab")
+  back:SetPoint("TOPLEFT", 0, 0)
+  local panel = CreateFrame("Frame", nil, right)
+  panel:SetPoint("TOPLEFT", 0, -30); panel:SetPoint("BOTTOMRIGHT")
+  T.panel(panel)
+  cal.title = T.text(panel, "title"); cal.title:SetPoint("TOPLEFT", 14, -12); cal.title:SetPoint("RIGHT", -14, 0)
+  cal.when = T.text(panel, "small"); cal.when:SetPoint("TOPLEFT", cal.title, "BOTTOMLEFT", 0, -6); cal.when:SetPoint("RIGHT", -14, 0)
+  cal.notes = T.text(panel, "muted"); cal.notes:SetPoint("TOPLEFT", cal.when, "BOTTOMLEFT", 0, -6); cal.notes:SetPoint("RIGHT", -14, 0)
+  cal.mine = T.text(panel, "muted"); cal.mine:SetPoint("TOPLEFT", cal.notes, "BOTTOMLEFT", 0, -4); cal.mine:SetPoint("RIGHT", -14, 0)
   cal.status = {}
   local x = 14
   for _, s in ipairs({ "coming", "tentative", "absent" }) do
-    local b = T.button(right, STATUS_TEXT[s], s == "absent" and 118 or 100, function()
+    local b = T.button(panel, STATUS_TEXT[s], s == "absent" and 118 or 100, function()
       if cal.selected then ns.signUp(cal.selected, s, cal.roleSet or { [myRole()] = true }, myRole()); ns.refreshUI(true) end
     end, "seg")
     b:SetPoint("TOPLEFT", x, -88)
@@ -1686,7 +2003,7 @@ local function buildCalendar(page)
   -- Role toggles: hybrids tick every role they can take tonight (at least one stays on). Placed in renderCalendar.
   cal.roles = {}
   for _, r in ipairs(ns.SIGNUP_ROLES) do
-    local b = T.button(right, r, 78, function()
+    local b = T.button(panel, r, 78, function()
       local set = {}
       for k, v in pairs(cal.roleSet or {}) do set[k] = v end
       set[r] = not set[r] or nil
@@ -1698,60 +2015,127 @@ local function buildCalendar(page)
     end, "seg")
     cal.roles[r] = b
   end
-  local area = CreateFrame("Frame", nil, right)
+  local area = CreateFrame("Frame", nil, panel)
   area:SetPoint("TOPLEFT", 8, -150); area:SetPoint("BOTTOMRIGHT", -4, 6)
   -- Two columns: tanks and healers on the left, damage on the right (the game's event view).
-  cal.canvas = Canvas(area, { width = 450, x = { 6, 232 }, w = 212 })
-  cal.right = right
+  cal.canvas = Canvas(area, { width = 730, x = { 6, 372 }, w = 340 })
+  cal.right = panel
+end
+
+local function pendingDialog(r)
+  T.dialog({
+    title = "Waiting for the site",
+    text = safe(r.title) .. ", " .. whenText(r.t) .. (r.w and r.w > 1 and (", weekly for " .. r.w .. " weeks") or "")
+      .. ".\n\nIt goes to " .. ns.SITE .. " with the next guild sync (your /reload or logout, or a guildmate's who runs the Perpetua app). Drop it instead?",
+    accept = "Drop it",
+    onAccept = function() ns.cancelPendingRaid(r.k); ns.refreshUI(true) end,
+  })
+end
+
+local function openRaidPage(id) cal.selected = id; cal.roleSet = nil; cal.view = "raid"; ns.refreshUI(true) end
+
+local function renderMonth(events)
+  local now = ns.now()
+  local nowT = date("*t", now)
+  if not cal.y then cal.y, cal.m = nowT.year, nowT.month end
+  cal.monthTitle:SetText(date("%B %Y", dayStart(cal.y, cal.m, 1)))
+
+  -- Raids by day, in time order, with the officer's own raids still on their way to the site.
+  local byDay = {}
+  local function add(e)
+    local k = dayKey(e.t)
+    byDay[k] = byDay[k] or {}
+    table.insert(byDay[k], e)
+  end
+  for _, e in ipairs(events) do add(e) end
+  for _, r in ipairs(ns.pendingRaids()) do
+    add({ t = r.t, title = r.title, pending = r, dur = r.dur })
+  end
+  for _, list in pairs(byDay) do table.sort(list, function(a, b) return a.t < b.t end) end
+
+  -- The grid starts on the Sunday on or before the 1st.
+  local first = dayStart(cal.y, cal.m, 1)
+  local lead = tonumber(date("%w", first)) -- 0 = Sunday
+  local startT = date("*t", first)
+  for i = 1, 7 do cal.weekdays[i]:SetText(WEEKDAYS[i]) end
+  local todayKey = dayKey(now)
+  local per = cal.perDay or CAL_PER_DAY
+  local count = 0
+  for i, cell in ipairs(cal.cells) do
+    local t = dayStart(startT.year, startT.month, startT.day + (i - 1) - lead)
+    local d = date("*t", t)
+    local inMonth = d.month == cal.m
+    local k = dayKey(t)
+    local past = k < todayKey
+    cell.num:SetText(d.day)
+    cell.num:SetTextColor(inMonth and (k == todayKey and T.C.gold[1] or 1) or 0.45, inMonth and (k == todayKey and T.C.gold[2] or 1) or 0.45, inMonth and (k == todayKey and T.C.gold[3] or 1) or 0.45)
+    cell.bg:SetAlpha(inMonth and (past and 0.5 or 1) or 0.25)
+    cell.today:SetColor(T.C.gold, k == todayKey and 0.8 or 0)
+    local list = byDay[k] or {}
+    if inMonth then count = count + #list end
+    local slots = #list > per and per - 1 or per
+    for j, b in ipairs(cell.events) do
+      local e = j <= slots and j <= per and list[j]
+      b.e = e or nil
+      b:SetShown(e and true or false)
+      if e then
+        local label = safe(shortRaidTitle(e.title) or e.instance or "Raid")
+        local mine = not e.pending and (PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id])
+        local status = mine and mine.s
+        if not status and not e.pending then
+          for _, s in ipairs(ns.eventSignups(e)) do if s.n == ns.selfName then status = s.s end end
+        end
+        local text = color(T.HEX.gold, date("%H:%M", e.t)) .. " " .. label
+        local ended = e.t + (e.dur or 180) * 60 < now
+        if e.cancelled == 1 or e.pending then text = color(T.HEX.dim, date("%H:%M", e.t) .. " " .. label .. (e.pending and " (to the site)" or " (cancelled)")) end
+        b.text:SetText(text)
+        b:SetAlpha((ended or not inMonth) and 0.55 or 1)
+        local edge = ANSWER_EDGE[status] or ((ended or e.cancelled == 1 or e.pending) and { 0.4, 0.4, 0.4 } or { 1, 0.13, 0.13 })
+        b.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
+        b.sel:SetColor(T.C.gold, (not e.pending and e.id == cal.selected and cal.view == "raid") and 0.7 or 0)
+        b.onClick = e.pending and function() pendingDialog(e.pending) end or function() openRaidPage(e.id) end
+      end
+    end
+    local hidden = #list - slots
+    cell.more:SetShown(hidden > 0)
+    if hidden > 0 then
+      cell.more:ClearAllPoints(); cell.more:SetPoint("TOPLEFT", 6, -(17 + slots * 18)); cell.more:SetPoint("RIGHT", -3, 0)
+      cell.more.text:SetText("+" .. hidden .. " more")
+      cell.more.day, cell.more.list = t, list
+      local nextE = list[slots + 1]
+      cell.more.onClick = nextE and (nextE.pending and function() pendingDialog(nextE.pending) end or function() openRaidPage(nextE.id) end)
+    end
+  end
+  return count
 end
 
 local function renderCalendar()
+  cal.lastRender = renderCalendar
   local c = ns.calendar()
   local events = {}
-  for _, e in ipairs(c and c.events or {}) do
-    if (e.t or 0) + (e.dur or 180) * 60 > ns.now() then events[#events + 1] = e end
-  end
+  for _, e in ipairs(c and c.events or {}) do if e.t then events[#events + 1] = e end end
   table.sort(events, function(a, b) return a.t < b.t end)
-  if not cal.selected or not (function() for _, e in ipairs(events) do if e.id == cal.selected then return true end end end)() then
-    cal.selected = events[1] and events[1].id
+  local selected
+  for _, e in ipairs(events) do if e.id == cal.selected then selected = e end end
+  if not selected then cal.selected = nil end
+  if cal.view == "raid" and not selected then cal.view = "month" end
+  -- Opening a raid from elsewhere (the top bar, /ppta raids) shows its month behind it.
+  if selected and cal.view == "raid" and cal.jump then
+    cal.y, cal.m = tonumber(date("%Y", selected.t)), tonumber(date("%m", selected.t))
   end
-  local rows = {}
-  for _, e in ipairs(events) do
-    local coming = 0
-    for _, s in ipairs(ns.eventSignups(e)) do if s.s == "coming" then coming = coming + 1 end end
-    -- "Monday raid: Hyjal Summit" says Monday twice beside its date: the list shows what's after the colon.
-    local label = safe(shortRaidTitle(e.title) or e.instance or "Raid")
-    if e.cancelled == 1 then label = color("7a8298", label .. " (cancelled)") end
-    rows[#rows + 1] = {
-      cells = { date("%a %d", e.t), color(T.HEX.gold, label), coming .. "/" .. (e.size or 40) },
-      selected = e.id == cal.selected,
-      onClick = function() cal.selected = e.id; cal.roleSet = nil; ns.refreshUI(true) end,
-    }
-  end
-  -- Raids this officer made in game, still on their way to the site.
-  for _, r in ipairs(ns.pendingRaids()) do
-    rows[#rows + 1] = {
-      cells = { color(T.HEX.muted, whenText(r.t)), color(T.HEX.muted, safe(r.title) .. " (to the site)"), color(T.HEX.muted, "–") },
-      onClick = function()
-        T.dialog({
-          title = "Waiting for the site",
-          text = safe(r.title) .. ", " .. whenText(r.t) .. (r.w and r.w > 1 and (", weekly for " .. r.w .. " weeks") or "")
-            .. ".\n\nIt goes to " .. ns.SITE .. " with the next guild sync (your /reload or logout, or a guildmate's who runs the Perpetua app). Drop it instead?",
-          accept = "Drop it",
-          onAccept = function() ns.cancelPendingRaid(r.k); ns.refreshUI(true) end,
-        })
-      end,
-    }
-  end
-  cal.list:SetRows(rows)
+  cal.jump = nil
+  local inRaid = cal.view == "raid"
+  cal.monthView:SetShown(not inRaid)
+  cal.raidView:SetShown(inRaid)
 
   local officer = ns.isOfficer(ns.selfName)
+  cal.newButton:SetShown(officer)
   cal.tools:SetShown(officer)
-  cal.listHolder:SetPoint("BOTTOM", 0, officer and 74 or 0)
+  cal.grid:SetPoint("BOTTOM", 0, officer and 32 or 0)
   if officer then
     local st = ns.gameCalStatus and ns.gameCalStatus()
     if st then
-      cal.gcText:SetText((st.error and color("e06666", safe(st.text)) or safe(st.text)) .. (st.next and ("\n" .. color(T.HEX.muted, safe(st.next))) or ""))
+      cal.gcText:SetText((st.error and color("e06666", safe(st.text)) or safe(st.text)) .. (st.next and ("  " .. color(T.HEX.muted, safe(st.next))) or ""))
     else
       cal.gcText:SetText(C_Calendar and color(T.HEX.muted, "Guild calendar is up to date.") or "")
     end
@@ -1764,27 +2148,31 @@ local function renderCalendar()
         or "Every raid is on the guild calendar.")
   end
 
+  if not inRaid then
+    if cal.place then cal.place() end
+    local n = renderMonth(events)
+    local upcoming = 0
+    for _, e in ipairs(events) do if e.cancelled ~= 1 and e.t + (e.dur or 180) * 60 > ns.now() then upcoming = upcoming + 1 end end
+    ns.setStats({ { n, n == 1 and "raid this month" or "raids this month" }, { upcoming, "coming up", "ok" } })
+    return
+  end
+  ns.setStats(nil)
+
   local C = cal.canvas
   C:Reset()
-  local e
-  for _, x in ipairs(events) do if x.id == cal.selected then e = x end end
-  for _, b in pairs(cal.status) do b:SetShown(e ~= nil and e.cancelled ~= 1) end
+  local e = selected
+  local ended = e.t + (e.dur or 180) * 60 < ns.now()
+  local open = e.cancelled ~= 1 and not ended
+  for _, b in pairs(cal.status) do b:SetShown(open) end
   -- Only the roles this class can take, side by side.
   local x = 14
   for _, r in ipairs(ns.SIGNUP_ROLES) do
     local b = cal.roles[r]
-    local show = e ~= nil and e.cancelled ~= 1 and ns.canTake(myClass(), r)
+    local show = open and ns.canTake(myClass(), r)
     b:SetShown(show)
     if show then b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -116); x = x + 84 end
   end
-  if not e then
-    cal.title:SetText("No raids scheduled")
-    cal.notes:SetText("")
-    cal.when:SetText(c and ("Officers schedule raids on " .. ns.SITE .. "/raids" .. (officer and " or with New raid below." or ".")) or "The calendar arrives from an officer's addon.")
-    cal.mine:SetText(c and ("Calendar from " .. ns.ago(c.t)) or "")
-    return
-  end
-  cal.title:SetText(safe(shortRaidTitle(e.title) or e.instance or e.title))
+  cal.title:SetText(safe(shortRaidTitle(e.title) or e.instance or e.title) .. (e.cancelled == 1 and color(T.HEX.muted, "  (cancelled)") or ""))
   cal.when:SetText(date("%A, %B %d  ·  %H:%M", e.t) .. " – " .. date("%H:%M", e.t + (e.dur or 180) * 60) .. color(T.HEX.muted, "  ·  " .. (e.size or 40) .. "-player"))
   local firstNote = e.notes and e.notes:match("^%s*([^\n]+)") or ""
   cal.notes:SetText(color(T.HEX.muted, safe(firstNote)))
@@ -1801,7 +2189,7 @@ local function renderCalendar()
   for s, b in pairs(cal.status) do b:SetSelected(s == status) end
   for r, b in pairs(cal.roles) do b:SetSelected(set[r] == true) end
   cal.mine:SetText(status and ("You: " .. T.state(STATUS_STATE[status], STATUS_TEXT[status]) .. (mine and (mine.t or 0) > (ns.calendar().t or 0) and "  (goes to the site with the next guild sync)" or ""))
-    or "You haven't signed up. Pick one below.")
+    or (open and "You haven't signed up. Pick one below." or ""))
 
   -- Everyone under their main role; under the other roles they ticked as flex, dimmed (Off Tank counts for Tanks).
   local groups, flex = { Tank = {}, Healer = {}, DPS = {} }, { Tank = {}, Healer = {}, DPS = {} }
@@ -2258,7 +2646,8 @@ local TABS = {
   -- Setup is for linking this character to the site: once the site lists it, it leaves the sidebar (still there on
   -- /ppta setup, and while it's the page you're on).
   { "Setup", buildSetup, renderSetup, group = "You", unlinkedOnly = true },
-  { "Attunements", buildAttunements, renderAttunements, group = "Reference" },
+  -- Officers and up only: who's attuned is for planning raids.
+  { "Attunements", buildAttunements, renderAttunements, group = "Reference", onlyIf = function() return ns.isOfficer(ns.selfName) end },
   { "Professions", buildProfessions, renderProfessions, group = "Reference" },
   { "Welcome", buildWelcome, renderWelcome, noNav = true }, -- the only page for characters outside the guild
 }
@@ -2599,7 +2988,7 @@ function ns.refreshUI(now)
 end
 ns.fire = function() ns.refreshUI() end
 function ns.currentTabForTest() return current end -- for the test harness
-ns.uiForTest = { char = char, cal = cal, tabs = tabs, hl = hl }
+ns.uiForTest = { char = char, cal = cal, tabs = tabs, hl = hl, crafters = crafters, att = att }
 
 function ns.toggle(tab)
   if main and main:IsShown() and (not tab or tab == current) then main:Hide() return end
