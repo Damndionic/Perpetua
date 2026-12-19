@@ -235,9 +235,29 @@ end
 -- Awards (part of guild sync, officers only): { t, it, name, q, n = winner, lane = "roll"|"council", spec = "ms"|"os",
 --   rolls = { { n, r } }, by }
 
+-- Awards the loot master's window got wrong before it had Hand out (2.33), corrected once in every copy: the
+-- Guild Master's word (Dec 2026). { item, winner, around when, how it really went }.
+local KNOWN_FIXES = {
+  { it = 278615, n = "Damndionic Daemongore", t = 1797477496, lane = "roll" },  -- Crown of the Hollow Queen: rolled against Nate
+  { it = 278992, n = "Tygrez Bladeweaver", t = 1797477891, lane = "given" },     -- Barrow Bastion: a pug passed it to Tygrez
+}
+local fixed = {}
+local function applyKnownFixes(list)
+  for _, k in ipairs(KNOWN_FIXES) do
+    for _, a in ipairs(list) do
+      if a.it == k.it and a.n == k.n and math.abs((a.t or 0) - k.t) <= 600 and a.lane == "council" and not a.fixedBy then
+        a.lane, a.fixedBy = k.lane, "Damndionic Daemongore"
+      end
+    end
+  end
+end
+
+ns.awardFixesForTest = applyKnownFixes
+
 function ns.awardLog()
   local g = store()
   g.awards = g.awards or {}
+  if not fixed[g] then fixed[g] = true; applyKnownFixes(g.awards) end
   return g.awards
 end
 

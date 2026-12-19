@@ -930,6 +930,16 @@ do
   IsInRaid = realRaid
 end
 
+-- The two awards the old window called council calls are corrected in every copy.
+do
+  local list = ns.awardLog()
+  list[#list + 1] = { it = 278615, n = "Damndionic Daemongore", t = 1797477496, lane = "council", rolls = {}, by = "Zeecho Valancius" }
+  list[#list + 1] = { it = 278992, n = "Tygrez Bladeweaver", t = 1797477891, lane = "council", rolls = {}, by = "Zeecho Valancius" }
+  ns.awardFixesForTest(list)
+  check("known fixes: the Crown was rolled, the Bastion given out", list[#list - 1].lane == "roll" and list[#list].lane == "given")
+  list[#list], list[#list - 1] = nil, nil
+end
+
 -- Loot corrections: an officer fixes a drop the loot master's window called a council item.
 do
   local e = { n = "Damndionic Dipndots", it = 278615, name = "Crown of the Hollow Queen", q = 4, z = "The Barrow Deeps", t = ns.now() - 7200 }
