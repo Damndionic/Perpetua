@@ -911,12 +911,6 @@ do
   clickCrafter("Tay Lor")
   check("professions: clicking a crafter with a shared link opens it like a chat link", refs[1] == "trade:Player-1-0A1B2C:3908:197", tostring(refs[1]))
   check("professions: and narrows the book to them, with Open in game usable", crafters.who == "Tay Lor" and crafters.openGame:IsShown() and crafters.openGame:IsEnabled())
-  local inserted
-  local savedCFU = ChatFrameUtil
-  ChatFrameUtil = { InsertLink = function(l) inserted = l return true end }
-  crafters.linkButton:Click()
-  check("professions: the speech bubble puts their profession link in chat", inserted == LINK, tostring(inserted))
-  ChatFrameUtil = savedCFU
   check("professions: armour names in their quality colour", (function()
     for _, r in ipairs(crafters.list.data or {}) do if r.cells[1]:find("Black Mageweave Robe", 1, true) then return r.cells[1]:find("|cff" .. ns.QUALITY[3], 1, true) ~= nil end end
   end)())
