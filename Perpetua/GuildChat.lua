@@ -230,6 +230,10 @@ guard:SetScript("OnEvent", function(_, _, addon) if sending and addon == "Perpet
 
 -- ---------- the page ----------
 
+-- Link kinds whose tooltip GameTooltip:SetHyperlink shows (anything else stays a click).
+local TOOLTIP_LINKS = { item = true, spell = true, enchant = true, quest = true, achievement = true, talent = true,
+  currency = true, instancelock = true, glyph = true, unit = true }
+
 local function onLink(_, link, text, button)
   local key = type(link) == "string" and link:match("^addon:perpetua:player:(.+)$")
   if key then
@@ -316,7 +320,9 @@ function ns.buildGuildChat(page)
   end)
   log:SetScript("OnHyperlinkClick", onLink)
   log:SetScript("OnHyperlinkEnter", function(self, link)
-    if type(link) ~= "string" or link:find("^addon:") then return end
+    -- Only links that have a tooltip. Handing the tooltip anything else does what a click would: a profession link
+    -- ("trade:") opened the profession window on mouse-over.
+    if type(link) ~= "string" or not TOOLTIP_LINKS[link:match("^(%a+):") or ""] then return end
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
     if pcall(GameTooltip.SetHyperlink, GameTooltip, link) then GameTooltip:Show() else GameTooltip:Hide() end
   end)

@@ -139,6 +139,19 @@ local n = #GC.log._lines
 fire("CLUB_MESSAGE_HISTORY_RECEIVED", "club-1", "s-guild")
 check("another history event without a click adds nothing (no runaway paging)", #GC.log._lines == n)
 
+-- Hovering links: items get a tooltip; a profession link must not open the profession window.
+do
+  local seen = {}
+  local savedSet = GameTooltip.SetHyperlink
+  GameTooltip.SetHyperlink = function(_, l) seen[#seen + 1] = l end
+  local enter = GC.log._scripts.OnHyperlinkEnter
+  enter(GC.log, "item:123::::")
+  enter(GC.log, "trade:Player-1-0A1B2C:2018:164")
+  enter(GC.log, "addon:perpetua:player:Mista Dworf")
+  check("hovering an item link shows its tooltip; a profession link and our name links don't", #seen == 1 and seen[1] == "item:123::::", table.concat(seen, ", "))
+  GameTooltip.SetHyperlink = savedSet
+end
+
 -- Text size: A- / A+ beside Older messages, saved, within limits.
 GC.sizeButtons[2]:Click(); GC.sizeButtons[2]:Click()
 check("A+ makes the chat text bigger and saves it", PerpetuaDB.chatSize == 14, tostring(PerpetuaDB.chatSize))
