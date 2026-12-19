@@ -68,6 +68,7 @@ PerpetuaDialog:Hide()
 -- ---------- Guild page as Guild Master ----------
 check("Show offline starts off", ns.guildUIForTest.R.showOffline == false)
 ns.guildUIForTest.R.showOffline = true -- the checks below look at offline members too
+ns.guildUIForTest.R.view = "roster" -- the member panel lives in Roster (the page opens on Chat with the guild window)
 ns.showTab("Guild")
 local function row(name) for _, r in ipairs(ns.lastRosterRows) do if r.member.name == name then return r end end end
 local mista = row("Mista Dworf")

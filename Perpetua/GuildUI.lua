@@ -521,6 +521,34 @@ function ns.buildRoster(page)
   R.narrow.header:SetClipsChildren(true)
   R.panel = buildPanel(area)
 
+  -- Chat and Roster, like Blizzard's Communities window: with "Use as the guild window" the page opens on the
+  -- guild chat with who's on down the right; Roster is the full list. Without it there's no chat (the game's chat
+  -- is enough) and the page is the list.
+  R.view = "chat"
+  R.viewTabs = {}
+  for i, v in ipairs({ { "chat", "Chat" }, { "roster", "Roster" } }) do
+    local b = T.subTab(bar, v[2], function() R.view = v[1]; ns.refreshUI(true) end)
+    b:SetHeight(22)
+    R.viewTabs[v[1]] = b
+    if i == 1 then b:SetPoint("TOPLEFT", 2, 0) else b:SetPoint("LEFT", R.viewTabs.chat, "RIGHT", 2, 0) end
+  end
+  local chat = CreateFrame("Frame", nil, page)
+  chat:SetPoint("TOPLEFT", 0, -32); chat:SetPoint("BOTTOMRIGHT", -258, 0)
+  chat:Hide()
+  R.chatArea = chat
+  ns.buildGuildChat(chat) -- GuildChat.lua
+  local side = CreateFrame("Frame", nil, page)
+  side:SetPoint("TOPLEFT", chat, "TOPRIGHT", 12, -36); side:SetPoint("BOTTOMRIGHT", 0, 0)
+  side:Hide()
+  R.sideHolder = side
+  R.side = ns.List(side, {
+    { "", 12, from = 1 }, { "Lvl", 24, "RIGHT", font = "num", from = 2 }, { "Name", 140, from = 3 },
+  }, function(i)
+    if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2) end
+    ns.refreshUI(true)
+  end)
+  R.side.header:SetClipsChildren(true)
+
   R.search = T.searchBox(bar, 180, "Search the guild…", function(t) R.filter = t:lower(); ns.refreshUI() end)
   R.search:SetPoint("TOPLEFT", 2, 0)
   local function toggle(label, key)
@@ -654,6 +682,9 @@ local function fromSync()
   return list
 end
 
+-- The Guild page on its Chat view (old "Guild Chat" tab links, /ppta chat).
+function ns.showGuildChat() R.view = "chat"; ns.showTab("Guild") end
+
 function ns.renderRoster()
   local all = members()
   if #all == 0 then all = fromSync() end
@@ -758,6 +789,17 @@ function ns.renderRoster()
     if on then b:ClearAllPoints(); b:SetPoint("BOTTOMRIGHT", x, 0); x = x - b:GetWidth() - 6 end
   end
   R.area:SetPoint("BOTTOMRIGHT", 0, on and 30 or 0)
+  -- Chat or Roster (chat only with the guild window). In Chat the bar keeps the search and filters for the list
+  -- at the right; the roster's own list and member panel step aside.
+  local chatView = on and R.view == "chat"
+  for v, b in pairs(R.viewTabs) do b:SetShown(on); b:SetSelected(v == (chatView and "chat" or "roster")) end
+  R.search:ClearAllPoints()
+  if on then R.search:SetPoint("LEFT", R.viewTabs.roster, "RIGHT", 12, 0) else R.search:SetPoint("TOPLEFT", 2, 0) end
+  R.search:SetWidth(on and 150 or 180)
+  R.area:SetShown(not chatView)
+  R.chatArea:SetShown(chatView); R.sideHolder:SetShown(chatView)
+  R.chatArea:SetPoint("BOTTOMRIGHT", -258, on and 30 or 0)
+  R.sideHolder:SetPoint("BOTTOMRIGHT", 0, on and 30 or 0)
   R.classDrop.text:SetText(R.cls and color(ns.classColor(R.cls), className(R.cls)) or "All classes")
   if not ns.newGuildWindow() then selected = nil end
   R.holder:SetShown(not selected); R.narrowHolder:SetShown(selected ~= nil)
@@ -765,7 +807,25 @@ function ns.renderRoster()
   list:SetEmpty(R.filter ~= "" and ("No one in the guild matches \"" .. safe(R.filter) .. "\".")
     or (not R.showOffline and "No one is online right now. Tick Show offline for everyone.") or "The guild list is loading.")
   list:SetRows(rows)
-  if selected then renderPanel(R.panel, selected.m, selected.others, selected.info) else R.panel:Hide(); R.selected = nil; R.member = nil end
+  if chatView then
+    -- Who's on, down the side of the chat. A click opens their panel in Roster; right-click is the member menu.
+    local side = {}
+    for i, r in ipairs(rows) do
+      local d = setmetatable({ selected = false }, { __index = r })
+      d.onClick = function(_, button, frame)
+        if r.member.noRoster then return r.onClick(r, button, frame) end
+        if button == "RightButton" then memberMenu(frame, r.member) return end
+        R.view, R.selected = "roster", r.member.guid
+        ns.refreshUI(true)
+      end
+      side[i] = d
+    end
+    R.side:SetSort(R.sort, R.desc)
+    R.side:SetEmpty(list.emptyText)
+    R.side:SetRows(side)
+    ns.renderGuildChat()
+  end
+  if selected and not chatView then renderPanel(R.panel, selected.m, selected.others, selected.info) else R.panel:Hide(); R.selected = nil; R.member = nil end
   ns.lastRosterRows = rows -- for the test harness
 end
 

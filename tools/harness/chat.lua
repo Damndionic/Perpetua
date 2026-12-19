@@ -29,13 +29,15 @@ local function has(text) for _, l in ipairs(lines()) do if l:find(text, 1, true)
 
 -- Guild Chat is a tab only with "Use as the guild window" on.
 ns.showTab("Guild Chat")
-check("Guild Chat is no tab without the guild window", ns.currentTabForTest() == "Guild")
+check("no chat without the guild window: the Guild page is the list", ns.currentTabForTest() == "Guild" and not ns.guildUIForTest.R.chatArea:IsShown() and ns.guildUIForTest.R.area:IsShown())
 PerpetuaDB.guildTakeover = true
 
 -- empty history: asks for it
 ns.showTab("Guild Chat")
 GC.page._scripts.OnShow(GC.page)
-check("page renders", ns.currentTabForTest() == "Guild Chat" and strip(PerpetuaFrame.status._text) == "", strip(PerpetuaFrame.status._text))
+check("page renders: Guild Chat opens the Guild page on its Chat view", ns.currentTabForTest() == "Guild" and ns.guildUIForTest.R.view == "chat"
+  and ns.guildUIForTest.R.chatArea:IsShown() and ns.guildUIForTest.R.sideHolder:IsShown() and not ns.guildUIForTest.R.area:IsShown())
+check("the online list beside the chat has rows", #(ns.guildUIForTest.R.side.data or {}) == #(ns.lastRosterRows or {}))
 check("no history yet: asks the server", CLUB.requested >= 1 and has("Loading the chat history"))
 check("focuses the guild stream", CLUB.focused["s-guild"])
 

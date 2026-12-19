@@ -1,4 +1,4 @@
--- Guild Chat page: the guild chat log Blizzard's guild window shows (history from before you logged in included),
+-- Guild chat (the Guild page's Chat view, GuildUI.lua): the guild chat log Blizzard's guild window shows (history from before you logged in included),
 -- with Guild and Officer tabs and a box to type in, so the Perpetua guild window doesn't lose Blizzard's chat pane.
 --
 -- The log is the guild's "club" stream, read the way Blizzard_Communities/CommunitiesChatFrame.lua does: focus the
@@ -311,9 +311,9 @@ function ns.renderGuildChat()
   if GC.kind == OFFICERS and not officer then GC.kind = GUILD; redraw() end
   GC.tabs[OFFICERS]:SetShown(officer)
   for kind, b in pairs(GC.tabs) do b:SetSelected(kind == GC.kind) end
-  GC.blizzard:SetShown(ns.newGuildWindow and ns.newGuildWindow() or false)
-  if not GC.blizzard:IsShown() then GC.older:ClearAllPoints(); GC.older:SetPoint("TOPRIGHT", -2, 0)
-  else GC.older:ClearAllPoints(); GC.older:SetPoint("RIGHT", GC.blizzard, "LEFT", -8, 0) end
+  -- The chat lives in the Guild page now, whose Blizzard UI button sits under the list: none here.
+  GC.blizzard:Hide()
+  GC.older:ClearAllPoints(); GC.older:SetPoint("TOPRIGHT", -2, 0)
   local to = GC.kind == OFFICERS and "officers" or "guild"
   local handsOff = GC.blockedIn[placeKind()] or InCombatLockdown()
   GC.box:SetPlaceholder(handsOff and ("Message the " .. to .. " (Enter puts it in your chat box to send)") or ("Message the " .. to .. "… (Enter to send)"))

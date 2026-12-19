@@ -2700,8 +2700,7 @@ end
 local TABS = {
   { "Guild", buildGuild, renderGuild, group = "Guild" },
   { "Hit List", buildHitList, renderHitList, group = "Guild" }, -- second: a PvP server, the fights come first
-  -- Guild Chat comes with "Use as the guild window" (the cog), like Guild Info: without it, the game's chat is enough.
-  { "Guild Chat", function(page) ns.buildGuildChat(page) end, function() ns.renderGuildChat() end, group = "Guild", newGuild = true }, -- GuildChat.lua
+  -- Guild chat is the Guild page's Chat view (GuildUI.lua), with "Use as the guild window" on.
   { "Guild Info", function(page) ns.buildGuildInfo(page) end, function() ns.renderGuildInfo() end, group = "Guild", newGuild = true }, -- with the New guild window
   { "Calendar", buildCalendar, renderCalendar, group = "Guild" },
   { "Loot", buildLoot, renderLoot, group = "Guild" },
@@ -2721,7 +2720,6 @@ local TABS = {
 local NAV = {
   Guild = { "INV_BannerPVP_02", "" },
   ["Hit List"] = { "Ability_DualWield", "Open world and duels" },
-  ["Guild Chat"] = { "INV_Scroll_03", "" },
   ["Guild Info"] = { "INV_Misc_Note_01", "" },
   Character = { "INV_Chest_Plate16", "" },
   Calendar = { "INV_Misc_PocketWatch_01", "" },
@@ -2756,8 +2754,8 @@ local function setStats(list)
   main.statsSet = true
 end
 function ns.setStats(list) if main then setStats(list) end end
--- Guild Chat's tab count: messages since the page was last open.
-function ns.setChatUnread(n) if tabs["Guild Chat"] then tabs["Guild Chat"]:SetCount(n) end end
+-- The Guild tab's count: guild chat lines since the Chat view was last open.
+function ns.setChatUnread(n) if tabs.Guild then tabs.Guild:SetCount(n) end end -- chat lines since you last looked
 
 local TOP = 56 -- title bar and the guild's row; pages start under it
 
@@ -2884,6 +2882,7 @@ end
 local lastTab -- where a member was before the window locked (they left the guild)
 function ns.showTab(name)
   if not main then build() end
+  if name == "Guild Chat" then return ns.showGuildChat() end -- the old tab is the Guild page's Chat view
   if not pages[name] then name = "Guild" end -- a page that no longer exists (old slash commands, saved tabs)
   local locked = ns.locked()
   if locked then name = "Welcome" elseif name == "Welcome" then name = lastTab or (not PerpetuaDB.setupSeen and not ns.linkedOnSite() and "Setup") or "Guild" end
@@ -2975,7 +2974,7 @@ function ns.optionsMenu(owner)
       function() ns.setNewGuildWindow(not ns.newGuildWindow()) end)
     if gw.SetTooltip then
       gw:SetTooltip(function(tooltip)
-        tooltip:AddLine("The guild key (J) and the menu bar's guild button open this window, with the officer tools (ranks, notes, invites) and the Guild Chat and Guild Info tabs. Hold Shift for Blizzard's.", 1, 1, 1, true)
+        tooltip:AddLine("The guild key (J) and the menu bar's guild button open this window, with the officer tools (ranks, notes, invites), guild chat on the Guild page and the Guild Info tab. Hold Shift for Blizzard's.", 1, 1, 1, true)
       end)
     end
     local size = root:CreateButton("Window size: " .. math.floor(T.scale() * 100 + 0.5) .. "%")
