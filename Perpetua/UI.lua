@@ -1862,11 +1862,17 @@ end
 -- One raid's line in a day: the time and the raid's name, in the small level font (a day is ~105px wide), and a bar
 -- at its left in the colour of your answer (green coming, pale tentative, grey can't, red not answered yet). The
 -- answer in words is in the tooltip.
+-- Day tiles: dark warm greys a step up from the well, like the game's calendar; today a touch warmer, past days and
+-- the next month's days darker. Raids are a slightly lighter brown chip.
+local CAL_DAY = {
+  month = { 0.11, 0.10, 0.08 }, past = { 0.075, 0.07, 0.06 }, other = { 0.045, 0.042, 0.038 },
+  today = { 0.17, 0.14, 0.07 }, chip = { 0.22, 0.18, 0.11 },
+}
 local ANSWER_EDGE = { coming = { 0.1, 1, 0.1 }, tentative = { 1, 0.82, 0 }, absent = { 0.5, 0.5, 0.5 } }
 local function calEventButton(parent)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(17)
-  b.bg = T.fill(b, "BACKGROUND", T.C.sel, 0.25); b.bg:SetAllPoints()
+  b.bg = T.fill(b, "BACKGROUND", CAL_DAY.chip, 1); b.bg:SetAllPoints()
   b.edge = T.fill(b, "BORDER", { 1, 1, 1 }, 1); b.edge:SetPoint("TOPLEFT"); b.edge:SetPoint("BOTTOMLEFT"); b.edge:SetWidth(3)
   b.sel = T.outline(b, 0, T.C.gold, 0, "ARTWORK")
   b.text = T.text(b, "lvl")
@@ -1933,7 +1939,7 @@ local function buildCalendar(page)
   cal.cells = {}
   for i = 1, 7 * CAL_ROWS do
     local cell = CreateFrame("Frame", nil, grid)
-    cell.bg = T.fill(cell, "BACKGROUND", { 1, 1, 1 }, 0.05); cell.bg:SetAllPoints()
+    cell.bg = T.fill(cell, "BACKGROUND", CAL_DAY.month, 1); cell.bg:SetAllPoints()
     cell.today = T.outline(cell, 0, T.C.gold, 0, "BORDER")
     cell.num = T.text(cell, "num", "RIGHT"); cell.num:SetPoint("TOPRIGHT", -5, -3)
     cell.events = {}
@@ -2069,8 +2075,11 @@ local function renderMonth(events)
     local past = k < todayKey
     cell.num:SetText(d.day)
     cell.num:SetTextColor(inMonth and (k == todayKey and T.C.gold[1] or 1) or 0.45, inMonth and (k == todayKey and T.C.gold[2] or 1) or 0.45, inMonth and (k == todayKey and T.C.gold[3] or 1) or 0.45)
-    cell.bg:SetAlpha(inMonth and (past and 0.5 or 1) or 0.25)
-    cell.today:SetColor(T.C.gold, k == todayKey and 0.8 or 0)
+    -- Colour set outright, never with SetAlpha on the texture: the client let that override the fill's own alpha
+    -- and the days came out solid white.
+    local tone = not inMonth and CAL_DAY.other or past and CAL_DAY.past or k == todayKey and CAL_DAY.today or CAL_DAY.month
+    cell.bg:SetVertexColor(tone[1], tone[2], tone[3], 1)
+    cell.today:SetColor(T.C.gold, k == todayKey and 0.6 or 0)
     local list = byDay[k] or {}
     if inMonth then count = count + #list end
     local slots = #list > per and per - 1 or per
