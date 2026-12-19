@@ -20,6 +20,16 @@ local function refreshRanks()
   rankCacheAt = GetTime()
 end
 
+-- In the guild right now? true / false, or nil while the roster hasn't loaded (don't throw anything away then).
+function ns.isGuildMember(name)
+  if GetTime() - rankCacheAt > 60 or not next(rankCache) then refreshRanks() end
+  if not next(rankCache) then
+    ns.try(C_GuildInfo and C_GuildInfo.GuildRoster or GuildRoster)
+    return nil
+  end
+  return name ~= nil and rankCache[name] ~= nil
+end
+
 -- Guild Master and the rank below it, or a rank with "officer" in its name ("Officer", "Sr. Officer"). Not just any
 -- name with "leader" or "master" in it: "Raid Leader", "Quartermaster" and "Loot Master" aren't officers.
 function ns.isOfficer(name)

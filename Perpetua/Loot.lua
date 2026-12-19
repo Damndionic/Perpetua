@@ -41,6 +41,17 @@ local function store()
   return g
 end
 
+-- Drops that went to people outside the guild (pugs, or logged by older versions) leave the log once the roster
+-- has loaded, so they're neither shown nor uploaded to the site. Checked each time the Loot page draws (a few
+-- hundred lookups); new ones aren't logged at all.
+function ns.purgeOutsiderLoot()
+  local g = store()
+  if ns.isGuildMember(nil) == nil then return end -- the roster isn't here yet: try again next time
+  local keep = {}
+  for _, e in ipairs(g.loot) do if ns.isGuildMember(e.n) ~= false then keep[#keep + 1] = e end end
+  if #keep ~= #g.loot then g.loot = keep end
+end
+
 function ns.lootLog() return store().loot end
 function ns.rollLog() return store().rolls end
 
@@ -143,6 +154,8 @@ function ns.onLootChat(msg)
   if (quality or 0) < MIN_QUALITY then return end
   local e = { n = who, it = id, name = link:match("%[(.-)%]"), q = quality, z = zone(), b = bossNow(), t = ns.now(), by = ns.selfName }
   if ns.lootMaster then ns.lootMaster.onLooted(e) end -- a council item the loot master announced has gone to someone
+  -- Only the guild's loot: a pug's drop isn't logged, shown or sent.
+  if ns.isGuildMember and ns.isGuildMember(who) == false then return end
   if addLoot(e) then
     ns.sendLine({ "L", e.t, e.n, e.it, e.q, e.name or "", e.z or "", e.b or "" }) -- field 8 (boss) is new in 2.33: older addons ignore it
     ns.fire()
@@ -170,6 +183,7 @@ function ns.onLootMessage(f, from)
   if f[1] == "L" then
     local id, q = tonumber(f[4]), tonumber(f[5])
     if not (f[3] and id and q and q >= MIN_QUALITY) then return end
+    if ns.isGuildMember and ns.isGuildMember(f[3]) == false then return end -- from an older addon: a pug's drop
     local boss = f[8] ~= "" and f[8] or nil
     if addLoot({ n = f[3], it = id, q = q, name = f[6] ~= "" and f[6] or nil, z = f[7] ~= "" and f[7] or nil, b = boss, t = t, by = from }) then ns.fire() end
   elseif f[1] == "R" then

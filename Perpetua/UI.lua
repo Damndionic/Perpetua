@@ -2338,6 +2338,7 @@ end
 local TRASH = "Trash and other drops"
 
 local function renderHistory()
+  if ns.purgeOutsiderLoot then ns.purgeOutsiderLoot() end
   local log = ns.lootLog()
   -- Night > raid > boss, newest night first; raids and bosses in the order they happened that night.
   local nights, byNight = {}, {}

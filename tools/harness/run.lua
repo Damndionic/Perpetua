@@ -892,10 +892,10 @@ do
   for i, e in ipairs(log) do saved[i] = e end
   for i = #log, 1, -1 do log[i] = nil end
   local now = ns.now()
-  log[1] = { n = "Ana Lee", it = 1, name = "Onyxia Hide Backpack", q = 4, z = "Onyxia's Lair", b = "Onyxia", t = now - 3600 }
-  log[2] = { n = "Bo Ray", it = 2, name = "Eskhandar's Right Claw", q = 4, z = "Molten Core", b = "Lucifron", t = now - 1800 }
-  log[3] = { n = "Cy Ox", it = 3, name = "Felheart Gloves", q = 4, z = "Molten Core", b = "Lucifron", t = now - 1700 }
-  log[4] = { n = "Di Ma", it = 4, name = "Core Hound Tooth", q = 4, z = "Molten Core", t = now - 1600 }
+  log[1] = { n = "Damndionic Dipndots", it = 1, name = "Onyxia Hide Backpack", q = 4, z = "Onyxia's Lair", b = "Onyxia", t = now - 3600 }
+  log[2] = { n = "Mista Dworf", it = 2, name = "Eskhandar's Right Claw", q = 4, z = "Molten Core", b = "Lucifron", t = now - 1800 }
+  log[3] = { n = "Soulphia Lightbubble", it = 3, name = "Felheart Gloves", q = 4, z = "Molten Core", b = "Lucifron", t = now - 1700 }
+  log[4] = { n = "Old Timer", it = 4, name = "Core Hound Tooth", q = 4, z = "Molten Core", t = now - 1600 }
   ns.showTab("Loot")
   local L = ns.uiForTest.loot
   local labels = {}
@@ -911,9 +911,21 @@ do
   ns.bossKilledForTest("Ragnaros")
   local realIn, realRaid = IsInInstance, IsInRaid
   IsInRaid = function() return true end
+  log = ns.lootLog()
   local n = #log
-  ns.onLootChat(string.format(LOOT_ITEM or "%s receives loot: %s.", "Ana", "|cffa335ee|Hitem:16922::::::::::::|h[Leggings of Transcendence]|h|r"))
+  ns.onLootChat(string.format(LOOT_ITEM, "Mista-Dworf", "|cffa335ee|Hitem:16922::::::::::::|h[Leggings of Transcendence]|h|r"))
   check("loot: a drop right after a kill is that boss's", #log == n + 1 and log[#log].b == "Ragnaros", tostring(log[#log] and log[#log].b))
+  -- Only the guild's loot.
+  n = #log
+  ns.onLootChat(string.format(LOOT_ITEM, "Pug-Randomer", "|cffa335ee|Hitem:16923::::::::::::|h[Robes of Transcendence]|h|r"))
+  check("loot: a drop to someone outside the guild isn't logged", #log == n, #log - n)
+  ns.onLootMessage({ "L", tostring(ns.now()), "Pug Randomer", "16924", "4", "Pauldrons", "Molten Core", "" }, "Old Timer")
+  check("loot: nor one an older addon sends", #log == n)
+  log[#log + 1] = { n = "Pug Randomer", it = 16925, name = "Old Pug Drop", q = 4, z = "Molten Core", t = ns.now() - 100 }
+  ns.showTab("Loot")
+  local still = false
+  for _, e in ipairs(ns.lootLog()) do if e.n == "Pug Randomer" then still = true end end
+  check("loot: outsiders' drops already in the log are cleared out", not still)
   ns.bossKilledForTest(nil)
   IsInRaid = realRaid
 end
