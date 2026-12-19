@@ -49,6 +49,14 @@ function Frame:IsMultiLine() return self._ml end
 function Frame:SetMultiLine(v) self._ml = v end
 function Frame:Click(button) if self._scripts.OnClick then self._scripts.OnClick(self, button or "LeftButton") end end
 function Frame:SetFont() return true end
+-- Alignment the way the game does it for the chat log: a new font object centres, and SetFontObject on a
+-- ScrollingMessageFrame brings the font's alignment along (font strings keep their own).
+function Frame:SetJustifyH(j) self._justifyH = j end
+function Frame:GetJustifyH() return self._justifyH or "CENTER" end
+function Frame:SetFontObject(f)
+  self._fontObj = f
+  if self._kind == "ScrollingMessageFrame" then self._justifyH = f and f._justifyH or "CENTER" end
+end
 function Frame:GetParent() return self._parent end
 function Frame:RegisterEvent(e) self._events = self._events or {}; self._events[e] = true; ALL_FRAMES[#ALL_FRAMES + 1] = self end
 function Frame:RegisterUnitEvent(e) return self:RegisterEvent(e) end

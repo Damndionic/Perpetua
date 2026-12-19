@@ -247,6 +247,7 @@ end
 local CHAT_SIZE, CHAT_MIN, CHAT_MAX = 12, 9, 20
 local chatFont = CreateFont("PerpetuaFontChat")
 chatFont:CopyFontObject(T.fonts.small)
+chatFont:SetJustifyH("LEFT") -- a new font object centres its text; the log takes the font's alignment
 setChatSize = function(size, quiet)
   size = math.max(CHAT_MIN, math.min(CHAT_MAX, math.floor(tonumber(size) or CHAT_SIZE)))
   PerpetuaDB.chatSize = size ~= CHAT_SIZE and size or nil
@@ -254,6 +255,7 @@ setChatSize = function(size, quiet)
   chatFont:SetFont(file or "Fonts\\FRIZQT__.TTF", size, flags or "")
   if log then
     log:SetFontObject(chatFont) -- set again: the log lays its lines out anew at the new size
+    log:SetJustifyH("LEFT") -- SetFontObject brings the font's alignment back: keep the lines on the left
     if not quiet then GC.shownStream = nil; redraw() end
   end
   if GC.sizeButtons then

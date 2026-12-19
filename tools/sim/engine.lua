@@ -356,6 +356,9 @@ end
 function FontMixin:SetFontObject(obj)
   if type(obj) == "string" then obj = _G[obj] end
   self._fontObj = obj
+  -- As in the game, for the chat log only (font strings keep their own SetJustifyH): the font object's alignment
+  -- comes with it, and a font made with CreateFont centres. Perpetua's chat went centred on a text-size change.
+  if self._font and self._type == "ScrollingMessageFrame" then self._font.jh = nil end
   changed()
 end
 function FontMixin:GetFontObject() return self._fontObj end
