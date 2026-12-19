@@ -287,8 +287,41 @@ function ns.onAwardMessage(f, from)
   if not (ns.isOfficer and ns.isOfficer(from)) then return end
   local rolls = {}
   for n, r in (f[10] or ""):gmatch("([^,=]+)=(%d+)") do rolls[#rolls + 1] = { n = n, r = tonumber(r) } end
-  if addAward({ t = t, n = f[3], it = id, q = tonumber(f[5]), name = f[6] ~= "" and f[6] or nil, lane = f[7] == "roll" and "roll" or "council",
+  local lane = (f[7] == "roll" or f[7] == "given") and f[7] or "council"
+  if addAward({ t = t, n = f[3], it = id, q = tonumber(f[5]), name = f[6] ~= "" and f[6] or nil, lane = lane,
     spec = f[8] == "os" and "os" or "ms", rolls = rolls, by = from }) then ns.fire() end
+end
+
+-- An officer's correction to how a drop went: "roll", "council", "given", or "none" (no award). Kept on the award
+-- (fixedBy) and told to the guild ("AF", t, item, winner, lane); only an officer's correction counts. Older addons
+-- ignore AF lines.
+local function applyFix(t, it, n, lane, by)
+  local list = ns.awardLog()
+  for i = #list, 1, -1 do
+    local a = list[i]
+    if a.it == it and a.n == n and math.abs((a.t or 0) - t) <= 600 then
+      if lane == "none" then table.remove(list, i) else a.lane, a.fixedBy = lane, by end
+      return true
+    end
+  end
+  if lane == "none" then return false end
+  list[#list + 1] = { t = t, it = it, n = n, lane = lane, spec = "ms", rolls = {}, by = by, fixedBy = by }
+  return true
+end
+
+function ns.fixAward(e, lane)
+  if not (ns.isOfficer and ns.isOfficer(ns.selfName)) then return end
+  applyFix(e.t, e.it, e.n, lane, ns.selfName)
+  ns.sendLine({ "AF", e.t, e.it, e.n, lane })
+  ns.fire()
+end
+
+function ns.onAwardFixMessage(f, from)
+  local t, it, lane = tonumber(f[2]), tonumber(f[3]), f[5]
+  if not (t and it and f[4]) or not (lane == "roll" or lane == "council" or lane == "given" or lane == "none") then return end
+  if t > ns.now() + 3600 then return end
+  if not (ns.isOfficer and ns.isOfficer(from)) then return end
+  if applyFix(t, it, f[4], lane, from) then ns.fire() end
 end
 
 -- The award for a drop in the loot log (same item, same winner, a few minutes apart).

@@ -2302,6 +2302,12 @@ local function lootHow(e)
   local how, top = color(T.HEX.dim, "—"), {}
   if a and a.lane == "council" then
     how = color(T.HEX.raids, "Loot council")
+  elseif a and a.lane == "given" then
+    how = color(T.HEX.muted, "Given out")
+  elseif a and #(a.rolls or {}) == 0 then
+    -- Rolled, but not in the loot master's window (an officer said so afterwards): any /rolls seen around then.
+    how = color(T.HEX.gold, "Rolled")
+    for j = 1, math.min(3, #rolls) do top[#top + 1] = firstName(rolls[j].n) .. " " .. rolls[j].r end
   elseif a then
     local w
     for _, r in ipairs(a.rolls or {}) do if r.n == a.n then w = r end end
@@ -2328,12 +2334,30 @@ local function lootTooltip(row, e, a, rolls)
     end
   elseif a and a.lane == "council" then
     GameTooltip:AddLine("A high-value item: the officers decided.", T.C.gold[1], T.C.gold[2], T.C.gold[3])
+  elseif a and a.lane == "given" then
+    GameTooltip:AddLine("Handed out without a roll or the council.", T.C.gold[1], T.C.gold[2], T.C.gold[3])
   elseif #rolls > 0 then
     GameTooltip:AddLine("Rolls", T.C.gold[1], T.C.gold[2], T.C.gold[3])
     for _, r in ipairs(rolls) do GameTooltip:AddDoubleLine(safe(r.n), r.r .. (r.hi ~= 100 and (" (" .. r.lo .. "-" .. r.hi .. ")") or ""), 1, 1, 1, 1, 1, 1) end
   end
+  if a and a.fixedBy then GameTooltip:AddLine("Corrected by " .. safe(a.fixedBy), 0.64, 0.67, 0.79) end
+  if ns.isOfficer(ns.selfName) then GameTooltip:AddLine("Right-click to correct how it went.", 0.64, 0.67, 0.79) end
   GameTooltip:Show()
 end
+
+-- Officers: right-click a drop to say how it really went (the loot master's window can be clicked wrong).
+local function lootFixMenu(owner, e)
+  if not (MenuUtil and MenuUtil.CreateContextMenu) or not ns.isOfficer(ns.selfName) then return end
+  local a = ns.awardFor(e)
+  local now = a and a.lane or "none"
+  MenuUtil.CreateContextMenu(owner, function(_, root)
+    root:CreateTitle(safe(e.name or "Item") .. " to " .. safe(firstName(e.n)))
+    for _, o in ipairs({ { "roll", "Rolled" }, { "council", "Loot council" }, { "given", "Given out (no roll)" }, { "none", "Not recorded" } }) do
+      root:CreateRadio(o[2], function() return now == o[1] end, function() ns.fixAward(e, o[1]) end)
+    end
+  end)
+end
+ns.lootFixMenuForTest = lootFixMenu
 
 local TRASH = "Trash and other drops"
 
@@ -2393,6 +2417,7 @@ local function renderHistory()
               cells = { "            " .. T.itemIcon(e.it) .. color(ns.QUALITY[e.q or 4] or "a335ee", safe(e.name or ("Item " .. e.it))),
                 classed(e.n, rec and rec.class), how, top },
               onEnter = function(row) lootTooltip(row, e, a, rolls) end,
+              onClick = function(_, button, row) if button == "RightButton" then lootFixMenu(row, e) end end,
             }
           end
         end

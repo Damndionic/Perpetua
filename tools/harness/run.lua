@@ -930,6 +930,25 @@ do
   IsInRaid = realRaid
 end
 
+-- Loot corrections: an officer fixes a drop the loot master's window called a council item.
+do
+  local e = { n = "Damndionic Dipndots", it = 278615, name = "Crown of the Hollow Queen", q = 4, z = "The Barrow Deeps", t = ns.now() - 7200 }
+  table.insert(ns.lootLog(), e)
+  ns.recordAward({ t = e.t, it = e.it, n = e.n, name = e.name, q = 4, lane = "council", by = "Zeecho Valancius" })
+  check("fix: starts as loot council", ns.awardFor(e) and ns.awardFor(e).lane == "council")
+  local sent = {}
+  local realSend = ns.sendLine
+  ns.sendLine = function(f) sent[#sent + 1] = f end
+  ns.fixAward(e, "roll")
+  ns.sendLine = realSend
+  check("fix: an officer marks it rolled, and tells the guild", ns.awardFor(e).lane == "roll" and sent[1] and sent[1][1] == "AF" and sent[1][5] == "roll")
+  ns.onAwardFixMessage({ "AF", tostring(e.t), tostring(e.it), e.n, "given" }, "Soulphia Lightbubble")
+  check("fix: a member's correction is ignored", ns.awardFor(e).lane == "roll")
+  ns.onAwardFixMessage({ "AF", tostring(e.t), tostring(e.it), e.n, "given" }, "Mista Dworf")
+  check("fix: an officer's correction from the guild counts", ns.awardFor(e).lane == "given")
+  for i, x in ipairs(ns.lootLog()) do if x == e then table.remove(ns.lootLog(), i) break end end
+end
+
 -- Professions: the book grouped by slot, and a crafter's click opening their shared profession link (2.33).
 do
   local g = ns.recipeGroupForTest

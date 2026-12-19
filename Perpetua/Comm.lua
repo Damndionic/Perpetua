@@ -477,6 +477,8 @@ local function onMessage(text, channel, sender)
     ns.onLootMessage(f, from)
   elseif kind == "A" then
     ns.onAwardMessage(f, from)
+  elseif kind == "AF" then
+    ns.onAwardFixMessage(f, from) -- an officer's correction to how a drop went (2.33)
   elseif kind == "G" or kind == "GA" then
     -- Gear list ticks from 2.29-2.32 (the pre-raid lists, removed in 2.33): ignored.
   elseif kind == "Q" then

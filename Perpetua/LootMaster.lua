@@ -69,12 +69,17 @@ local function build()
   end
   f.status = T.text(f, "muted"); f.status:SetPoint("BOTTOMLEFT", 22, 58); f.status:SetPoint("RIGHT", -22, 0)
   f.status:SetWordWrap(true); f.status:SetJustifyV("BOTTOM")
-  f.primary = T.button(f, "Start roll", 180, function() LM.primary() end)
+  f.primary = T.button(f, "Start roll", 130, function() LM.primary() end)
   f.primary:SetPoint("BOTTOMLEFT", 22, 20)
   -- "Council" before a roll (a high-value item: officers decide), "Reroll" after one.
-  f.second = T.button(f, "Council", 100, function() if LM.state == "idle" then LM.council() else LM.startRoll() end end, "tab")
-  f.second:SetPoint("LEFT", f.primary, "RIGHT", 10, 0)
-  f.cancel = T.button(f, "Skip", 90, function() LM.state = "idle"; f:Hide() end, "tab")
+  f.second = T.button(f, "Council", 84, function() if LM.state == "idle" then LM.council() else LM.startRoll() end end, "tab")
+  f.second:SetPoint("LEFT", f.primary, "RIGHT", 6, 0)
+  -- "Hand out": no roll window, no council (a /roll-off by eye, the only one who needs it, a pug who passed it on).
+  -- Recorded as given out when it lands; without it, Council was the only way to close the window and the log
+  -- called those items council calls.
+  f.handout = T.button(f, "Hand out", 90, function() LM.handOut() end, "tab")
+  f.handout:SetPoint("LEFT", f.second, "RIGHT", 6, 0)
+  f.cancel = T.button(f, "Skip", 64, function() LM.state = "idle"; f:Hide() end, "tab")
   f.cancel:SetPoint("BOTTOMRIGHT", -22, 20)
   f:SetScript("OnUpdate", function(_, elapsed)
     if LM.state ~= "rolling" then return end
@@ -108,8 +113,10 @@ function LM.render()
     f.primary:SetLabel("Done")
     f.primary:SetUsable(true)
     f.second:SetShown(false)
+    f.handout:SetShown(false)
     return
   end
+  f.handout:SetShown(LM.state == "idle")
   f.lane:SetText(color(T.HEX.gold, "Roll") .. "  ·  main spec /roll 100, off spec /roll 99")
   local heads = { "Raider", "Roll", "Spec" }
   for i, h in ipairs(f.heads) do h:SetText(heads[i]:upper()) end
@@ -122,7 +129,7 @@ function LM.render()
   f.second:SetShown(true)
   f.second:SetLabel(LM.state == "idle" and "Council" or "Reroll")
   if LM.state == "idle" then
-    f.status:SetText("Start roll posts it to raid warning and collects rolls for " .. ROLL_TIME .. " seconds. Legendary or high-value? Council: the officers decide.")
+    f.status:SetText("Start roll posts it to raid warning and collects rolls for " .. ROLL_TIME .. " seconds. Legendary or high-value? Council: the officers decide. Hand out: give it without either.")
     f.primary:SetLabel("Start roll")
     f.primary:SetUsable(true)
   elseif LM.state == "rolling" then
@@ -169,12 +176,20 @@ function LM.council()
   LM.render()
 end
 
--- Every epic looted in the raid (Loot.lua): the council item, when it lands, is recorded as the council's award.
+-- Handed out without a roll or the council: nothing said in raid; recorded as given out when it lands.
+function LM.handOut()
+  if not LM.item then return end
+  LM.councilFor = { it = LM.item.id, name = LM.item.name, q = LM.item.q, until_ = GetTime() + 15 * 60, lane = "given" }
+  LM.state = "idle"
+  f:Hide()
+end
+
+-- Every epic looted in the raid (Loot.lua): the council (or handed-out) item, when it lands, is recorded.
 function LM.onLooted(e)
   local c = LM.councilFor
   if not (c and c.it == e.it and GetTime() < c.until_) then return end
   LM.councilFor = nil
-  ns.recordAward({ it = e.it, name = c.name or e.name, q = c.q or e.q, n = e.n, lane = "council" })
+  ns.recordAward({ it = e.it, name = c.name or e.name, q = c.q or e.q, n = e.n, lane = c.lane or "council" })
 end
 
 function LM.award(name)
