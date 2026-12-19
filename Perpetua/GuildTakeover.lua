@@ -7,9 +7,9 @@
 --    window still opens through secure code.
 --  * the micro button: a plain frame of ours sits over it and opens Perpetua. While Shift is held it stops
 --    taking the mouse, so the click lands on the real button underneath.
--- It's a "new feature" you opt into (PerpetuaDB.guildTakeover = true): the New guild window switch at the top of
--- the Perpetua window, Options > AddOns > Perpetua, the Guild Info page or /ppta guildui. Off (the default) or
--- outside the guild, the key and the button are Blizzard's.
+-- On by default (since 2.33): PerpetuaDB.guildTakeover is nil until someone chooses, and only an explicit false
+-- (unticking "Use as the guild window" in the cog menu, Options > AddOns > Perpetua, or /ppta guildui) turns it
+-- off. Off, or outside the guild, the key and the button are Blizzard's.
 local _, ns = ...
 local try = ns.try
 
@@ -197,7 +197,7 @@ end
 
 local overlay -- over GuildMicroButton
 
-function ns.newGuildWindow() return PerpetuaDB.guildTakeover == true end
+function ns.newGuildWindow() return PerpetuaDB.guildTakeover ~= false end -- on unless turned off
 function ns.guildTakeoverOn() return ns.newGuildWindow() and not ns.locked() end
 
 local pending, applied = false, nil
@@ -241,9 +241,9 @@ local function registerSettings()
   if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterProxySetting) then return end
   local category = Settings.RegisterVerticalLayoutCategory("Perpetua")
   local setting = Settings.RegisterProxySetting(category, "PERPETUA_NEW_GUILD_WINDOW", Settings.VarType.Boolean,
-    "New guild window", false, ns.newGuildWindow, function(value) ns.setNewGuildWindow(value, true) end)
+    "New guild window", true, ns.newGuildWindow, function(value) ns.setNewGuildWindow(value, true) end)
   Settings.CreateCheckbox(category, setting,
-    "New: the guild key (J) and the guild button open Perpetua's guild window instead of Blizzard's. Hold Shift for Blizzard's.")
+    "The guild key (J) and the guild button open Perpetua's guild window instead of Blizzard's. Hold Shift for Blizzard's. Untick for Blizzard's window.")
   -- Window size (Theme.lua T.scale; also /ppta scale and Ctrl + mouse wheel on the window).
   if Settings.CreateSlider and Settings.CreateSliderOptions and Settings.VarType.Number then
     local T = ns.T

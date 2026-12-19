@@ -27,7 +27,9 @@ local GC = ns.guildChat
 local function lines() local out = {} for _, l in ipairs(GC.log._lines or {}) do out[#out + 1] = type(l) == "string" and strip(l) or "<secret>" end return out end
 local function has(text) for _, l in ipairs(lines()) do if l:find(text, 1, true) then return true end end return false end
 
--- Guild Chat is a tab only with "Use as the guild window" on.
+-- Guild chat only with "Use as the guild window" on (the default); turned off, the Guild page is the list.
+check("the guild window is on by default", PerpetuaDB.guildTakeover == nil and ns.newGuildWindow())
+PerpetuaDB.guildTakeover = false
 ns.showTab("Guild Chat")
 check("no chat without the guild window: the Guild page is the list", ns.currentTabForTest() == "Guild" and not ns.guildUIForTest.R.chatArea:IsShown() and ns.guildUIForTest.R.area:IsShown())
 PerpetuaDB.guildTakeover = true

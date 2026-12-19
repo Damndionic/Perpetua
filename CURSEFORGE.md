@@ -15,11 +15,11 @@ Type **/ppta** (or **/perpetua**) or click the crest on your minimap.
 **Guild**
 Everyone in the guild, with or without the addon: a green dot for who's online, level, name, rank and spec. Hover a name for their zone, professions, notes, raid attunements and alts; search, pick a class, show offline members (hidden at first), see alts separately, and sort any column.
 
-**Guild window** *(optional: "Use as the guild window" in the cog menu, or `/ppta guildui`)*
+**Guild window** *(on by default; untick "Use as the guild window" in the cog menu or Options > AddOns > Perpetua, or `/ppta guildui off`, for Blizzard's)*
 Makes the guild key (J) and the guild button open Perpetua instead of Blizzard's guild window (hold Shift for Blizzard's). Click a member for their panel: whisper, invite, promote and demote one rank at a time, view their profile, make leader, remove. Notes, the message of the day and guild info open Blizzard's guild window, and **Guild Control** opens Blizzard's rank and permission settings: the game only lets its own UI change those, so the addon hands you straight to it. Guild actions work out of combat.
 
-**Guild Chat** *(with the guild window)*
-The guild chat log from Blizzard's guild window, history included, with an Officer tab for officers. Click a name to whisper, right-click for the member menu, and type below to send.
+**Guild Chat** *(the Guild page's Chat view, with the guild window)*
+The guild chat log from Blizzard's guild window, history included, with an Officer tab for officers and who's online down the side, like Blizzard's Communities window. Click a name to whisper, right-click for the member menu, type below to send, and A- / A+ for the text size.
 
 **Guild Info** *(with the guild window)*
 The message of the day, the guild information and the guild event log.
