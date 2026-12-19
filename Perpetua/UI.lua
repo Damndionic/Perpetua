@@ -1211,7 +1211,7 @@ local function buildProfessions(page)
   left:SetPoint("TOPLEFT"); left:SetPoint("BOTTOMLEFT"); left:SetWidth(220)
   crafters.profArea = CreateFrame("Frame", nil, left)
   crafters.profArea:SetPoint("TOPLEFT"); crafters.profArea:SetPoint("RIGHT"); crafters.profArea:SetHeight(24 + 7 * 26)
-  crafters.profList = List(crafters.profArea, { { "Profession", 138 }, { "#", 36, "RIGHT" } })
+  crafters.profList = List(crafters.profArea, { { "Profession", 174 } }) -- no recipe count: the name is enough
   local who = CreateFrame("Frame", nil, left)
   who:SetPoint("TOPLEFT", crafters.profArea, "BOTTOMLEFT", 0, -14); who:SetPoint("BOTTOMRIGHT")
   crafters.whoList = List(who, { { "Crafters", 138 }, { "Skill", 36, "RIGHT" } })
@@ -1493,8 +1493,8 @@ local function renderProfessions()
     local n = crafters.filter ~= "" and hits[p] or e.count
     profRows[#profRows + 1] = {
       selected = p == crafters.prof,
-      cells = { profIcon(p) .. (p == crafters.prof and color(T.HEX.pale, safe(p)) or safe(p)),
-        n > 0 and color(T.HEX.gold, n) or color(T.HEX.dim, crafters.filter ~= "" and "0" or "–") },
+      -- Dimmed when it has nothing to show: no shared recipes, or none matching the search.
+      cells = { profIcon(p) .. (p == crafters.prof and color(T.HEX.pale, safe(p)) or n > 0 and safe(p) or color(T.HEX.dim, safe(p))) },
       onClick = function() crafters.prof, crafters.who, crafters.pick = p, nil, nil; ns.refreshUI(true) end, -- now, not the sync throttle
     }
   end
