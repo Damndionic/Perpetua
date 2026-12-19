@@ -2964,6 +2964,57 @@ function ns.setDark(on)
   })
 end
 
+-- Window size as a slider (the cog's "Window size"): 70% to 150% in steps of 5, the window resizing as it moves.
+-- It sits on UIParent where it opened, not on the window, so it stays under the mouse while the window grows.
+local sizer
+function ns.showSizeSlider(owner)
+  if not sizer then
+    local f = CreateFrame("Frame", "PerpetuaSizeSlider", UIParent)
+    f:SetSize(260, 74)
+    f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:EnableMouse(true)
+    T.window(f)
+    f.title = T.text(f, "label"); f.title:SetPoint("TOPLEFT", 14, -12); f.title:SetText("Window size")
+    f.value = T.text(f, "num", "RIGHT"); f.value:SetPoint("TOPRIGHT", -34, -12)
+    f.close = T.closeButton(f, function() f:Hide() end); f.close:SetPoint("TOPRIGHT", -6, -6)
+    local sl = CreateFrame("Slider", nil, f)
+    sl:SetOrientation("HORIZONTAL")
+    sl:SetSize(200, 16)
+    sl:SetPoint("BOTTOMLEFT", 14, 16); sl:SetPoint("BOTTOMRIGHT", -46, 16)
+    sl:SetMinMaxValues(T.SCALE_MIN, T.SCALE_MAX)
+    sl:SetValueStep(0.05)
+    if sl.SetObeyStepOnDrag then sl:SetObeyStepOnDrag(true) end
+    sl:EnableMouseWheel(true)
+    local track = T.fill(sl, "BACKGROUND", { 0, 0, 0 }, 0.8); track:SetHeight(6)
+    track:SetPoint("LEFT"); track:SetPoint("RIGHT")
+    T.outline(sl, 5, { 0.36, 0.33, 0.27 }, 1)
+    -- The handle: a small gold block (drawn, so it doesn't hang on a Blizzard texture this client may not have).
+    local thumb = T.fill(sl, "OVERLAY", T.C.gold, 1)
+    thumb:SetSize(10, 18)
+    sl:SetThumbTexture(thumb)
+    sl:SetScript("OnValueChanged", function(self, v)
+      v = math.floor(v * 20 + 0.5) / 20
+      f.value:SetText(math.floor(v * 100 + 0.5) .. "%")
+      if math.abs(v - T.scale()) > 0.001 then ns.setScale(v, true) end
+    end)
+    sl:SetScript("OnMouseWheel", function(self, delta) self:SetValue(self:GetValue() + (delta > 0 and 0.05 or -0.05)) end)
+    f.slider = sl
+    f.reset = T.button(f, "100%", 30, function() sl:SetValue(1) end, "tab")
+    f.reset:SetSize(34, 18); f.reset:SetPoint("LEFT", sl, "RIGHT", 6, 0)
+    T.escapeCloses(f)
+    sizer = f
+  end
+  sizer:ClearAllPoints()
+  local x, y = owner and owner:GetCenter()
+  local s = owner and ((owner:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)) or 1
+  if x and y then sizer:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", x * s + 12, y * s - 16) else sizer:SetPoint("CENTER") end
+  sizer.slider:SetValue(T.scale())
+  sizer.value:SetText(math.floor(T.scale() * 100 + 0.5) .. "%")
+  sizer:Show()
+end
+ns.sizeSliderForTest = function() return sizer end
+
 -- The cog's menu in the top bar: the window's settings, in one place (they're also in Options > AddOns > Perpetua
 -- and on /ppta).
 function ns.optionsMenu(owner)
@@ -2977,10 +3028,7 @@ function ns.optionsMenu(owner)
         tooltip:AddLine("The guild key (J) and the menu bar's guild button open this window, with the officer tools (ranks, notes, invites), guild chat on the Guild page and the Guild Info tab. Hold Shift for Blizzard's.", 1, 1, 1, true)
       end)
     end
-    local size = root:CreateButton("Window size: " .. math.floor(T.scale() * 100 + 0.5) .. "%")
-    size:CreateButton("Bigger", function() ns.setScale(T.scale() + 0.05) end)
-    size:CreateButton("Smaller", function() ns.setScale(T.scale() - 0.05) end)
-    size:CreateButton("100%", function() ns.setScale(1) end)
+    root:CreateButton("Window size: " .. math.floor(T.scale() * 100 + 0.5) .. "%", function() ns.showSizeSlider(owner) end)
     root:CreateDivider()
     root:CreateButton("Export my profile", function() ns.showTab("Export") end)
     root:CreateButton("perpetua.gg address", function() T.copyBox("perpetua.gg", "https://" .. ns.SITE) end)

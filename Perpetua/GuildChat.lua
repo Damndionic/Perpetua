@@ -23,6 +23,7 @@ local GUILD, OFFICERS = 1, 2 -- Enum.ClubStreamType
 local function color(hex, s) return "|cff" .. hex .. s .. "|r" end
 local function secret(v) return issecretvalue and issecretvalue(v) or false end
 
+local setChatSize -- defined before the page is built
 local GC = { kind = GUILD, unread = 0, blockedIn = {}, oldest = nil, shownStream = nil }
 ns.guildChat = GC
 
@@ -242,6 +243,26 @@ local function onLink(_, link, text, button)
   if SetItemRef then pcall(SetItemRef, link, text, button) end
 end
 
+-- The log's own font, so its size can change without touching the rest of the window.
+local CHAT_SIZE, CHAT_MIN, CHAT_MAX = 12, 9, 20
+local chatFont = CreateFont("PerpetuaFontChat")
+chatFont:CopyFontObject(T.fonts.small)
+setChatSize = function(size, quiet)
+  size = math.max(CHAT_MIN, math.min(CHAT_MAX, math.floor(tonumber(size) or CHAT_SIZE)))
+  PerpetuaDB.chatSize = size ~= CHAT_SIZE and size or nil
+  local file, _, flags = chatFont:GetFont()
+  chatFont:SetFont(file or "Fonts\\FRIZQT__.TTF", size, flags or "")
+  if log then
+    log:SetFontObject(chatFont) -- set again: the log lays its lines out anew at the new size
+    if not quiet then GC.shownStream = nil; redraw() end
+  end
+  if GC.sizeButtons then
+    GC.sizeButtons[1]:SetUsable(size > CHAT_MIN, "As small as it goes.")
+    GC.sizeButtons[2]:SetUsable(size < CHAT_MAX, "As big as it goes.")
+  end
+end
+GC.setSizeForTest = function(n) setChatSize(n) end
+
 function ns.buildGuildChat(page)
   GC.page = page
   -- Guild / Officer tabs on the left, "Older messages" and Blizzard's window on the right.
@@ -258,13 +279,29 @@ function ns.buildGuildChat(page)
   if ns.opensBlizzardGuild then ns.opensBlizzardGuild(GC.blizzard, "Blizzard's guild window", "Its chat pane, and everything else in Blizzard's guild window.") end
   GC.older = T.button(page, "Older messages", 140, loadOlder, "tab")
   GC.older:SetPoint("RIGHT", GC.blizzard, "LEFT", -8, 0)
+  -- Text size, beside Older messages: smaller / bigger, kept for every character (PerpetuaDB.chatSize).
+  GC.sizeButtons = {}
+  for i, d in ipairs({ { -1, "A-", "Smaller text" }, { 1, "A+", "Bigger text" } }) do
+    local b = T.button(page, d[2], 32, function() setChatSize((PerpetuaDB.chatSize or CHAT_SIZE) + d[1]) end, "tab")
+    b:HookScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:SetText(d[3], 1, 1, 1)
+      GameTooltip:AddLine("Chat text size " .. (PerpetuaDB.chatSize or CHAT_SIZE), 0.64, 0.67, 0.79)
+      GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    GC.sizeButtons[i] = b
+  end
+  GC.sizeButtons[2]:SetPoint("RIGHT", GC.older, "LEFT", -8, 0)
+  GC.sizeButtons[1]:SetPoint("RIGHT", GC.sizeButtons[2], "LEFT", -2, 0)
 
   local box = CreateFrame("Frame", nil, page)
   box:SetPoint("TOPLEFT", 0, -36); box:SetPoint("BOTTOMRIGHT", 0, 40)
   T.panel(box)
   log = CreateFrame("ScrollingMessageFrame", nil, box)
   log:SetPoint("TOPLEFT", 12, -10); log:SetPoint("BOTTOMRIGHT", -12, 10)
-  log:SetFontObject(T.fonts.small)
+  log:SetFontObject(chatFont)
+  setChatSize(PerpetuaDB.chatSize or CHAT_SIZE, true)
   log:SetJustifyH("LEFT")
   log:SetFading(false)
   log:SetMaxLines(MAX_LINES)

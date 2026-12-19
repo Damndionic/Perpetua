@@ -137,4 +137,12 @@ local n = #GC.log._lines
 fire("CLUB_MESSAGE_HISTORY_RECEIVED", "club-1", "s-guild")
 check("another history event without a click adds nothing (no runaway paging)", #GC.log._lines == n)
 
+-- Text size: A- / A+ beside Older messages, saved, within limits.
+GC.sizeButtons[2]:Click(); GC.sizeButtons[2]:Click()
+check("A+ makes the chat text bigger and saves it", PerpetuaDB.chatSize == 14, tostring(PerpetuaDB.chatSize))
+GC.setSizeForTest(99)
+check("no bigger than 20, and A+ greys out", PerpetuaDB.chatSize == 20 and not GC.sizeButtons[2]:IsEnabled())
+GC.setSizeForTest(12)
+check("back to the default size saves nothing", PerpetuaDB.chatSize == nil and GC.sizeButtons[1]:IsEnabled())
+
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILED\n"))

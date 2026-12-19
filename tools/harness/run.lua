@@ -861,6 +861,18 @@ do
   PRINTED = {}
 end
 
+-- Window size slider (the cog's Window size).
+do
+  ns.showSizeSlider(nil)
+  local f = ns.sizeSliderForTest()
+  check("size slider opens", f and f:IsShown())
+  f.slider._scripts.OnValueChanged(f.slider, 1.26)
+  check("moving it resizes the window, in steps of 5%", math.abs(ns.T.scale() - 1.25) < 0.001 and PerpetuaDB.scale == 1.25, tostring(PerpetuaDB.scale))
+  f.slider._scripts.OnValueChanged(f.slider, 1)
+  check("back to 100% saves nothing", PerpetuaDB.scale == nil)
+  f:Hide()
+end
+
 -- Professions: the book grouped by slot, and a crafter's click opening their shared profession link (2.33).
 do
   local g = ns.recipeGroupForTest
