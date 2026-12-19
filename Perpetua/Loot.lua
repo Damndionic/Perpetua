@@ -74,7 +74,10 @@ local function addLoot(e)
   local list = store().loot
   for i = #list, math.max(1, #list - 60), -1 do
     local x = list[i]
-    if x.n == e.n and x.it == e.it and math.abs((x.t or 0) - e.t) <= 120 then return false end
+    if x.n == e.n and x.it == e.it and math.abs((x.t or 0) - e.t) <= 120 then
+      if not x.b and e.b then x.b = e.b; return true end -- the same drop from someone who saw the kill
+      return false
+    end
   end
   list[#list + 1] = e
   while #list > KEEP_LOOT do table.remove(list, 1) end
@@ -101,6 +104,24 @@ local function zone()
   return ns.text(ns.try(GetInstanceInfo)) or ns.text(ns.try(GetRealZoneText))
 end
 
+-- The boss each drop came from: the last boss killed in this zone, if the drop came within 10 minutes of the kill
+-- (loot goes out while the raid stands at the corpse). Anything else is trash. The kill comes from ENCOUNTER_END
+-- (success) or BOSS_KILL, whichever the client sends.
+local lastBoss -- { name, t, z }
+local BOSS_WINDOW = 600
+local bossEvents = CreateFrame("Frame")
+for _, e in ipairs({ "ENCOUNTER_END", "BOSS_KILL" }) do pcall(bossEvents.RegisterEvent, bossEvents, e) end
+bossEvents:SetScript("OnEvent", function(_, event, _, name, _, _, success)
+  if event == "ENCOUNTER_END" and success ~= 1 then return end
+  name = ns.text(ns.readable(name))
+  if name then lastBoss = { name = name, t = ns.now(), z = zone() } end
+end)
+local function bossNow()
+  local b = lastBoss
+  if b and ns.now() - b.t <= BOSS_WINDOW and b.z == zone() then return b.name end
+end
+ns.bossKilledForTest = function(name) lastBoss = name and { name = name, t = ns.now(), z = zone() } or nil end
+
 function ns.onLootChat(msg)
   msg = ns.readable(msg)
   if type(msg) ~= "string" or not inRaid() then return end
@@ -120,10 +141,10 @@ function ns.onLootChat(msg)
   local quality = ns.num(select(3, ns.try(C_Item and C_Item.GetItemInfo or GetItemInfo, link)))
     or QUALITY_BY_COLOR[(link:match("|cff(%x%x%x%x%x%x)") or ""):lower()]
   if (quality or 0) < MIN_QUALITY then return end
-  local e = { n = who, it = id, name = link:match("%[(.-)%]"), q = quality, z = zone(), t = ns.now(), by = ns.selfName }
+  local e = { n = who, it = id, name = link:match("%[(.-)%]"), q = quality, z = zone(), b = bossNow(), t = ns.now(), by = ns.selfName }
   if ns.lootMaster then ns.lootMaster.onLooted(e) end -- a council item the loot master announced has gone to someone
   if addLoot(e) then
-    ns.sendLine({ "L", e.t, e.n, e.it, e.q, e.name or "", e.z or "" })
+    ns.sendLine({ "L", e.t, e.n, e.it, e.q, e.name or "", e.z or "", e.b or "" }) -- field 8 (boss) is new in 2.33: older addons ignore it
     ns.fire()
   end
 end
@@ -142,14 +163,15 @@ function ns.onSystemChat(msg)
   end
 end
 
--- From a guildmate: "L", t, winner, item, quality, name, zone / "R", t, roller, roll, low, high.
+-- From a guildmate: "L", t, winner, item, quality, name, zone, boss / "R", t, roller, roll, low, high.
 function ns.onLootMessage(f, from)
   local t = tonumber(f[2])
   if not t or math.abs(t - ns.now()) > 6 * 3600 then return end
   if f[1] == "L" then
     local id, q = tonumber(f[4]), tonumber(f[5])
     if not (f[3] and id and q and q >= MIN_QUALITY) then return end
-    if addLoot({ n = f[3], it = id, q = q, name = f[6] ~= "" and f[6] or nil, z = f[7] ~= "" and f[7] or nil, t = t, by = from }) then ns.fire() end
+    local boss = f[8] ~= "" and f[8] or nil
+    if addLoot({ n = f[3], it = id, q = q, name = f[6] ~= "" and f[6] or nil, z = f[7] ~= "" and f[7] or nil, b = boss, t = t, by = from }) then ns.fire() end
   elseif f[1] == "R" then
     local r, lo, hi = tonumber(f[4]), tonumber(f[5]), tonumber(f[6])
     if not (f[3] and r and lo and hi) then return end

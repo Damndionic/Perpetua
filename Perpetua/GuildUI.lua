@@ -188,8 +188,9 @@ function A.disband()
 end
 ns.guildActions = A
 
--- Sorted by level, highest first (then name), until a header is clicked.
-local R = { showOffline = false, alts = false, filter = "", sort = 2, desc = true, selected = nil }
+-- Always sorted by level, highest first, then who's online, then name. The headers don't sort (the owner's call:
+-- one order everyone knows, no arrow to explain).
+local R = { showOffline = false, alts = false, filter = "", selected = nil }
 
 -- ---------- right-click menu ----------
 
@@ -500,10 +501,7 @@ function ns.buildRoster(page)
     -- Less is more: who's on, level, name, rank, spec. Last online, item level, professions and notes are gone
     -- (the Professions page has who makes what; notes are in the tooltip and the member's panel).
     { "", 12 }, { "Lvl", 28, "RIGHT", font = "num" }, { "Name", 240 }, { "Rank", 160 }, { "Spec", 200 },
-  }, function(i)
-    if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2) end
-    ns.refreshUI(true)
-  end)
+  }) -- no sorting by header: always by level (see renderRoster)
   R.list.header:SetClipsChildren(true)
   -- With a member's panel open the list has about 680px: the same rows without the note (it's in the panel),
   -- rather than every column cut off at the panel's edge.
@@ -513,11 +511,7 @@ function ns.buildRoster(page)
   R.narrowHolder = narrow
   R.narrow = ns.List(narrow, {
     { "", 12, from = 1 }, { "Lvl", 28, "RIGHT", font = "num", from = 2 }, { "Name", 200, from = 3 }, { "Rank", 150, from = 4 },
-  }, function(i)
-    local full = i
-    if R.sort == full then R.desc = not R.desc else R.sort, R.desc = full, (full == 2) end
-    ns.refreshUI(true)
-  end)
+  })
   R.narrow.header:SetClipsChildren(true)
   R.panel = buildPanel(area)
 
@@ -543,10 +537,7 @@ function ns.buildRoster(page)
   R.sideHolder = side
   R.side = ns.List(side, {
     { "", 12, from = 1 }, { "Lvl", 24, "RIGHT", font = "num", from = 2 }, { "Name", 140, from = 3 },
-  }, function(i)
-    if R.sort == i then R.desc = not R.desc else R.sort, R.desc = i, (i == 2) end
-    ns.refreshUI(true)
-  end)
+  }) -- no sorting by header: always by level (see renderRoster)
   R.side.header:SetClipsChildren(true)
 
   R.search = T.searchBox(bar, 180, "Search the guild…", function(t) R.filter = t:lower(); ns.refreshUI() end)
@@ -606,7 +597,19 @@ end
 -- is a new table (Comm.lua accept, refreshSelf), so the cache is checked by identity.
 local infoCache = {}
 local ONLINE_DOT = "|TInterface\\AddOns\\Perpetua\\Media\\online:10:10|t"
-local OFFICER_MARK = "|TInterface\\AddOns\\Perpetua\\Media\\diamond:9:9:0:0:32:32:0:32:0:32:212:175:55|t "
+-- Left of the name, like TBC's guild list: a filled crown for the Guild Master, an outlined one for officers, and
+-- the same space left empty for everyone else so the names line up.
+local CROWN_GM = "|TInterface\\AddOns\\Perpetua\\Media\\crown:14:14:0:1|t "
+local CROWN_OFFICER = "|TInterface\\AddOns\\Perpetua\\Media\\crown-outline:14:14:0:1|t "
+local CROWN_NONE = "|TInterface\\AddOns\\Perpetua\\Media\\blank:14:14:0:1|t "
+local function crownFor(m)
+  -- rankOrder is the game's rank index + 1: 1 is the Guild Master, 2 the rank under it (officers, as in
+  -- Calendar.lua ns.isOfficer), and any rank named "...officer..." too.
+  if m.rankOrder == 1 then return CROWN_GM end
+  if m.rankOrder == 2 or (m.rank or ""):lower():find("officer", 1, true) then return CROWN_OFFICER end
+  return CROWN_NONE
+end
+ns.crownForTest = crownFor
 local function syncInfo(name)
   local rec = ns.players()[name]
   rec = type(rec) == "table" and rec or nil
@@ -747,7 +750,7 @@ function ns.renderRoster()
           -- A green dot for who's on (mobile chat counts as away: no dot).
           (m.online or (#others > 0 and anyOnline and not m.mobile)) and ONLINE_DOT or "",
           m.level and color("ffffff", m.level) or "",
-          color(ns.classColor(m.classFile), safe(m.name)) .. extra,
+          crownFor(m) .. color(ns.classColor(m.classFile), safe(m.name)) .. extra,
           m.rank ~= "" and color(m.rankOrder <= 2 and "ffffff" or T.HEX.muted, safe(m.rank)) or "",
           color(T.HEX.muted, info.spec),
         },
@@ -767,17 +770,15 @@ function ns.renderRoster()
       }
     end
   end
-  local k, desc = R.sort, R.desc
   table.sort(rows, function(a, b)
-    local x, y = a.key[k], b.key[k]
-    if x == y then return a.key[1] < b.key[1] end
-    if desc then return x > y end
-    return x < y
+    local ka, kb = a.key, b.key
+    if ka[2] ~= kb[2] then return ka[2] > kb[2] end -- level, highest first
+    if ka[1] ~= kb[1] then return ka[1] < kb[1] end -- online first
+    return ka[3] < kb[3] -- name
   end)
   local withAddon = 0
   for _, rec in pairs(ns.players()) do if type(rec) == "table" and rec.profile then withAddon = withAddon + 1 end end
   ns.setStats({ { online, "online", "ok" }, { #all, "members" } })
-  R.list:SetSort(R.sort, R.desc); R.narrow:SetSort(R.sort, R.desc)
   -- Right end of the top bar, right to left: + Invite, Guild Control, Blizzard UI, with the New guild window. A
   -- rank that can't invite or open Guild Control sees them greyed out, with the reason.
   local on = ns.newGuildWindow()
@@ -820,7 +821,6 @@ function ns.renderRoster()
       end
       side[i] = d
     end
-    R.side:SetSort(R.sort, R.desc)
     R.side:SetEmpty(list.emptyText)
     R.side:SetRows(side)
     ns.renderGuildChat()

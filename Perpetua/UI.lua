@@ -2282,68 +2282,128 @@ end
 ns.showLootRules = showLootRules
 
 local function buildLoot(page)
-  loot.search = T.searchBox(page, 260, "Search items or players…", function(t) loot.filter = t:lower(); ns.refreshUI(true) end)
+  loot.search = T.searchBox(page, 260, "Search items, players or bosses…", function(t) loot.filter = t:lower(); ns.refreshUI(true) end)
   loot.search:SetPoint("TOPLEFT", 2, 0)
   loot.rules = T.button(page, "How loot works", 150, showLootRules, "tab")
   loot.rules:SetPoint("TOPRIGHT", 0, 0)
   local area = CreateFrame("Frame", nil, page)
   area:SetPoint("TOPLEFT", 0, -38); area:SetPoint("BOTTOMRIGHT")
-  loot.history = List(area, { { "When", 84 }, { "Item", 200 }, { "Winner", 120 }, { "How", 90 }, { "Rolls", 190 } }) -- fits the 800px window
+  -- Raid night > raid > boss > the items, as headed rows in one list (the profession book's layout).
+  loot.history = List(area, { { "Item", 262 }, { "Winner", 130 }, { "How", 100 }, { "Rolls", 190 } }) -- fits the 800px window
+  loot.collapsed = {}
 end
 
+-- A raid night runs past midnight: drops before 6 in the morning count for the day before.
+local function raidNight(t) return date("%Y%m%d", t - 6 * 3600) end
+
+local function lootHow(e)
+  local a = ns.awardFor(e)
+  local rolls = ns.rollsFor(e)
+  local how, top = color(T.HEX.dim, "—"), {}
+  if a and a.lane == "council" then
+    how = color(T.HEX.raids, "Loot council")
+  elseif a then
+    local w
+    for _, r in ipairs(a.rolls or {}) do if r.n == a.n then w = r end end
+    how = (a.spec == "os" and color(T.HEX.muted, "Off spec ") or color(T.HEX.gold, "Main spec ")) .. (w and w.r or "")
+    for j, r in ipairs(a.rolls or {}) do
+      if j > 3 then break end
+      if r.n ~= a.n then top[#top + 1] = firstName(r.n) .. " " .. r.r end
+    end
+  else
+    for j = 1, math.min(3, #rolls) do top[#top + 1] = firstName(rolls[j].n) .. " " .. rolls[j].r end
+  end
+  return how, table.concat(top, ", "), a, rolls
+end
+
+local function lootTooltip(row, e, a, rolls)
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. e.it)
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(date("%A %b %d, %H:%M", e.t) .. (e.b and ("  ·  " .. safe(e.b)) or ""), 0.64, 0.67, 0.79)
+  if a and a.lane == "roll" and #(a.rolls or {}) > 0 then
+    GameTooltip:AddLine(a.spec == "os" and "Off-spec roll" or "Main-spec roll", T.C.gold[1], T.C.gold[2], T.C.gold[3])
+    for _, r in ipairs(a.rolls) do
+      GameTooltip:AddDoubleLine(safe(r.n) .. (r.n == a.n and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:13|t" or ""), tostring(r.r), 1, 1, 1, 1, 1, 1)
+    end
+  elseif a and a.lane == "council" then
+    GameTooltip:AddLine("A high-value item: the officers decided.", T.C.gold[1], T.C.gold[2], T.C.gold[3])
+  elseif #rolls > 0 then
+    GameTooltip:AddLine("Rolls", T.C.gold[1], T.C.gold[2], T.C.gold[3])
+    for _, r in ipairs(rolls) do GameTooltip:AddDoubleLine(safe(r.n), r.r .. (r.hi ~= 100 and (" (" .. r.lo .. "-" .. r.hi .. ")") or ""), 1, 1, 1, 1, 1, 1) end
+  end
+  GameTooltip:Show()
+end
+
+local TRASH = "Trash and other drops"
+
 local function renderHistory()
-  local rows, log = {}, ns.lootLog()
+  local log = ns.lootLog()
+  -- Night > raid > boss, newest night first; raids and bosses in the order they happened that night.
+  local nights, byNight = {}, {}
+  local shown = 0
   for i = #log, 1, -1 do
     local e = log[i]
-    local text = ((e.name or "") .. " " .. (e.n or "")):lower()
+    local text = ((e.name or "") .. " " .. (e.n or "") .. " " .. (e.b or "") .. " " .. (e.z or "")):lower()
     if loot.filter == "" or text:find(loot.filter, 1, true) then
-      local a = ns.awardFor(e)
-      local rolls = ns.rollsFor(e)
-      local how, top = color(T.HEX.dim, "—"), {}
-      if a and a.lane == "council" then
-        how = color(T.HEX.raids, "Loot council")
-      elseif a then
-        local w
-        for _, r in ipairs(a.rolls or {}) do if r.n == a.n then w = r end end
-        how = (a.spec == "os" and color(T.HEX.muted, "Off spec ") or color(T.HEX.gold, "Main spec ")) .. (w and w.r or "")
-        for j, r in ipairs(a.rolls or {}) do
-          if j > 3 then break end
-          if r.n ~= a.n then top[#top + 1] = firstName(r.n) .. " " .. r.r end
-        end
-      else
-        for j = 1, math.min(3, #rolls) do top[#top + 1] = firstName(rolls[j].n) .. " " .. rolls[j].r end
-      end
-      local rec = ns.players()[e.n]
-      rows[#rows + 1] = {
-        cells = { color(T.HEX.muted, date("%b %d %H:%M", e.t)), T.itemIcon(e.it) .. color(ns.QUALITY[e.q or 4] or "a335ee", safe(e.name or ("Item " .. e.it))),
-          classed(e.n, rec and rec.class), how, table.concat(top, ", ") },
-        onEnter = function(row)
-          GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-          pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. e.it)
-          if a and a.lane == "roll" and #(a.rolls or {}) > 0 then
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(a.spec == "os" and "Off-spec roll" or "Main-spec roll", T.C.gold[1], T.C.gold[2], T.C.gold[3])
-            for _, r in ipairs(a.rolls) do
-              GameTooltip:AddDoubleLine(safe(r.n) .. (r.n == a.n and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:13|t" or ""), tostring(r.r), 1, 1, 1, 1, 1, 1)
-            end
-          elseif a and a.lane == "council" then
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("A high-value item: the officers decided.", T.C.gold[1], T.C.gold[2], T.C.gold[3])
-          elseif #rolls > 0 then
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("Rolls", T.C.gold[1], T.C.gold[2], T.C.gold[3])
-            for _, r in ipairs(rolls) do GameTooltip:AddDoubleLine(safe(r.n), r.r .. (r.hi ~= 100 and (" (" .. r.lo .. "-" .. r.hi .. ")") or ""), 1, 1, 1, 1, 1, 1) end
-          end
-          GameTooltip:Show()
-        end,
-      }
-      if #rows >= 300 then break end
+      shown = shown + 1
+      local nk = raidNight(e.t)
+      local night = byNight[nk]
+      if not night then night = { key = nk, t = e.t, raids = {}, byRaid = {}, n = 0 }; byNight[nk] = night; nights[#nights + 1] = night end
+      night.n = night.n + 1
+      local rk = e.z or "Unknown raid"
+      local raid = night.byRaid[rk]
+      if not raid then raid = { name = rk, first = e.t, bosses = {}, byBoss = {}, n = 0 }; night.byRaid[rk] = raid; night.raids[#night.raids + 1] = raid end
+      raid.n = raid.n + 1
+      raid.first = math.min(raid.first, e.t)
+      local bk = e.b or TRASH
+      local boss = raid.byBoss[bk]
+      if not boss then boss = { name = bk, first = e.t, items = {} }; raid.byBoss[bk] = boss; raid.bosses[#raid.bosses + 1] = boss end
+      boss.first = math.min(boss.first, e.t)
+      table.insert(boss.items, 1, e) -- oldest first within a boss
     end
   end
-  ns.setStats({ { #log, #log == 1 and "drop" or "drops" } })
+  -- The newest nights open, older ones folded until clicked (a night stays the way you left it).
+  local rows = {}
+  for ni, night in ipairs(nights) do
+    local closed = loot.collapsed[night.key]
+    if closed == nil then closed = ni > 1 and loot.filter == "" end
+    if loot.filter ~= "" then closed = false end
+    local key = night.key
+    rows[#rows + 1] = {
+      cells = { color(T.HEX.gold, (closed and "+ " or "- ") .. date("%A, %B %d", night.t)) .. color(T.HEX.muted, "  " .. night.n .. (night.n == 1 and " drop" or " drops")) },
+      onClick = function() loot.collapsed[key] = not closed; ns.refreshUI(true) end,
+    }
+    if not closed then
+      table.sort(night.raids, function(a, b) return a.first < b.first end)
+      for _, raid in ipairs(night.raids) do
+        rows[#rows + 1] = { cells = { "    " .. color(T.HEX.pale, safe(raid.name)) .. color(T.HEX.muted, "  " .. raid.n) } }
+        -- Bosses in kill order, trash last.
+        table.sort(raid.bosses, function(a, b)
+          if (a.name == TRASH) ~= (b.name == TRASH) then return b.name == TRASH end
+          return a.first < b.first
+        end)
+        for _, boss in ipairs(raid.bosses) do
+          rows[#rows + 1] = { cells = { "        " .. color(boss.name == TRASH and T.HEX.muted or T.HEX.warm, safe(boss.name)) } }
+          for _, e in ipairs(boss.items) do
+            local how, top, a, rolls = lootHow(e)
+            local rec = ns.players()[e.n]
+            rows[#rows + 1] = {
+              cells = { "            " .. T.itemIcon(e.it) .. color(ns.QUALITY[e.q or 4] or "a335ee", safe(e.name or ("Item " .. e.it))),
+                classed(e.n, rec and rec.class), how, top },
+              onEnter = function(row) lootTooltip(row, e, a, rolls) end,
+            }
+          end
+        end
+      end
+    end
+    if #rows >= 600 then break end
+  end
+  ns.setStats({ { #nights, #nights == 1 and "raid night" or "raid nights" }, { #log, #log == 1 and "drop" or "drops" } })
   loot.history:SetEmpty(#log == 0 and "Nothing has dropped yet. Raid drops show here as the loot master hands them out, with the rolls."
     or ("Nothing matches \"" .. safe(loot.filter) .. "\"."))
   loot.history:SetRows(rows)
+  loot.shownForTest = shown
 end
 
 local function renderLoot() renderHistory() end
@@ -3055,7 +3115,7 @@ function ns.refreshUI(now)
 end
 ns.fire = function() ns.refreshUI() end
 function ns.currentTabForTest() return current end -- for the test harness
-ns.uiForTest = { char = char, cal = cal, tabs = tabs, hl = hl, crafters = crafters, att = att }
+ns.uiForTest = { char = char, cal = cal, tabs = tabs, hl = hl, crafters = crafters, att = att, loot = loot }
 
 function ns.toggle(tab)
   if main and main:IsShown() and (not tab or tab == current) then main:Hide() return end

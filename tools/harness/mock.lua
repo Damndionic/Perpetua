@@ -69,6 +69,9 @@ function CreateFrame(kind, name, parent, template)
   return o
 end
 function CreateFont(name) local f = newObj("Font"); _G[name] = f; return f end
+-- The game's loot message formats (Loot.lua turns them into patterns at load).
+LOOT_ITEM, LOOT_ITEM_SELF = "%s receives loot: %s.", "You receive loot: %s."
+LOOT_ITEM_MULTIPLE, LOOT_ITEM_SELF_MULTIPLE, LOOT_ITEM_PUSHED_SELF = "%s receives loot: %sx%d.", "You receive loot: %sx%d.", "You receive item: %s."
 UIParent = newObj("Frame"); GameTooltip = newObj("Frame"); WorldFrame = newObj("Frame")
 GameFontNormal, GameFontNormalLarge, GameFontHighlight, GameFontHighlightSmall, GameFontDisableSmall, GameFontNormalSmall, ChatFontNormal = {}, {}, {}, {}, {}, {}, {}
 CreateColor = function() return {} end

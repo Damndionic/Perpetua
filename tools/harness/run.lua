@@ -861,6 +861,18 @@ do
   PRINTED = {}
 end
 
+-- Roster: always by level (no header sorting), crowns for the Guild Master and officers.
+do
+  local rows = ns.lastRosterRows or {}
+  local sorted = true
+  for i = 2, #rows do if (rows[i].key[2] or 0) > (rows[i - 1].key[2] or 0) then sorted = false end end
+  check("roster: sorted by level, highest first", #rows > 1 and sorted)
+  local c = ns.crownForTest
+  check("roster: filled crown for the GM, outline for officers, blank for the rest",
+    c({ rankOrder = 1, rank = "Guild Master" }):find("crown:", 1, true) and c({ rankOrder = 2, rank = "Veteran" }):find("crown%-outline")
+    and c({ rankOrder = 4, rank = "Class Officer" }):find("crown%-outline") and c({ rankOrder = 5, rank = "Member" }):find("blank", 1, true))
+end
+
 -- Window size slider (the cog's Window size).
 do
   ns.showSizeSlider(nil)
@@ -871,6 +883,39 @@ do
   f.slider._scripts.OnValueChanged(f.slider, 1)
   check("back to 100% saves nothing", PerpetuaDB.scale == nil)
   f:Hide()
+end
+
+-- Loot: night > raid > boss > item, and the boss comes from the last kill.
+do
+  local log = ns.lootLog()
+  local saved = {}
+  for i, e in ipairs(log) do saved[i] = e end
+  for i = #log, 1, -1 do log[i] = nil end
+  local now = ns.now()
+  log[1] = { n = "Ana Lee", it = 1, name = "Onyxia Hide Backpack", q = 4, z = "Onyxia's Lair", b = "Onyxia", t = now - 3600 }
+  log[2] = { n = "Bo Ray", it = 2, name = "Eskhandar's Right Claw", q = 4, z = "Molten Core", b = "Lucifron", t = now - 1800 }
+  log[3] = { n = "Cy Ox", it = 3, name = "Felheart Gloves", q = 4, z = "Molten Core", b = "Lucifron", t = now - 1700 }
+  log[4] = { n = "Di Ma", it = 4, name = "Core Hound Tooth", q = 4, z = "Molten Core", t = now - 1600 }
+  ns.showTab("Loot")
+  local L = ns.uiForTest.loot
+  local labels = {}
+  for _, r in ipairs(L.history.data or {}) do labels[#labels + 1] = (r.cells[1]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("^%s+", "")) end
+  local j = table.concat(labels, " / ")
+  local function at(t) for i, l in ipairs(labels) do if l:find(t, 1, true) then return i end end end
+  check("loot: a night heading, then the raids in the order they happened", at("drops") == 1 and at("Onyxia's Lair") and at("Molten Core") and at("Onyxia's Lair") < at("Molten Core"), j)
+  check("loot: bosses under their raid, items under their boss, trash last", at("Lucifron") < at("Eskhandar") and at("Eskhandar") < at("Felheart")
+    and at("Felheart") < at("Trash and other drops") and at("Trash and other drops") < at("Core Hound Tooth"), j)
+  for i = #log, 1, -1 do log[i] = nil end
+  for i, e in ipairs(saved) do log[i] = e end
+  -- A kill tags the drops that follow it in the same zone.
+  ns.bossKilledForTest("Ragnaros")
+  local realIn, realRaid = IsInInstance, IsInRaid
+  IsInRaid = function() return true end
+  local n = #log
+  ns.onLootChat(string.format(LOOT_ITEM or "%s receives loot: %s.", "Ana", "|cffa335ee|Hitem:16922::::::::::::|h[Leggings of Transcendence]|h|r"))
+  check("loot: a drop right after a kill is that boss's", #log == n + 1 and log[#log].b == "Ragnaros", tostring(log[#log] and log[#log].b))
+  ns.bossKilledForTest(nil)
+  IsInRaid = realRaid
 end
 
 -- Professions: the book grouped by slot, and a crafter's click opening their shared profession link (2.33).
