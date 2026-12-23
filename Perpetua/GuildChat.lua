@@ -86,7 +86,7 @@ local function format(m)
   if m.destroyed then return stamp .. who .. color(T.HEX.dim, "  (message removed)") end
   local content = m.content
   if secret(content) then return nil, stamp .. who .. ": ", content end -- shown as is, never changed
-  return stamp .. who .. ": " .. (content or "") .. (m.edited and color(T.HEX.dim, "  (edited)") or "")
+  return stamp .. who .. ": " .. ns.emoji(content or "") .. (m.edited and color(T.HEX.dim, "  (edited)") or "")
 end
 
 -- ---------- the log ----------

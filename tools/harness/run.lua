@@ -1098,5 +1098,32 @@ end)
 UnitName, UnitClass = savedUnitName, savedUnitClass
 check("redesign: checks ran without an error", redesignOk, redesignErr)
 
+-- Emoji in chat (Emoji.lua): Whisper Messenger's :codes: and the real characters become the same pictures.
+do
+  local thumbs = ns.EMOJI_KEYS.thumbsup
+  check("emoji: 18 emoji, as Whisper Messenger has", (function() local n = 0; for _ in pairs(ns.EMOJI_KEYS) do n = n + 1 end; return n end)() == 18)
+  check("emoji: :thumbsup: becomes the picture", ns.emoji("nice :thumbsup:") == "nice " .. thumbs, ns.emoji("nice :thumbsup:"))
+  check("emoji: a typed thumbs up becomes the same picture", ns.emoji("nice \240\159\145\141") == "nice " .. thumbs)
+  check("emoji: skin tone goes with it", ns.emoji("\240\159\145\141\240\159\143\189") == thumbs)
+  check("emoji: heart with and without FE0F", ns.emoji("\226\157\164\239\184\143") == ns.EMOJI_KEYS.heart and ns.emoji("\226\157\164") == ns.EMOJI_KEYS.heart)
+  check("emoji: skull", ns.emoji("\240\159\146\128") == ns.EMOJI_KEYS.skull)
+  check("emoji: unknown codes and other emoji stay", ns.emoji(":nope: 12:30: \240\159\154\128") == ":nope: 12:30: \240\159\154\128")
+  check("emoji: plain text is the same string", ns.emoji("hello there") == "hello there")
+  local link = "|cff0070dd|Hitem:1234::::::::60:::::|h[:fire: Blade]|h|r"
+  check("emoji: links untouched", ns.emoji(link .. " :fire:") == link .. " " .. ns.EMOJI_KEYS.fire, ns.emoji(link .. " :fire:"))
+  check("emoji: the picture is our own sheet", thumbs:find("Interface\\AddOns\\Perpetua\\Media\\emoji", 1, true) ~= nil, thumbs)
+  local f = CHAT_FILTERS.CHAT_MSG_GUILD and CHAT_FILTERS.CHAT_MSG_GUILD[1]
+  check("emoji: filter registered on guild, say, whisper, channel", f and CHAT_FILTERS.CHAT_MSG_SAY and CHAT_FILTERS.CHAT_MSG_WHISPER and CHAT_FILTERS.CHAT_MSG_CHANNEL, #ns.emojiFilterErrors)
+  if f then
+    local hide, msg, sender, lang = f(nil, "CHAT_MSG_GUILD", "gg :gg:", "Soul-Realm", "Common")
+    check("emoji: filter swaps text and passes the rest on", hide == false and msg == "gg " .. ns.EMOJI_KEYS.gg and sender == "Soul-Realm" and lang == "Common")
+    local h2, m2 = f(nil, "CHAT_MSG_GUILD", "plain", "Soul-Realm")
+    check("emoji: filter leaves plain lines alone", h2 == false and m2 == nil)
+    local sec = setmetatable({}, {}); SECRETS[sec] = true
+    local h3, m3 = f(nil, "CHAT_MSG_GUILD", sec, "Soul-Realm")
+    check("emoji: secret text never touched", h3 == false and m3 == nil)
+  end
+end
+
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILED\n"))
 io.write("printed: " .. table.concat(PRINTED, " / ") .. "\n")

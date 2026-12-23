@@ -1,0 +1,11 @@
+Perpetua emoji sheet (emoji.tga): Twemoji attribution
+
+Artwork: Twemoji 17.0.3, https://github.com/jdecked/twemoji
+Revision b6b55fef1e8636b540a6d016a4729ca8cdf2e60b, assets/72x72
+Copyright Twitter, Inc and other contributors (graphics), licensed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: the 18 graphics below were placed unscaled on a transparent 512x256 sheet, 6 to a row in 80px cells at
+offset (4, 4), in this order: heart 2764, thumbsup 1f44d, laugh 1f602, smile 1f60a, wink 1f609, clap 1f44f,
+party 1f389, fire 1f525, gg 1f91d, wow 1f62e, sad 1f622, cry 1f62d, angry 1f620, thinking 1f914, eyes 1f440,
+question 2753, pray 1f64f, skull 1f480. The artwork itself is unchanged.

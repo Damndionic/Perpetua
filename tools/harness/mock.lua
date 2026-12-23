@@ -135,7 +135,9 @@ QueryGuildEventLog = noop
 UNKNOWN = "Unknown"
 TimeUtil = { GetRecentTimeDate = function(y, m, d, h) return (d or 0) .. "d " .. (h or 0) .. "h" end }
 C_PartyInfo = { InviteUnit = rec("InviteUnit") }
-ChatFrameUtil = { SendTell = rec("SendTell") }
+CHAT_FILTERS = {} -- event -> { filter, ... } (Emoji.lua)
+ChatFrameUtil = { SendTell = rec("SendTell"), AddMessageEventFilter = function(event, fn)
+  CHAT_FILTERS[event] = CHAT_FILTERS[event] or {}; table.insert(CHAT_FILTERS[event], fn) end }
 MENUS = {}
 local function menuNode()
   local n = { items = {} }

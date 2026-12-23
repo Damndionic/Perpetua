@@ -26,6 +26,7 @@ ShitList.lua
 RecipeTotals.lua
 Roster.lua
 GuildUI.lua
+Emoji.lua
 GuildChat.lua
 UI.lua
 LootMaster.lua
