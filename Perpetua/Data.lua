@@ -137,10 +137,11 @@ ns.NO_RECIPES = { Herbalism = true, Skinning = true, Fishing = true, Archaeology
 -- lighter blue that still reads as rare.
 ns.QUALITY = { [0] = "9d9d9d", "ffffff", "1eff00", "3d8ef0", "a335ee", "ff8000", "e6cc80", "00ccff", "00ccff" }
 
--- Class colours for text. Official Shaman blue and Warlock purple are too dark to read on navy, so text uses the
--- site's lighter ones (perpetua.js TEXT_COLOR); ns.classRGB gives the real colour for bars and edges.
--- Dark mode draws them all at T.CLASS_DIM.
-local TEXT_COLOR = { SHAMAN = "4aa3ff", WARLOCK = "a3a4ff" }
+-- Class colours for text. Warlock purple is lifted a little (the site's perpetua.js TEXT_COLOR) to read on the dark
+-- panel; ns.classRGB gives the real colour for bars and edges. Shaman is pinned to Blizzard's own shaman blue: the
+-- old lifted 4aa3ff read as mage blue on the Blizzard-native look (2.33.0), and Classic clients may hand back
+-- paladin pink for SHAMAN in RAID_CLASS_COLORS. Dark mode draws them all at T.CLASS_DIM.
+local TEXT_COLOR = { SHAMAN = "0070de", WARLOCK = "a3a4ff" }
 local function dimHex(hex) return ns.T.dark() and ns.T.dimHex(hex) or hex end
 function ns.classColor(classFile)
   if classFile and TEXT_COLOR[classFile] then return dimHex(TEXT_COLOR[classFile]) end
