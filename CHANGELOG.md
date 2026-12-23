@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.33.1
+
+- **Shaman names are shaman blue again**: they had turned a light blue that looked like mage on the new look.
+
 ## 2.33.0
 
 - **A new look, like a window Blizzard made**: the game's own font, gold labels and white text, a dark panel with a metal trim and the guild crest in a round portrait, red buttons, lists in dark wells, blue for the selected row, and the tabs under the window. The window is smaller (800 x 600). Dark mode is gone: the new look is already dark.
