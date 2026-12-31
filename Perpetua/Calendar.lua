@@ -205,7 +205,10 @@ function ns.eventSignups(e)
       consider(name, rec.su and rec.su[e.id], rec.class, p and p.alts)
     end
   end
-  if me then consider(ns.selfName, PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id], select(2, UnitClass("player"))) end
+  if me then
+    local _, class = UnitClass("player") -- a third value follows (the class number): it must not reach consider's alts
+    consider(ns.selfName, PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id], class)
+  end
   for key, b in pairs(best) do
     local s = b.s
     local show = newerThanSite(s, site[key], key, cal, known)

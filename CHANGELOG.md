@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.34.1
+
+- **Fixed an error when signing up for a raid**: in 2.34.0, signing up in game for a raid the site didn't have you on yet gave a Lua error and the raid page didn't finish drawing. The sign-up itself was saved.
+
 ## 2.34.0
 
 - **Raid sign-ups show up in seconds**: when someone with this version signs up in game, everyone online with this version sees it right away, even if they're in combat or in a raid. It used to take up to 10 or 20 minutes for some people.

@@ -324,7 +324,7 @@ check("closing the dialog parks it again", not PerpetuaGuildAction:IsShown() and
 -- ---------- hybrid sign-ups (several roles) ----------
 do
   local realClass = UnitClass
-  UnitClass = function() return "Warrior", "WARRIOR" end
+  UnitClass = function() return "Warrior", "WARRIOR", 1 end
   ns.adoptCalendar({ t = ns.now() - 5, events = { { id = 901, title = "MC", instance = "Molten Core", t = ns.now() + 86400, dur = 180, size = 40,
     signups = { { n = "Ana Lee", c = "DRUID", s = "coming", r = "Healer", rs = "Tank,Healer" }, { n = "Bo Ray", c = "PALADIN", s = "coming", r = "Tank" } } } } })
   ns.signUp(901, "coming", { DPS = true, ["Off Tank"] = true }, "DPS")
@@ -1055,7 +1055,7 @@ end
 local savedUnitName, savedUnitClass = UnitName, UnitClass
 -- An earlier block can leave these unset; the mock's own values.
 UnitName = UnitName or function() return "Damndionic", "Dipndots" end
-UnitClass = UnitClass or function() return "Warlock", "WARLOCK" end
+UnitClass = UnitClass or function() return "Warlock", "WARLOCK", 9 end
 local redesignOk, redesignErr = pcall(function()
   local p = { profs = { { n = "Alchemy", r = 300, p = 1 }, { n = "Herbalism", r = 275, p = 1 }, { n = "Cooking", r = 150, p = 0 } } }
   local icons = ns.professionsIcons(p)
@@ -1131,7 +1131,7 @@ do
   local clock, sent = 5000, {}
   local savedClass, savedGuild = UnitClass, GetGuildInfo -- earlier tests can leave these unset
   GetGuildInfo = function() return "Perpetua", "Guild Master", 0 end
-  UnitClass = function() return "Warlock", "WARLOCK" end
+  UnitClass = function() return "Warlock", "WARLOCK", 9 end
   local savedGT, savedAfter, savedTicker, savedSend, savedCombat = GetTime, C_Timer.After, C_Timer.NewTicker, C_ChatInfo.SendAddonMessage, InCombatLockdown
   local jobs = {}
   GetTime = function() return clock end
@@ -1175,6 +1175,10 @@ do
   InCombatLockdown = savedCombat
   local mine = sent[1]
   check("sign-up: one message, under the 255 limit", mine and #mine < 255)
+  -- The site doesn't have it yet: the raid page must still draw (2.34.0 broke here: UnitClass's third value, the
+  -- class number, landed in the alts).
+  local okMine, own = pcall(find, e, ns.selfName)
+  check("sign-up: mine shows on the raid before the site has it", okMine and own and own.s == "coming" and own.c == "WARLOCK", own)
 
   -- Someone else's.
   get("Fast-Friend", "U", 950, "tentative", "Healer", "Healer,DPS", T, "PRIEST")
