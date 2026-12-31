@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.34.0
+
+- **Raid sign-ups show up in seconds**: when someone with this version signs up in game, everyone online with this version sees it right away, even if they're in combat or in a raid. It used to take up to 10 or 20 minutes for some people.
+- **Faster catching up**: when you log in, guildmates send you what you missed within seconds instead of within 10 minutes. If part of it gets lost on the way, the addon asks for it again.
+- **Sign-ups no longer disappear**: someone who signed up in game could drop off the list when a newer calendar arrived from the site before their sign-up had reached it.
+- **No doubles**: a name written with different capitals on the site and in game counts as one person.
+
 ## 2.33.1
 
 - **Shaman names are shaman blue again**: they had turned a light blue that looked like mage on the new look.
