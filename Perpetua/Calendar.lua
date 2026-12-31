@@ -125,7 +125,31 @@ function ns.signUp(eventId, status, roles, prefer)
   if not main then main = ns.classRoles(class)[1]; list = { main } end
   PerpetuaCharDB.signups = PerpetuaCharDB.signups or {}
   PerpetuaCharDB.signups[eventId] = { s = status, r = main, rs = table.concat(list, ","), t = ns.now() }
+  ns.sendSignup(eventId, PerpetuaCharDB.signups[eventId])
   ns.refreshSelf()
+end
+
+-- A guildmate's sign-up, sent the moment they made it (Comm.lua, message U). Kept beside their profile, which brings
+-- the same one later. Only ever their own: the sender is who the server says it is.
+function ns.onSignupMessage(f, from)
+  local id, status, t = tonumber(f[2]), f[3], tonumber(f[6])
+  if not (id and STATUSES[status] and t) or t > ns.now() + 300 then return end
+  local class = f[7]
+  if not (class and ns.CLASS_ROLES[class]) then return end
+  local ticked = {}
+  for role in (f[5] or ""):gmatch("[^,]+") do ticked[role] = true end
+  local list, main = ns.orderRoles(class, ticked, f[4]) -- drops anything that isn't a role this class can take
+  if not main then return end
+  local players = ns.players()
+  local rec = players[from] or {}
+  players[from] = rec
+  rec.class = rec.class or class
+  rec.su = rec.su or {}
+  for k, s in pairs(rec.su) do if ns.now() - (s.t or 0) > 60 * 86400 then rec.su[k] = nil end end
+  local cur = rec.su[id]
+  if cur and cur.t >= t then return end
+  rec.su[id] = { e = id, s = status, r = main, rs = table.concat(list, ","), t = t }
+  ns.fire()
 end
 
 -- This character's sign-ups for raids that haven't finished, for its profile.
@@ -143,27 +167,60 @@ function ns.mySignups()
   return out
 end
 
--- Who's coming to an event: the site's list, updated with sign-ups made in game since the calendar was made
--- (from guildmates' profiles, and this character's own).
+-- Is a sign-up made in game newer than what the site's calendar says about that player?
+-- The calendar's own time can't answer that: it's when the site was asked, and a sign-up made before then may still
+-- be waiting for an officer's /reload to take it there. Hiding it made people vanish from the list (until 2.34).
+-- site: their entry in the calendar, with u = when it was made (a calendar from before the site sent u has none).
+local WITHDRAWN_AFTER = 86400
+local function newerThanSite(s, site, key, cal, known)
+  local t, calT = s.t or 0, cal and cal.t or 0
+  if site then return t > (site.u or calT) end
+  -- Not on the site's list. Someone the site doesn't know never will be. For the rest, after a day it isn't on its
+  -- way any more: they took it back on the site.
+  return t > calT - WITHDRAWN_AFTER or not known[key]
+end
+
+-- Who's coming to an event: the site's list, updated with sign-ups made in game that the site doesn't have yet
+-- (from guildmates' messages and profiles, and this character's own).
 function ns.eventSignups(e)
   local cal = ns.calendar()
-  local byName = {}
-  for _, s in ipairs(e.signups or {}) do byName[s.n] = { n = s.n, c = s.c, s = s.s, r = s.r, rs = s.rs, l = s.l } end
+  -- Names are matched without their capitals: the site can have "Ana TV" where the game says "Ana Tv".
+  local byName, site, known = {}, {}, {}
+  for _, n in ipairs(cal and cal.roster or {}) do known[n:lower()] = true end
+  local me = ns.selfName and ns.selfName:lower()
+  for _, s in ipairs(e.signups or {}) do
+    local key = s.n:lower()
+    byName[key] = { n = key == me and ns.selfName or s.n, c = s.c, s = s.s, r = s.r, rs = s.rs, l = s.l }
+    site[key] = s
+  end
+  local best = {} -- name -> their newest in-game sign-up for this raid
+  local function consider(name, s, class, alts)
+    local key = name:lower()
+    if s and (not best[key] or (s.t or 0) > (best[key].s.t or 0)) then best[key] = { n = name, s = s, c = class, alts = alts } end
+  end
   for name, rec in pairs(ns.players()) do
-    local p = type(rec) == "table" and rec.profile
-    for _, s in ipairs(p and p.signups or {}) do
-      if s.e == e.id and (s.t or 0) > (cal and cal.t or 0) then
-        local cur = byName[name] or { n = name, c = rec.class }
-        cur.s, cur.r, cur.rs, cur.game = s.s, s.r, s.rs, true
-        byName[name] = cur
-      end
+    if type(rec) == "table" and name:lower() ~= me then
+      local p = rec.profile
+      for _, s in ipairs(p and p.signups or {}) do if s.e == e.id then consider(name, s, rec.class, p.alts) end end
+      consider(name, rec.su and rec.su[e.id], rec.class, p and p.alts)
     end
   end
-  local mine = PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id]
-  if mine and ns.selfName and (mine.t or 0) > (cal and cal.t or 0) then
-    local cur = byName[ns.selfName] or { n = ns.selfName, c = select(2, UnitClass("player")) }
-    cur.s, cur.r, cur.rs, cur.game = mine.s, mine.r, mine.rs, true
-    byName[ns.selfName] = cur
+  if me then consider(ns.selfName, PerpetuaCharDB.signups and PerpetuaCharDB.signups[e.id], select(2, UnitClass("player"))) end
+  for key, b in pairs(best) do
+    local s = b.s
+    local show = newerThanSite(s, site[key], key, cal, known)
+    -- The site keeps one sign-up per person: a newer one on another of their characters replaced this one.
+    if show and not site[key] then
+      for _, a in ipairs(b.alts or {}) do
+        local other = a.n and site[ns.fullName(a.n, a.s):lower()]
+        if other and (other.u or cal.t or 0) >= (s.t or 0) then show = false end
+      end
+    end
+    if show then
+      local cur = byName[key] or { n = b.n, c = b.c }
+      cur.s, cur.r, cur.rs, cur.game = s.s, s.r, s.rs, true
+      byName[key] = cur
+    end
   end
   local list = {}
   for _, s in pairs(byName) do list[#list + 1] = s end

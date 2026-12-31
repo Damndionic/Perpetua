@@ -1,10 +1,11 @@
 -- Guild sync: guildmates with the addon swap profiles over the hidden guild addon channel.
 --
 --   H  <profile version> <recipes version> <addon version> <calendar> - <required version> <hit book digest> <shit list>
---      <my shit list adds>
+--      <my shit list adds> <1 on the first hello after login: "answer with yours">
 --                                                           "here's what I have" (login, change, every 10 min)
 --   Q  <name> <part> <version>                              "please send name's part" (anyone who's behind)
 --   D  <part> <version> <i> <n> <chunk>                     one piece of a part, sent to the whole guild
+--   U  <raid id> <status> <main role> <roles> <time> <class> a raid sign-up, the moment it's made (2.34)
 --   L / R                                                   a loot drop / a /roll seen in a raid (Loot.lua)
 --
 -- Parts: P = profile (gear, talents, stats, attunements, reps, raid sign-ups), R = recipes, B = the hit book
@@ -162,8 +163,9 @@ local lastAnnounce = 0
 
 local pumpTicker, pump
 -- The send loop runs only while there's something queued (it used to tick five times a second all session).
-local function enqueue(msg)
-  queue[#queue + 1] = { msg = msg, tries = 0 }
+local function enqueue(msg, first)
+  local item = { msg = msg, tries = 0 }
+  if first then table.insert(queue, 1, item) else queue[#queue + 1] = item end
   if not pumpTicker then pumpTicker = C_Timer.NewTicker(0.2, function() pump() end) end
 end
 
@@ -215,6 +217,7 @@ local function busy()
   return kind == "raid"
 end
 local heldAnnounce = false
+local greeted = false -- this session's first hello has gone out
 
 function ns.announce()
   if not (IsInGuild() and ns.selfName) or ns.locked() then return end
@@ -227,7 +230,15 @@ function ns.announce()
   if ns.hitbookOwn then ns.hitbookOwn() end
   enqueue(table.concat({ "H", me.pv or "-", me.rv or "-", ns.announcedVersion(), ns.calendarVersion and ns.calendarVersion() or "-",
     "-", ns.REQUIRED, ns.hitbookDigest and ns.hitbookDigest() or "-", ns.shitlistVersion and ns.shitlistVersion() or "-",
-    ns.shitlistMemberVersion and ns.shitlistMemberVersion() or "-" }, "\t"))
+    ns.shitlistMemberVersion and ns.shitlistMemberVersion() or "-", greeted and "-" or "1" }, "\t"))
+  greeted = true
+end
+
+-- A raid sign-up goes out by itself, ahead of anything queued: one message, nothing to ask for, so it isn't held in
+-- combat or a raid the way the hello is. The profile still carries it for the site and for anyone who missed this.
+function ns.sendSignup(eventId, su)
+  if not IsInGuild() or ns.locked() then return end
+  enqueue(table.concat({ "U", eventId, su.s, su.r or "-", su.rs or "-", su.t, select(2, UnitClass("player")) or "-" }, "\t"), true)
 end
 
 -- A one-message update (loot, rolls) for the whole guild.
@@ -309,18 +320,44 @@ end
 local buffers = {}      -- sender .. part .. version -> { n, got, parts, at }
 local asked = {}        -- name .. part .. version -> time someone (anyone) asked for it
 
-local function request(name, part, version)
+local RETRY_AFTER, RETRIES = 35, 3 -- past sendPart's 30 s "just sent it", or the owner would ignore the second ask
+
+local function haveVersion(name, part)
+  local rec = ns.players()[name]
+  if part == "C" then return ns.calendarVersion() end
+  if part == "B" then return ns.hitbookDigest() end
+  if part == "S" then return ns.shitlistVersion() end
+  if part == "M" then return ns.shitlistMemberVersion(name) end
+  return rec and (part == "P" and rec.pv or part == "R" and rec.rv) or nil
+end
+
+-- Asks for a part, and asks again if it doesn't arrive whole. One lost message used to cost the wait for the
+-- owner's next hello, up to 10 minutes.
+local wanted = {} -- name .. part -> the version being chased, so a newer hello replaces an older chase
+local function request(name, part, version, try)
   local key = name .. part .. version
-  if asked[key] and GetTime() - asked[key] < 60 then return end
+  if not try then
+    if wanted[name .. part] == version then return end
+    wanted[name .. part] = version
+  end
+  try = try or 1
+  local function done() if wanted[name .. part] == version then wanted[name .. part] = nil end end
   -- Random wait so one guildmate asks and the rest just listen for the broadcast.
   C_Timer.After(1 + math.random() * 3, function()
-    local rec = ns.players()[name]
-    local have = part == "C" and ns.calendarVersion() or part == "B" and ns.hitbookDigest()
-      or part == "S" and ns.shitlistVersion() or part == "M" and ns.shitlistMemberVersion(name) or rec and (part == "P" and rec.pv or rec.rv)
-    if have == version or buffers[name .. part .. version] then return end
-    if asked[key] and GetTime() - asked[key] < 60 then return end
-    asked[key] = GetTime()
-    enqueue(table.concat({ "Q", name, part, version }, "\t"))
+    if wanted[name .. part] ~= version then return end
+    if haveVersion(name, part) == version then done() return end
+    local b = buffers[key]
+    -- Pieces still coming in: leave it be. Stalled: keep the pieces we have, the next broadcast fills the gaps.
+    local coming = b and GetTime() - b.at < 10
+    if not coming and not (asked[key] and GetTime() - asked[key] < 20) then
+      asked[key] = GetTime()
+      enqueue(table.concat({ "Q", name, part, version }, "\t"))
+    end
+    C_Timer.After(RETRY_AFTER, function()
+      if wanted[name .. part] ~= version then return end
+      if haveVersion(name, part) == version or try >= RETRIES then done() return end
+      request(name, part, version, try + 1)
+    end)
   end)
 end
 
@@ -436,6 +473,7 @@ function ns.noteVersion(v)
   ns.refreshUI()
 end
 
+local answering = 0 -- until when an answer to a newcomer's hello is on its way
 local function onMessage(text, channel, sender)
   if channel ~= "GUILD" or type(text) ~= "string" or ns.locked() then return end
   -- Just after login the guild's name may not be known yet; anything stored now would land under "No guild".
@@ -449,13 +487,21 @@ local function onMessage(text, channel, sender)
     local rec = players[from] or {}
     players[from] = rec
     local wasAddon, newHere = rec.addon, not ns.session.heard[from]
+    -- Hellos come every 10 minutes at least, so a longer gap means they were away (older versions don't send the 1).
+    local back = f[11] == "1" or not rec.heard or ns.now() - rec.heard > 660
     rec.heard, rec.addon = ns.now(), f[4] ~= "dev" and f[4] or rec.addon -- a test install says "dev"
     ns.noteVersion(f[4])
-    -- Someone new this session: answer with our own hello so they can catch up on us too.
-    if not ns.session.heard[from] then
+    -- Someone new this session, or back after a relog: answer with our own hello so they can catch up on us too,
+    -- unless one of ours goes out in the meantime. Only hellos sent after theirs count: they missed earlier ones.
+    if newHere or back then
       ns.session.heard[from] = true
-      if GetTime() - lastAnnounce > 20 then
-        C_Timer.After(2 + math.random() * 6, function() if GetTime() - lastAnnounce > 20 then ns.announce() end end)
+      local at = GetTime()
+      if at >= answering then
+        answering = at + 10
+        C_Timer.After(2 + math.random() * 6, function()
+          answering = 0
+          if lastAnnounce <= at then ns.announce() end
+        end)
       end
     end
     if f[2] and f[2] ~= "-" and f[2] ~= rec.pv then request(from, "P", f[2]) end
@@ -473,6 +519,8 @@ local function onMessage(text, channel, sender)
     if addsT and addsT > (tonumber(ns.shitlistMemberVersion(from)) or 0) then request(from, "M", f[10]) end
     -- A hello only changes the window when it's someone new or their addon version changed.
     if newHere or wasAddon ~= rec.addon then ns.fire() end
+  elseif kind == "U" then
+    ns.onSignupMessage(f, from)
   elseif kind == "L" or kind == "R" then
     ns.onLootMessage(f, from)
   elseif kind == "A" then

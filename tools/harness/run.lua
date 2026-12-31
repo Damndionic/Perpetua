@@ -1125,5 +1125,111 @@ do
   end
 end
 
+
+-- ---------- raid sign-ups reach everyone quickly (2.34) ----------
+do
+  local clock, sent = 5000, {}
+  local savedClass, savedGuild = UnitClass, GetGuildInfo -- earlier tests can leave these unset
+  GetGuildInfo = function() return "Perpetua", "Guild Master", 0 end
+  UnitClass = function() return "Warlock", "WARLOCK" end
+  local savedGT, savedAfter, savedTicker, savedSend, savedCombat = GetTime, C_Timer.After, C_Timer.NewTicker, C_ChatInfo.SendAddonMessage, InCombatLockdown
+  local jobs = {}
+  GetTime = function() return clock end
+  C_Timer.After = function(d, f) jobs[#jobs + 1] = { at = clock + d, f = f } end
+  C_Timer.NewTicker = function(d, f)
+    local job = { at = clock + d, f = f, every = d }
+    jobs[#jobs + 1] = job
+    return { Cancel = function() job.dead = true end }
+  end
+  C_ChatInfo.SendAddonMessage = function(_, m) sent[#sent + 1] = m; return 0 end
+  local function run(seconds)
+    local stop = clock + seconds
+    while clock < stop do
+      clock = clock + 0.2
+      local now = jobs; jobs = {}
+      for _, j in ipairs(now) do
+        if not j.dead and j.at <= clock then j.f(); if j.every and not j.dead then j.at = clock + j.every end end
+        if not j.dead and (j.every or j.at > clock) then jobs[#jobs + 1] = j end
+      end
+    end
+  end
+  local function count(prefix) local n = 0; for _, m in ipairs(sent) do if m:sub(1, #prefix) == prefix then n = n + 1 end end return n end
+  local function get(from, ...) ns.onAddonMessage("PERPETUA", table.concat({ ... }, "\t"), "GUILD", from) end
+  local function find(e, name) local hit, n = nil, 0; for _, s in ipairs(ns.eventSignups(e)) do if s.n:lower() == name:lower() then hit = s; n = n + 1 end end return hit, n end
+  ns.announce(); run(60); sent = {} -- the messages earlier tests queued (their timers never ran)
+
+  local T = ns.now()
+  local e = { id = 950, title = "Fast", instance = "Molten Core", t = T + 86400, dur = 180, size = 40, signups = {
+    { n = "Site Person", c = "MAGE", s = "coming", r = "DPS", u = T - 500 }, { n = "Cap TV", c = "PRIEST", s = "coming", r = "DPS", u = T - 500 },
+    { n = "Main Char", c = "MAGE", s = "coming", r = "DPS", u = T - 100 } } }
+  -- setting it directly: earlier tests left a newer calendar behind
+  local g = PerpetuaDB.guilds.Perpetua
+  local savedCal = g.calendar
+  g.calendar = { t = T - 10, events = { e }, roster = { "Site Person", "Cap TV", "Main Char", "Alt Char", "Took Back" } }
+
+  -- Mine goes out at once, even in combat, where the hello waits.
+  InCombatLockdown = function() return true end
+  ns.signUp(950, "coming", { DPS = true }, "DPS")
+  run(1)
+  check("sign-up: sent within a second, even in combat", count("U\t950\tcoming") == 1 and count("H\t") == 0, table.concat(sent, " | "))
+  InCombatLockdown = savedCombat
+  local mine = sent[1]
+  check("sign-up: one message, under the 255 limit", mine and #mine < 255)
+
+  -- Someone else's.
+  get("Fast-Friend", "U", 950, "tentative", "Healer", "Healer,DPS", T, "PRIEST")
+  local s = find(e, "Fast Friend")
+  check("sign-up: a guildmate's shows straight away, before their profile", s and s.s == "tentative" and s.r == "Healer" and s.rs == "Healer,DPS" and s.c == "PRIEST")
+  get("Fast-Friend", "U", 950, "coming", "DPS", "DPS", T - 60, "PRIEST")
+  check("sign-up: an older message doesn't undo a newer one", find(e, "Fast Friend").s == "tentative")
+  get("Bad-One", "U", 950, "maybe", "DPS", "DPS", T, "PRIEST"); get("Bad-Two", "U", 950, "coming", "DPS", "DPS", T + 9999, "PRIEST")
+  get("Bad-Three", "U", 950, "coming", "DPS", "DPS", T, "PIRATE"); get("Bad-Four", "U", 950, "coming", "Tank", "Tank", T, "PRIEST")
+  check("sign-up: nonsense is refused", not find(e, "Bad One") and not find(e, "Bad Two") and not find(e, "Bad Three") and not find(e, "Bad Four"))
+
+  -- The calendar was made after the sign-up, but the site hadn't been told yet: still shown.
+  local P = ns.players()
+  local function prof(name, t, alts) P[name] = { class = "MAGE", profile = { signups = { { e = 950, s = "tentative", r = "DPS", t = t } }, alts = alts } } end
+  prof("Not Linked", T - 3 * 86400); prof("Site Person", T - 300); prof("Cap Tv", T - 600); prof("Took Back", T - 2 * 86400)
+  prof("Alt Char", T - 200, { { n = "Main", s = "Char" } })
+  check("sign-up: kept when the calendar is newer but the site doesn't know them", find(e, "Not Linked") ~= nil)
+  check("sign-up: a change in game newer than the site's entry wins", find(e, "Site Person").s == "tentative")
+  local cap, n = find(e, "Cap TV")
+  check("sign-up: different capitals are one person, the newer entry wins", n == 1 and cap.s == "coming", n)
+  check("sign-up: withdrawn on the site stays gone", find(e, "Took Back") == nil)
+  check("sign-up: replaced by a newer one on their other character", find(e, "Alt Char") == nil and find(e, "Main Char") ~= nil)
+  e.signups[1].u = nil
+  check("sign-up: a site entry without a time falls back to the calendar's", find(e, "Site Person").s == "coming")
+  g.calendar = savedCal
+
+  -- A profile that never arrives is asked for again, and not forever.
+  sent = {}
+  get("Slow-Sender", "H", "v1", "-", "2.33.1", "-", "-", "2.21.0", "-", "-", "-")
+  run(10)
+  check("sync: asks for a new profile", count("Q\tSlow Sender\tP\tv1") == 1, table.concat(sent, " | "))
+  local body = ns.pack({ t = T, char = { name = "Slow", surname = "Sender", classFile = "MAGE", level = 60 }, pad = string.rep("abcdefghij0123456789", 1) })
+  local parts, half = 2, math.ceil(#body / 2)
+  get("Slow-Sender", "D", "P", "v1", 1, parts, body:sub(1, half)) -- the second piece is lost
+  run(45)
+  check("sync: asks again when a piece is lost", count("Q\tSlow Sender\tP\tv1") == 2, count("Q\tSlow Sender\tP\tv1"))
+  get("Slow-Sender", "D", "P", "v1", 2, parts, body:sub(half + 1))
+  check("sync: the missing piece completes it", P["Slow Sender"].pv == "v1")
+  run(200)
+  check("sync: stops asking once it has it", count("Q\tSlow Sender\tP\tv1") == 2)
+  get("Gone-Away", "H", "v9", "-", "2.33.1", "-", "-", "2.21.0", "-", "-", "-")
+  run(400)
+  check("sync: gives up after three tries", count("Q\tGone Away\tP\tv9") == 3, count("Q\tGone Away\tP\tv9"))
+
+  -- Someone who relogs gets an answer in seconds, not at the next 10-minute hello.
+  sent = {}
+  get("Slow-Sender", "H", "v1", "-", "2.34.0", "-", "-", "2.21.0", "-", "-", "-", "-"); run(12)
+  check("sync: an ordinary hello from someone here isn't answered", count("H\t") == 0)
+  get("Slow-Sender", "H", "v1", "-", "2.34.0", "-", "-", "2.21.0", "-", "-", "-", "1")
+  run(12)
+  local flagged = 0; for _, m in ipairs(sent) do local f = { strsplit("\t", m) }; if f[1] == "H" and f[11] == "1" then flagged = flagged + 1 end end
+  check("sync: the first hello after a relog is answered once", count("H\t") == 1, count("H\t"))
+  GetTime, C_Timer.After, C_Timer.NewTicker, C_ChatInfo.SendAddonMessage = savedGT, savedAfter, savedTicker, savedSend
+  UnitClass, GetGuildInfo = savedClass, savedGuild
+end
+
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILED\n"))
 io.write("printed: " .. table.concat(PRINTED, " / ") .. "\n")
