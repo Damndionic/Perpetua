@@ -25,7 +25,7 @@ The guild chat log from Blizzard's guild window, history included, with an Offic
 The message of the day, the guild information and the guild event log.
 
 **Character**
-Any guildmate's profile in two views. **Gear**: a paper doll with every item (hover for its tooltip), stats, resistances and professions. **Talents**: all three trees side by side on the game's tree art, every talent with its icon and rank, and its tooltip.
+Any guildmate's profile in two views. **Gear**: a paper doll with every item (hover for its tooltip), stats, defense (armor, defense skill, dodge, parry, block), resistances and professions. **Talents**: all three trees side by side on the game's tree art, every talent with its icon and rank, and its tooltip.
 
 **Hit list**
 Its own page for the guild's open-world PvP: a ledger of everyone's killing blows and deaths, anyone's hit list a click away (who they kill most, who kills them most, their nemesis and blood feuds), the guild's Most wanted (the enemies who keep killing us, and whether anyone's answered) and favourite targets. Duels are counted separately: wins, losses, who you beat and lose to most. Battlegrounds don't count. The same at perpetua.gg/hit-list.

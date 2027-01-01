@@ -1,11 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.35.0
 
 - **Defensive stats on the Character page**: defense skill, dodge, parry and block, next to armor. Guildmates' numbers show up once they have this version too.
-
-## 2.34.1
-
 - **Fixed an error when signing up for a raid**: in 2.34.0, signing up in game for a raid the site didn't have you on yet gave a Lua error and the raid page didn't finish drawing. The sign-up itself was saved.
 
 ## 2.34.0
