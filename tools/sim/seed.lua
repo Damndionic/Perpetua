@@ -150,7 +150,9 @@ local function profile(m, now, alts)
     { id = 59, n = "Thorium Brotherhood", s = 4, v = rnd(0, 2900), m = 3000 },
   }
   local stats = { str = 20 + level, agi = 18 + level, sta = 22 + level * 2, int = 15 + level, spi = 16 + level, armor = level * 30,
-    hp = 200 + level * 45, mp = (classFile == "WARRIOR" or classFile == "ROGUE") and 100 or 150 + level * 40 }
+    hp = 200 + level * 45, mp = (classFile == "WARRIOR" or classFile == "ROGUE") and 100 or 150 + level * 40,
+    def = level * 5 + (specRole == "TANK" and 90 or 0), dodge = 8.25, parry = (classFile == "WARRIOR" or classFile == "ROGUE" or classFile == "PALADIN") and 9.6 or 0,
+    block = specRole == "TANK" and 14.35 or 0 }
   local recipes = {}
   for _, p in ipairs(profs) do
     local r = RECIPES[p.n]

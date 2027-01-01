@@ -745,6 +745,10 @@ local function buildCharacter(page)
   local mid = CreateFrame("Frame", nil, gear)
   mid:SetPoint("TOPLEFT", 270, -10); mid:SetPoint("BOTTOMRIGHT", gear, "BOTTOMLEFT", 500, 60)
   char.canvas = Canvas(mid, { single = true })
+  -- Defense sits in the free space under Wrist: the middle column has no room left for it.
+  local low = CreateFrame("Frame", nil, gear)
+  low:SetPoint("TOPLEFT", 6, -320); low:SetSize(250, 126)
+  char.defense = Canvas(low, { single = true })
 
   -- Talents: the three trees.
   local talents = CreateFrame("Frame", nil, area); talents:SetAllPoints()
@@ -776,9 +780,18 @@ local function renderGear(p, rec)
   local C = char.canvas
   C:Reset()
   local s, r = p.stats or {}, p.res or {}
+  local D = char.defense
+  D:Reset()
   if next(s) then
+    -- Profiles from before 2.35 only have armor here. Nobody without a shield blocks, so a zero is left out.
+    D:Heading("Defense")
+    for _, k in ipairs({ { "Armor", s.armor }, { "Defense skill", s.def }, { "Dodge", s.dodge, true }, { "Parry", s.parry, true }, { "Block", s.block, true } }) do
+      if k[2] and k[2] ~= 0 then
+        D:Line(color(T.HEX.muted, k[1]), "small", nil, nil, color("ffffff", k[3] and string.format("%.1f%%", k[2]) or k[2]))
+      end
+    end
     C:Heading("Stats")
-    for _, k in ipairs({ { "Health", s.hp }, { "Mana", s.mp }, { "Armor", s.armor }, { "Strength", s.str }, { "Agility", s.agi },
+    for _, k in ipairs({ { "Health", s.hp }, { "Mana", s.mp }, { "Strength", s.str }, { "Agility", s.agi },
       { "Stamina", s.sta }, { "Intellect", s["int"] }, { "Spirit", s.spi } }) do
       if k[2] and k[2] ~= 0 then C:Line(color(T.HEX.muted, k[1]), "small", nil, nil, color("ffffff", k[2])) end
     end

@@ -339,6 +339,11 @@ function UnitPVPRank() return 0 end
 function UnitHealthMax() return 1000 end
 function UnitPowerMax() return 800 end
 function UnitPowerType() return 0, "MANA" end
+function UnitArmor() return 1637, 1637, 1637, 0, 0 end
+function UnitDefenseSkill() return 300, 7 end
+function GetDodgeChance() return 23.4567 end
+function GetParryChance() return 5 end
+function GetBlockChance() return 0 end
 function GetRealmName() return SIM.player.realm end
 function GetNormalizedRealmName() return (SIM.player.realm:gsub("[%s%-]", "")) end
 function GetCurrentRegion() return 1 end

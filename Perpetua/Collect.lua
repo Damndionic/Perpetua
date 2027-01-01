@@ -199,6 +199,13 @@ local function collectStats(d)
     str = stat(1), agi = stat(2), sta = stat(3), int = stat(4), spi = stat(5),
     armor = num(armor), hp = num(try(UnitHealthMax, "player")), mp = num(try(UnitPowerMax, "player")),
   }
+  -- Defence: the skill (base and what gear adds, as one number), then chances in percent. UnitDefenseSkill is
+  -- Forever's own; anything the client won't tell stays nil and its line is left out.
+  local base, extra = try(UnitDefenseSkill, "player")
+  base = num(base)
+  d.stats.def = base and base + (num(extra) or 0)
+  local function chance(fn) local v = num(try(fn)) return v and math.floor(v * 100 + 0.5) / 100 end
+  d.stats.dodge, d.stats.parry, d.stats.block = chance(GetDodgeChance), chance(GetParryChance), chance(GetBlockChance)
   local _, power = try(UnitPowerType, "player")
   d.powerType = text(power)
   local function res(i) local base, total = try(UnitResistance, "player", i) return num(total) or num(base) end

@@ -293,6 +293,34 @@ do
   ns.refreshUI(true)
 end
 
+-- ---------- defensive stats ----------
+do
+  local saved = { UnitDefenseSkill, GetDodgeChance, GetParryChance, GetBlockChance, UnitArmor }
+  UnitArmor = function() return 1500, 1637 end
+  UnitDefenseSkill = function() return 300, 7 end
+  GetDodgeChance, GetParryChance, GetBlockChance = function() return 23.4567 end, function() return 5 end, function() return 0 end
+  local s = ns.collectProfile().stats
+  check("defense: skill with gear, and chances to two places", s.def == 307 and s.dodge == 23.46 and s.parry == 5 and s.block == 0 and s.armor == 1637)
+  local function shown(stats)
+    local me = ns.players()[ns.selfName]
+    local old = me.profile.stats
+    me.profile.stats = stats
+    ns.showTab("Character"); ns.refreshUI(true)
+    local out = {}
+    for _, l in ipairs(ns.uiForTest.char.defense.lines) do if l:IsShown() then out[#out + 1] = (l.fs:GetText() or "") .. "=" .. (l.right:GetText() or "") end end
+    me.profile.stats = old
+    return (table.concat(out, ";"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+  end
+  local now = shown(s)
+  check("defense: on the Character page, no Block line at zero", now:find("Armor=1637;Defense skill=307;Dodge=23.5%;Parry=5.0%", 1, true) and not now:find("Block", 1, true), now)
+  local old = shown({ armor = 900, str = 20 })
+  check("defense: an older version's profile shows armor only", old:find("Armor=900", 1, true) and not old:find("Dodge", 1, true) and not old:find("Defense skill", 1, true), old)
+  UnitDefenseSkill, GetDodgeChance = nil, function() error("no") end
+  s = ns.collectProfile().stats
+  check("defense: functions the client lacks are left out", s.def == nil and s.dodge == nil and s.parry == 5)
+  UnitDefenseSkill, GetDodgeChance, GetParryChance, GetBlockChance, UnitArmor = unpack(saved, 1, 5)
+end
+
 -- ---------- calendar Add ----------
 C_Calendar = C_Calendar or {}
 ns.showTab("Calendar")
