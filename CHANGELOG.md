@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.36.0
 
 - **Enchants on the Character page**: each enchanted item shows its enchant in green under the slot name, for you and your guildmates.
 
