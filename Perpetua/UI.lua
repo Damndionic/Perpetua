@@ -508,8 +508,16 @@ local function itemLink(g)
   return "item:" .. g.id .. ":" .. (g.e or 0) .. ":0:0:0:0:" .. (g.sf or 0)
 end
 
--- One paper-doll slot: the item's icon with a quality-coloured edge, its name and the slot under it. right = the
--- right-hand column (icon on the right, text right-aligned).
+-- What an item is enchanted with, as its tooltip says it ("Enchanted: +9 Agility"), without the word in front. A
+-- profile can have the enchant's number and no text (Collect.lua's tooltip read came up empty): then just that it is.
+local function enchantOf(g)
+  local en = type(g.en) == "string" and g.en:gsub("^Enchanted:%s*", "") or ""
+  if en ~= "" then return en end
+  return type(g.e) == "number" and g.e > 0 and "Enchanted" or nil
+end
+
+-- One paper-doll slot: the item's icon with a quality-coloured edge, its name, the slot under it and the enchant
+-- under that. right = the right-hand column (icon on the right, text right-aligned).
 local function slotButton(parent, right)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(240, 40)
@@ -520,12 +528,23 @@ local function slotButton(parent, right)
   b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   b.name = T.text(b, "small", right and "RIGHT" or "LEFT")
   b.slot = T.text(b, "muted", right and "RIGHT" or "LEFT")
-  if right then
-    b.name:SetPoint("TOPRIGHT", b.edge, "TOPLEFT", -8, -4); b.name:SetPoint("LEFT", 0, 0)
-  else
-    b.name:SetPoint("TOPLEFT", b.edge, "TOPRIGHT", 8, -4); b.name:SetPoint("RIGHT", 0, 0)
+  b.ench = T.text(b, "small", right and "RIGHT" or "LEFT")
+  -- Two lines sit beside the icon's middle; a third (the enchant) moves them up so all three stay centred on it.
+  function b:SetEnchant(en)
+    self.ench:SetText(en and color(T.HEX.ok, safe(en)) or "")
+    self.ench:SetShown(en ~= nil)
+    local y = en and 3 or -4
+    self.name:ClearAllPoints()
+    if right then
+      self.name:SetPoint("TOPRIGHT", self.edge, "TOPLEFT", -8, y); self.name:SetPoint("LEFT", 0, 0)
+    else
+      self.name:SetPoint("TOPLEFT", self.edge, "TOPRIGHT", 8, y); self.name:SetPoint("RIGHT", 0, 0)
+    end
   end
-  b.slot:SetPoint(right and "TOPRIGHT" or "TOPLEFT", b.name, right and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, -3)
+  b:SetEnchant(nil)
+  local near, far = right and "RIGHT" or "LEFT", right and "LEFT" or "RIGHT"
+  b.slot:SetPoint("TOP" .. near, b.name, "BOTTOM" .. near, 0, -3)
+  b.ench:SetPoint("TOP" .. near, b.slot, "BOTTOM" .. near, 0, -3); b.ench:SetPoint(far, b, far, 0, 0)
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(b.edge); hl:SetTexture("Interface\\Buttons\\WHITE8X8"); hl:SetVertexColor(1, 1, 1, 0.15)
   b:SetScript("OnEnter", function(self)
     if not self.link then return end
@@ -776,6 +795,7 @@ local function renderGear(p, rec)
       b.name:SetText(color(T.HEX.dim, "Empty"))
     end
     b.slot:SetText(SLOT_NAME[id] or "")
+    b:SetEnchant(g and enchantOf(g))
   end
   local C = char.canvas
   C:Reset()

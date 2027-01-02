@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Enchants on the Character page**: each enchanted item shows its enchant in green under the slot name, for you and your guildmates.
+
 ## 2.35.0
 
 - **Defensive stats on the Character page**: defense skill, dodge, parry and block, next to armor. Guildmates' numbers show up once they have this version too.

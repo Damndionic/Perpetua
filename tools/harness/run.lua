@@ -247,6 +247,17 @@ check("gear: the paper doll shows the head slot's item and its slot, no item lev
   strip(CH.slots[1].name._text) == "Bloodsoaked Pauldrons of the Eternal Eagle Lord" and strip(CH.slots[1].slot._text) == "Head"
   and not strip(CH.slots[1].name._text):find("63"), strip(CH.slots[1].name._text))
 check("gear: an empty slot says so", strip(CH.slots[2].name._text) == "Empty")
+check("gear: no enchant, no enchant line", CH.slots[1].ench._text == "" and CH.slots[2].ench._text == "")
+me.profile.gear = { { s = 1, id = 123, n = "Cap", q = 4, e = 0 }, { s = 8, id = 124, n = "Boots", q = 3, e = 911, en = "Enchanted: Minor Speed Increase" },
+  { s = 9, id = 125, n = "Bracers", q = 3, e = 1891 }, { s = 16, id = 126, n = "Sword", q = 3, e = 803, en = "Enchanted: |cffff0000Fiery Weapon" } }
+ns.refreshUI(true)
+check("gear: the enchant shows without the word in front", strip(CH.slots[8].ench._text) == "Minor Speed Increase", CH.slots[8].ench._text)
+check("gear: an enchant with no text still says it's enchanted", strip(CH.slots[9].ench._text) == "Enchanted", CH.slots[9].ench._text)
+check("gear: enchant number 0 is no enchant", CH.slots[1].ench._text == "")
+check("gear: a guildmate's enchant text can't carry colour codes", CH.slots[16].ench._text:find("||cffff0000Fiery Weapon", 1, true) ~= nil, CH.slots[16].ench._text)
+me.profile.gear = { { s = 1, id = 123, n = "Cap", q = 4 } }
+ns.refreshUI(true)
+check("gear: the enchant line goes when the next character has none", CH.slots[8].ench._text == "" and CH.slots[9].ench._text == "")
 check("gear: hovering an item gives its link", CH.slots[1].link and CH.slots[1].link:find("^item:123:") ~= nil, CH.slots[1].link)
 
 -- ---------- Character talents: the trees from TalentData.lua, ranks from the profile ----------

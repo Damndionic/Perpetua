@@ -127,6 +127,11 @@ local function profile(m, now, alts)
       gear[#gear + 1] = { s = slot, id = it[1], n = it[2], q = it[3], il = math.min(it[4], level + 5) }
     end
   end
+  -- Enchants, in the words the real client's tooltips use.
+  for _, g in ipairs(gear) do
+    local en = ({ [5] = "Spell Power +6 and Armor +40", [8] = "Minor Speed Increase", [9] = "+9 Agility", [16] = "Fiery Weapon", [7] = "Attack Power +10 and Armor +40" })[g.s]
+    if en then g.e, g.en = 1, "Enchanted: " .. en end
+  end
   if rnd() < 0.5 then gear[#gear + 1] = { s = 12, id = 2933, n = "Seal of Wrynn", q = 3, il = 24 } end
   table.sort(gear, function(a, b) return a.s < b.s end)
   local pair = pick(PAIRS)
